@@ -4,6 +4,35 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-02
+
+Production-hardening release — the first `examples/active/` production (`tai-speaking-peoples`, a 2:57 atlas-style documentary) shipped on this codebase; every issue it surfaced was fixed upstream. **Breaking:** `wordtimes.json` keys must be the first line of their segment — interior keys used to silently misattribute words. Goldens unchanged: all visual changes stayed within tolerance.
+
+### Added
+
+- **Runtime:** `features/map.js` — regional cartography ported from `thai-origins`, generalized for `MAPDATA_DETAIL`: `defineMap()` (projection + geodata + gazetteer + palette, Path2D built once with the tiny-islet filter), `mapX`/`mapY`, the toggleable layered `mapBase` recipe, `focusCam` geo-anchored camera, `cityMark`, `organicBlob`, `flowPath` — relief as archival `hachures` or seeded contour `patches`. Optional module; pure helpers exported for tests.
+- **Examples:** `examples/active/tai-speaking-peoples/` — first current-architecture example: two-layer Natural Earth mapdata, atlas scenes, migration waves, grouped narration (`tempo 1.25`), source chips, social package. Source overlay only; notes in `docs/examples/v070-tai-speaking-peoples/`.
+- **Runtime:** `defineSourceChips(rows, layout?)` accepts an optional deterministic layout object — chip position is now story config instead of a `core/runtime.js` patch. Defaults unchanged.
+- **Mux:** `--tp-headroom` (default `0.3` dB) — `--loudness-tp` is now the post-encode delivery ceiling (default −1.5 dBTP); loudnorm targets `ceiling − headroom` so AAC overshoot no longer fails verification.
+
+### Changed
+
+- **Subtitles:** up to 4 rows (`SUB_MAX_ROWS`) with true 4-way partitioning, `SUB_STROKE` 10 → 4, natural-rows fallback, and an `overflow` flag reported by `check-subs` — fixes verbatim lines up to ~1000 px that had no legal layout. Only affected lines render differently; goldens stayed in tolerance.
+- **Windows:** `engine/run-py.mjs` resolves `python` → `python3` → `py` (was `py` first — it can hit the Microsoft Store stub). `PYTHON` still overrides.
+- **Docs/skills:** synced for `npm.cmd` on Git Bash, `PYTHON`, the grouped wordtimes schema, `--tp-headroom`, 4-row subtitles, chip layout, and `features/map.js` (04-maps.md rewritten for the feature API). The wrong "use −2.0 for overshoot" advice in 01-qc-publish.md was corrected.
+
+### Fixed
+
+- **`engine/lib/timeline.py`:** stub timing scales the char-count estimate by `1/tempo`; `apply_wordtimes` enforces the first-line-key schema — interior keys raise an actionable error instead of silently misattributing words.
+- **`engine/mux.mjs`:** AAC encode overshoot (~0.1–0.3 dB) no longer fails the verify ceiling — see `--tp-headroom` above.
+- **`engine/lib/playwright-env.mjs`:** launches pass `--disable-accelerated-2d-canvas` — accelerated canvas picked GPU vs CPU raster paths per process, drifting ~70 px between identical frames; software rasterization makes `render(t)` bit-stable across chunks.
+
+### Upgrading from 0.6.0
+
+- **`wordtimes.json`:** grouped segments must key by segment first-line with segment-relative times — regenerate with `tools/auto-segment` or `tools/phoneme-align`. Per-line files unaffected.
+- **Source chips:** no action — to move chips, pass a layout object to `defineSourceChips` in `story/srchips.js` instead of patching `core/runtime.js`.
+- **Mux:** drop any `--verify-tp` overshoot workaround — headroom now covers AAC encode.
+
 ## [0.6.0] - 2026-11-27
 
 Feature release — geographic and hierarchical scene vocabulary: a rotating dot-matrix globe with real lat/lon arcs, tidy tree diagrams for lineage stories, and deterministic simplex noise for organic motion. **Breaking:** `mixHex`/`hexA` now validate their color inputs strictly. Existing correct productions render pixel-identical output — the goldens are unchanged.
@@ -195,7 +224,9 @@ First public release — extracted from the real production of `jensen-legend` (
 - `examples/jensen-legend/` reference implementation (code only)
 
 
-[Unreleased]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.3.0...v0.3.1

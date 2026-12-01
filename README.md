@@ -5,7 +5,7 @@
 **Video-as-code for vertical documentaries.** Write scenes in JavaScript, narrate with TTS, and render publish-ready 1080×1920 videos for Reels & TikTok — no video editor, no timeline scrubbing, no manual subtitle sync.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=for-the-badge)](#requirements)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge)](#contributing)
 
@@ -40,7 +40,7 @@ Vertical documentaries are repetitive to produce: sync subtitles by hand, resize
 - **Safe-zone discipline** — built-in margins keep text clear of Reels/TikTok UI overlays; QC live in the preview, then with stills before committing to a full render
 - **Parallel chunked rendering** — multiple headless browser processes render disjoint timeline segments simultaneously
 - **Broadcast loudness** — two-pass loudnorm to −15.5 LUFS with true-peak limiting, verified by ffprobe after muxing; optional `--bed-duck` sidechain compression ducks the music bed under speech and lets it rise in pauses
-- **Cinematic feature modules** — optional `features/atmosphere.js` (multi-stop skies, atmospheric depth, living water, weather, film grain) and `features/people.js` (realistic walk-cycle humans), extracted from the `thai-origins` production in [examples/legacy/](examples/legacy/thai-origins/) — plus `features/globe.js` (dot-matrix globe with real lat/lon, great-circle arcs) and `features/tree.js` (tidy tree diagrams) for stories spanning the world or a lineage
+- **Cinematic feature modules** — optional `features/atmosphere.js` (multi-stop skies, atmospheric depth, living water, weather, film grain) and `features/people.js` (realistic walk-cycle humans), extracted from the `thai-origins` production in [examples/legacy/](examples/legacy/thai-origins/) — plus `features/globe.js` (dot-matrix globe with real lat/lon, great-circle arcs) and `features/tree.js` (tidy tree diagrams) for stories spanning the world or a lineage — and `features/map.js` (`defineMap`/`mapBase`/`focusCam`/`flowPath`) for data-driven regional maps
 - **Chrome or Chromium** — automatic browser fallback chain; no Chrome license required
 - **Tested** — unit + end-to-end pyramid with zero added dependencies; determinism enforced by hash, not by hope
 - **One-command scaffolding** — `new-project.py` gives you a working, renderable demo project in seconds
@@ -125,7 +125,8 @@ If the sheet shows characters and subtitles, the pipeline works — or open `pre
 | [docs/authoring/05-parameterized.md](docs/authoring/05-parameterized.md) | Parameterized rendering — many visual variants from one project |
 | [docs/delivery/01-qc-publish.md](docs/delivery/01-qc-publish.md) | 7-point QC, Reels/TikTok specs, AI-content disclosure |
 | [docs/testing/README.md](docs/testing/README.md) | The test pyramid — strategy, unit, e2e, CI |
-| [docs/examples/README.md](docs/examples/README.md) | Production archaeology + notes for both real films |
+| [docs/examples/README.md](docs/examples/README.md) | Production archaeology + notes for the real films |
+| [examples/active/tai-speaking-peoples/](examples/active/tai-speaking-peoples/) | The current-architecture reference: two-layer atlas maps, populated scenes, grouped external voice (code + data, no media) |
 | [examples/legacy/jensen-legend/](examples/legacy/jensen-legend/) | Complete reference implementation (code only) |
 | [examples/legacy/thai-origins/](examples/legacy/thai-origins/) | Cinematic reference: animated map, realistic humans, atmosphere (code only) |
 | [CODEBASE.md](CODEBASE.md) | Five-minute map of this repository |
@@ -146,7 +147,7 @@ If the sheet shows characters and subtitles, the pipeline works — or open `pre
 ├── engine/                   # pipeline scripts (thin shells) + lib/ (all shared logic)
 ├── template/                 # the project skeleton users receive
 │   ├── core/                 #   runtime kernel — primitives, registry, motion, camera (never edit)
-│   ├── features/             #   character/subtitles/environment/cards + optional atmosphere/people/sketch/globe/tree (never edit)
+│   ├── features/             #   character/subtitles/environment/cards + optional atmosphere/people/sketch/globe/tree/map (never edit)
 │   ├── story/                #   author inputs: style.js, dialogue.txt, segments.json, srchips.js
 │   ├── preview.html          #   live scrubber — no server needed
 │   ├── skills/               #   agent skills: aiyu-authoring / aiyu-pipeline / aiyu-cinematic
@@ -157,7 +158,7 @@ If the sheet shows characters and subtitles, the pipeline works — or open `pre
 ├── tools/phoneme-align/      # optional wav2vec2 forced alignment — phoneme-grade word timing (heavy deps, isolated venv)
 ├── docs/                     # documentation system — topical folders, numbered files
 ├── examples/
-│   ├── active/               # future productions on the current architecture
+│   ├── active/               # productions on the current architecture (tai-speaking-peoples)
 │   └── legacy/               # real productions frozen at their era (jensen-legend, thai-origins)
 ```
 

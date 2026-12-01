@@ -5,7 +5,7 @@
 **Video-as-code สำหรับสารคดีแนวตั้ง** — เขียนฉากด้วย JavaScript พากย์ด้วย TTS แล้วเรนเดอร์วิดีโอ 1080×1920 พร้อมลง Reels & TikTok โดยไม่ต้องเปิดโปรแกรมตัดต่อ ไม่ต้องไล่ไทม์ไลน์ ไม่ต้องซิงก์ซับมือ
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.4.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=for-the-badge)](#ความต้องการระบบ)
 
 <table>
@@ -39,7 +39,7 @@
 - **ระบบ safe zone** — ขอบกันตายในตัวกันข้อความโดน UI ของ Reels/TikTok บัง ตรวจสดใน preview แล้วยืนยันด้วยภาพนิ่งก่อนเรนเดอร์จริงทุกครั้ง
 - **เรนเดอร์ขนานหลายโปรเซส** — headless browser หลายตัวเรนเดอร์ช่วงเวลาที่ไม่ซ้ำกันพร้อมกัน
 - **เสียงมาตรฐาน broadcast** — loudnorm สองผ่านไปที่ −15.5 LUFS พร้อม true-peak limiting ตรวจยืนยันด้วย ffprobe หลัง mux มี `--bed-duck` แบบเลือกได้ ดันดนตรีพื้นหลังลงอัตโนมัติใต้เสียงพูดแล้วดีดกลับช่วงเว้นวรรค
-- **โมดูล cinematic** — `features/atmosphere.js` (ท้องฟ้าหลายชั้น มุมมองลึกด้วยสี น้ำมีชีวิต อากาศ/ฟิล์มเกรน) และ `features/people.js` (ตัวละครมนุษย์สัดส่วนจริงเดินได้) แยกมาจากโปรดักชัน `thai-origins` ใน [examples/legacy/](examples/legacy/thai-origins/) — เพิ่ม `features/globe.js` (โลกจุด lat/lon จริง เส้นโค้ง great-circle) และ `features/tree.js` (แผนผังต้นไม้) สำหรับเรื่องที่ครอบคลุมทั้งโลกหรือสายสืบ
+- **โมดูล cinematic** — `features/atmosphere.js` (ท้องฟ้าหลายชั้น มุมมองลึกด้วยสี น้ำมีชีวิต อากาศ/ฟิล์มเกรน) และ `features/people.js` (ตัวละครมนุษย์สัดส่วนจริงเดินได้) แยกมาจากโปรดักชัน `thai-origins` ใน [examples/legacy/](examples/legacy/thai-origins/) — เพิ่ม `features/globe.js` (โลกจุด lat/lon จริง เส้นโค้ง great-circle) และ `features/tree.js` (แผนผังต้นไม้) สำหรับเรื่องที่ครอบคลุมทั้งโลกหรือสายสืบ — รวม `features/map.js` (`defineMap`/`mapBase`/`focusCam`/`flowPath`) สำหรับแผนที่ภูมิภาคจากข้อมูล
 - **Chrome หรือ Chromium ก็ได้** — engine เลือกเบราว์เซอร์ให้อัตโนมัติ ไม่จำเป็นต้องมี Chrome
 - **มีเทส** — pyramid ทั้ง unit + end-to-end โดยไม่เพิ่ม dependency เลย determinism ถูกบังคับด้วย hash ไม่ใช่ความหวัง
 - **scaffold คำสั่งเดียว** — `new-project.py` ให้โปรเจกต์ demo ที่เรนเดอร์ได้จริงในไม่กี่วินาที
@@ -124,7 +124,8 @@ npm run stills -- 1,5,10                 # แล้วเปิด stills/sheet
 | [docs/authoring/05-parameterized.md](docs/authoring/05-parameterized.md) | parameterized rendering — วิดีโอหลาย variant จากโปรเจกต์เดียว |
 | [docs/delivery/01-qc-publish.md](docs/delivery/01-qc-publish.md) | QC 7 ข้อ, สเปก Reels/TikTok, กฎเปิดเผยเนื้อหา AI |
 | [docs/testing/README.md](docs/testing/README.md) | test pyramid — กลยุทธ์, unit, e2e, CI |
-| [docs/examples/README.md](docs/examples/README.md) | โบราณคดี production + บันทึกของทั้งสองเรื่องจริง |
+| [docs/examples/README.md](docs/examples/README.md) | โบราณคดี production + บันทึกของเรื่องจริง |
+| [examples/active/tai-speaking-peoples/](examples/active/tai-speaking-peoples/) | reference บนสถาปัตยกรรมปัจจุบัน: แผนที่ atlas สองชั้น ฉากมีผู้คน เสียงพากย์ภายนอกแบบ grouped (โค้ด + ข้อมูล ไม่มีมีเดีย) |
 | [examples/legacy/jensen-legend/](examples/legacy/jensen-legend/) | ตัวอย่าง reference implementation เต็ม (เฉพาะโค้ด) |
 | [examples/legacy/thai-origins/](examples/legacy/thai-origins/) | ตัวอย่างสไตล์ cinematic: แผนที่แอนิเมชัน ตัวละครสมจริง บรรยากาศ (เฉพาะโค้ด) |
 | [CODEBASE.md](CODEBASE.md) | แผนที่ repo ฉบับ 5 นาที |
@@ -145,7 +146,7 @@ npm run stills -- 1,5,10                 # แล้วเปิด stills/sheet
 ├── engine/                   # สคริปต์ pipeline (thin shells) + lib/ (logic รวมทั้งหมด)
 ├── template/                 # โครงเรื่องที่ผู้ใช้ได้รับ
 │   ├── core/                 #   runtime kernel — primitives, registry, motion, camera (ห้ามแก้)
-│   ├── features/             #   character/subtitles/environment/cards + optional atmosphere/people/sketch/globe/tree (ห้ามแก้)
+│   ├── features/             #   character/subtitles/environment/cards + optional atmosphere/people/sketch/globe/tree/map (ห้ามแก้)
 │   ├── story/                #   ส่วนที่เขียนเอง: style.js, dialogue.txt, segments.json, srchips.js
 │   ├── preview.html          #   live scrubber — ไม่ต้องมี server
 │   ├── skills/               #   agent skills: aiyu-authoring / aiyu-pipeline / aiyu-cinematic
@@ -156,7 +157,7 @@ npm run stills -- 1,5,10                 # แล้วเปิด stills/sheet
 ├── tools/phoneme-align/      # forced alignment ระดับ phoneme ด้วย wav2vec2 (deps หนัก venv แยก)
 ├── docs/                     # ระบบเอกสาร — โฟลเดอร์ตามหมวด ไฟล์ numbered
 ├── examples/
-│   ├── active/               # production อนาคตบนสถาปัตยกรรมปัจจุบัน
+│   ├── active/               # production บนสถาปัตยกรรมปัจจุบัน (tai-speaking-peoples)
 │   └── legacy/               # production จริงแช่แข็งตามยุคของมัน (jensen-legend, thai-origins)
 ```
 

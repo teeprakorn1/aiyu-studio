@@ -32,10 +32,14 @@ export function resolvePlaywright(root) {
  */
 export async function launchBrowser(chromium, explicitPath) {
   const chromiumSandbox = process.env.AIYU_CHROMIUM_NO_SANDBOX !== '1';
-  if (explicitPath) return chromium.launch({ executablePath: explicitPath, chromiumSandbox });
+  // GPU-accelerated 2D canvas rasterizes differently per process (Skia picks GPU or
+  // CPU paths at runtime), producing pixel-level drift between chunk processes —
+  // disabling it keeps render(t) a pure function of t on every machine.
+  const args = ['--disable-accelerated-2d-canvas'];
+  if (explicitPath) return chromium.launch({ executablePath: explicitPath, chromiumSandbox, args });
   const failures = [];
   for (const opts of [{ channel: 'chrome' }, {}, { channel: 'chromium' }]) {
-    try { return await chromium.launch({ ...opts, chromiumSandbox }); }
+    try { return await chromium.launch({ ...opts, chromiumSandbox, args }); }
     catch (err) { failures.push(String(err.message).split('\n')[0]); }
   }
   throw new Error(`no browser found. Install Google Chrome, run: npx playwright-core install chromium, or point to a binary with CHROME_PATH / --browser=path. Launch attempts: ${failures.join(' | ')}`);

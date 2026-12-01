@@ -141,6 +141,12 @@ class TimelineTest(unittest.TestCase):
         self.assertEqual(len(plan['talk_lines']), 4)
         self.assertTrue(all(sum(l['env']) == 0 for l in plan['talk_lines']))
 
+    def test_stub_timing_scales_with_tempo(self):
+        slow = plan_timeline(self.LINES, self.SEGMENTS, {**self.SETTINGS, 'tempo': 1.0})
+        fast = plan_timeline(self.LINES, self.SEGMENTS, {**self.SETTINGS, 'tempo': 2.0})
+        self.assertAlmostEqual(slow['t_end'], 3.2, places=2)
+        self.assertAlmostEqual(fast['t_end'], 2.6, places=2)
+
     def test_word_times_follow_trimmed_audio(self):
         lines = [{'i': 0, 'spk': 'M', 't0': 0.0, 'dur': 2.0, 'txt': 'hello', 'env': [0] * 30}]
         n = apply_wordtimes(lines, [(0, 0, 0.0, 0.94)], {'0': [['hello', 1.0, 1.5]]}, 1.0)
@@ -151,6 +157,24 @@ class TimelineTest(unittest.TestCase):
         lines = [{'i': 0, 'spk': 'M', 't0': 0.0, 'dur': 2.0, 'txt': 'x', 'env': [0] * 30}]
         with self.assertRaisesRegex(ValueError, 'malformed'):
             apply_wordtimes(lines, [(0, 0, 0.0, 0.0)], {'0': [['x', 'a', 1]]}, 1.0)
+
+    def test_word_times_keyed_by_segment_first_line_cover_all_lines(self):
+        lines = [
+            {'i': 0, 'spk': 'M', 't0': 0.0, 'dur': 1.0, 'txt': 'one', 'env': [0] * 30},
+            {'i': 1, 'spk': 'M', 't0': 1.0, 'dur': 1.0, 'txt': 'two', 'env': [0] * 30},
+        ]
+        n = apply_wordtimes(lines, [(0, 1, 0.0, 0.0)], {'0': [['one', 0.0, 0.4], ['two', 1.1, 1.5]]}, 1.0)
+        self.assertEqual(n, 2)
+        self.assertEqual(lines[0]['words'][0]['w'], 'one')
+        self.assertEqual(lines[1]['words'][0]['w'], 'two')
+
+    def test_word_times_reject_interior_keys_in_grouped_segments(self):
+        lines = [
+            {'i': 0, 'spk': 'M', 't0': 0.0, 'dur': 1.0, 'txt': 'one', 'env': [0] * 30},
+            {'i': 1, 'spk': 'M', 't0': 1.0, 'dur': 1.0, 'txt': 'two', 'env': [0] * 30},
+        ]
+        with self.assertRaisesRegex(ValueError, 'segment first line 0'):
+            apply_wordtimes(lines, [(0, 1, 0.0, 0.0)], {'1': [['two', 1.1, 1.5]]}, 1.0)
 
 
 class TalkJsPayloadTest(unittest.TestCase):

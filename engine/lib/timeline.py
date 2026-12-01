@@ -27,7 +27,7 @@ def plan_timeline(lines, segments, settings, clips=None):
         grp = lines[a:b + 1]
         if stub:
             raw, lead = None, 0.0
-            gdur = sum(len(l['txt']) for l in grp) / STUB_CHARS_PER_SEC
+            gdur = sum(len(l['txt']) for l in grp) / STUB_CHARS_PER_SEC / settings['tempo']
         else:
             raw, lead = clips[k]
             gdur = len(raw) / BYTES_PER_SEC
@@ -62,19 +62,29 @@ def apply_wordtimes(talk_lines, windows, wordtimes, tempo):
     Word times in wordtimes.json are relative to each segment's source audio, so the trimmed lead is removed before the tempo scaling.
     @param {list[dict]} talk_lines - talk.js line records, updated in place with a words list
     @param {list[tuple]} windows - (first, last, startSec, leadSec) per segment from plan_timeline
-    @param {dict} wordtimes - {"lineIndex": [[word, startSec, endSec], ...]}
+    @param {dict} wordtimes - {"segmentFirstLine": [[word, startSec, endSec], ...]}; each key must be the first dialogue line covered by the matching segment audio
     @param {float} tempo - atempo factor applied to the segment audio
     @returns {int} number of lines that received word timing
     """
     if not isinstance(wordtimes, dict):
-        raise ValueError('wordtimes.json: expected an object mapping line index to [word, start, end] rows')
+        raise ValueError('wordtimes.json: expected an object mapping segment first-line indexes to [word, start, end] rows')
+    segment_rows = {}
+    for key, rows in wordtimes.items():
+        idx = _line_index(key)
+        segment = next((w for w in windows if w[0] <= idx <= w[1]), None)
+        if segment is None:
+            raise ValueError(f'wordtimes.json: line {key} is outside the segment coverage')
+        first = segment[0]
+        if idx != first:
+            raise ValueError(
+                f'wordtimes.json: line {key} belongs to segment {first}-{segment[1]}; '
+                f'key segment-relative word times by the segment first line {first} instead'
+            )
+        segment_rows[first] = _word_rows(key, rows)
     abs_words = []
-    for a, b, start, lead in windows:
-        for key, rows in wordtimes.items():
-            if not a <= _line_index(key) <= b:
-                continue
-            for word, ws, we in _word_rows(key, rows):
-                abs_words.append((word, start + max(0.0, (ws - lead) / tempo), start + max(0.0, (we - lead) / tempo)))
+    for a, _, start, lead in windows:
+        for word, ws, we in segment_rows.get(a, []):
+            abs_words.append((word, start + max(0.0, (ws - lead) / tempo), start + max(0.0, (we - lead) / tempo)))
     merged = 0
     for tl in talk_lines:
         lo, hi = tl['t0'], tl['t0'] + tl['dur']

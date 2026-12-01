@@ -71,7 +71,7 @@ Guideline: start at 1.15, listen on a phone, adjust ±0.05 per iteration. Each i
 ## 5. Two-mode workflow
 
 ```bash
-npm run stub   # no audio yet: estimated talk.js (~12.5 chars/sec) — lets you build scenes first
+npm run stub   # no audio yet: estimated talk.js (~12.5 chars/sec, adjusted by settings.tempo) — lets you build scenes first
 npm run mix    # audio complete: real timing + narration.wav + 30-point envelope per line for mouths
 ```
 
@@ -89,7 +89,7 @@ If you prefer recording **one long take per speaker** over generating per-segmen
 
 ## 6b. Optional: word timing + karaoke subtitles
 
-When `story/wordtimes.json` exists (rename the tts-gen draft, or write your own — `{ "0": [["word", start, end], ...] }` with times relative to that line's audio file), `npm run mix` merges it into talk.js as absolute per-word timing. Setting `SUB_KARAOKE = true` in `story/style.js` then renders karaoke subtitles: spoken words highlight left-to-right, active word pops. Default is off. Honest caveat: Thai "words" from TTS/whisper are subword-ish segmentation — visually fine, not linguistic-grade — silence trimming is compensated for, so word times stay aligned to the trimmed narration.
+When `story/wordtimes.json` exists (rename the tts-gen draft, or write your own — `{ "0": [["word", start, end], ...] }` with times relative to that **segment's** audio file), `npm run mix` merges it into talk.js as absolute per-word timing. The key must be the first dialogue line covered by the segment: one-line `tts-gen` segments therefore use the line index directly, while a grouped file such as `g000-001.wav` covering lines 0–1 uses key `0` and contains words for both lines relative to `g000-001.wav`. Interior keys (`1` inside that same segment) are rejected because per-line timings cannot be interpreted against a shared audio file. Setting `SUB_KARAOKE = true` in `story/style.js` then renders karaoke subtitles: spoken words highlight left-to-right, active word pops. Default is off. Honest caveat: Thai "words" from TTS/whisper are subword-ish segmentation — visually fine, not linguistic-grade — silence trimming is compensated for, so word times stay aligned to the trimmed narration.
 
 ### Word timing for non-TTS voices (backfill paths)
 

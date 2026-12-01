@@ -1,0 +1,4 @@
+{
+  "defaults": { "provider": "edge", "voice": "th-TH-NiwatNeural" },
+  "speakers": { "M": { "voice": "th-TH-NiwatNeural" } }
+}

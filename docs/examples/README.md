@@ -10,13 +10,15 @@ documents, not templates.** Each production has a version-prefixed doc folder he
 |---|---|---|---|
 | [v010-jensen-legend/](v010-jensen-legend/) | 8:30 vertical documentary, 19 scenes | v0.1.0 | the entire engine + runtime — this is the production the template was extracted from |
 | [v020-thai-origin/](v020-thai-origin/) | 2:06 cinematic map-driven short | v0.2.0 | the cinematic modules (`atmosphere`, `people`), the map system, `rv()` — production notes in the folder |
+| [v070-tai-speaking-peoples/](v070-tai-speaking-peoples/) | 2:57 atlas-style documentary, grouped external voice | v0.7.0 | the first **active** example — two-layer mapdata, 4-row subtitles, source-chip layout, `--tp-headroom`, strict grouped wordtimes, Windows Python resolution — all found by shipping it |
 
 ## The code layout
 
 ```
 examples/
-├── active/    productions built on the current architecture — empty until the first
-│              post-v0.3.0 production ships
+├── active/    productions built on the current architecture — source overlays,
+│              rebuild with new-project.py, no media committed
+│   └── tai-speaking-peoples/   v0.7.0 era — the first active production
 └── legacy/    pre-0.3.0 snapshots, kept unchanged on purpose
     ├── jensen-legend/   v0.1.0 era — runtime embedded in the style-v4.js monolith
     └── thai-origins/    v0.2.0 era — flat rig.js + people.js
@@ -28,5 +30,6 @@ global functions the current runtime still provides (`person()`, `cam()`, `subs(
 scaffolded with `new-project.py`, which lays out the 3-layer runtime
 (`core/` ← `features/` ← `story/`). Each legacy folder carries a banner stating its era.
 
-Future productions built on the current template will join `examples/active/` as
-modern-era references, and get their own versioned doc folder here.
+Future productions built on the current template join `examples/active/` as
+modern-era references — `tai-speaking-peoples` is the first — and get their own
+versioned doc folder here.

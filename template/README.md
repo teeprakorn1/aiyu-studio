@@ -27,6 +27,7 @@ Condensed operational knowledge for coding agents — `skills/aiyu-authoring` (s
 - `features/sketch.js` — hand-drawn annotations: `sketchLine/sketchRect/sketchCircle/sketchArrow/sketchUnderline(x…, {seed, rough, boil, t})` — seed from the shape's ROLE never the frame; details `docs/authoring/01-scenes.md`
 - `features/globe.js` — `dotGlobe()` dot-matrix globe with real lat/lon, `globeArc()` great-circle arcs, `globeMark()` silhouette-culled markers; guide `docs/authoring/06-globe.md` in the aiyu-studio repository
 - `features/tree.js` — `treeDiagram()` tidy tree diagrams with overlap-free auto layout; guide `docs/authoring/07-trees.md` in the aiyu-studio repository
+- `features/map.js` — `defineMap()` + `mapBase()` layered regional maps (relief/rivers/borders/labels), `focusCam()` geo-anchored camera, `flowPath()`/`organicBlob()`/`cityMark()`; guide `docs/authoring/04-maps.md` in the aiyu-studio repository
 
 All are IIFE-wrapped and export through `window`/`globalThis`. Copied legacy helper declarations can shadow them inside `story/style.js`, so remove duplicate helpers unless an override is intentional. Details: `docs/authoring/03-cinematic.md` and `docs/authoring/01-scenes.md` §6 + §12.
 

@@ -82,11 +82,12 @@ Character definitions are plain objects registered with `defineCharacters()` —
 
 ## 6. Optional feature modules
 
-Five optional modules ship in the template and are already loaded by `index.html`.
+Six optional modules ship in the template and are already loaded by `index.html`.
 `atmosphere.js` and `people.js` were extracted from the real production in
 `examples/legacy/thai-origins/` — read that example's README for the full story.
 `sketch.js` (hand-drawn annotations — see §14) arrived in 0.5.0; `globe.js` and `tree.js`
-are self-contained visual systems added in 0.6.0.
+are self-contained visual systems added in 0.6.0; `map.js`
+(data-driven regional maps — see [04-maps.md](04-maps.md)) arrived in 0.7.0.
 
 **`features/atmosphere.js`** — atmosphere & nature: `skyStops()` multi-stop skies, `hillsLayer()` /
 `treeMass()` / `cloudsDusk()` / `birdsFlock()` for living horizons, `waterBody()` +
@@ -111,6 +112,12 @@ Choose per project: `person()` mascot proportions suit presenter/news formats
 `globeArc()` great-circle arcs, `globeMark()` silhouette-culled markers — for stories that
 span countries. **`features/tree.js`** — `treeDiagram()` tidy tree diagrams with
 overlap-free auto layout — for lineage/succession/branching stories.
+
+**`features/map.js`** — `defineMap()` configures geodata, projection, palette and a
+place-name gazetteer; `mapBase()` paints the layered base (ocean → land → relief →
+rivers → borders → labels) with per-layer toggles; `focusCam()` geo-anchors the camera;
+`flowPath()` / `organicBlob()` / `cityMark()` are the moving actors. Full guide:
+[04-maps.md](04-maps.md).
 
 > Deep dives: [03-cinematic.md](03-cinematic.md) for humans/backgrounds/water/frame treatments, [04-maps.md](04-maps.md) for the animated map system, [06-globe.md](06-globe.md) for the globe, [07-trees.md](07-trees.md) for tree diagrams.
 
@@ -168,7 +175,7 @@ How to stay safe:
 
 ## 9. Subtitles — fully automatic, nothing to do
 
-The runtime handles everything: Thai word-breaking via Intl.Segmenter, line balancing, font shrink 52→40px when exceeding 3 rows, max width 840px. To check which lines overflow: `npm run check-subs` — needs `talk.js`; prints the widest lines, exits with code 2 if any line overflows the 840px frame.
+The runtime handles everything: Thai word-breaking via Intl.Segmenter, balanced wrapping up to 4 rows, font shrink 52→40px, max width 840px, and a tighter text stroke for legibility. To check which lines overflow: `npm run check-subs` — needs `talk.js`; prints the widest lines, exits with code 2 if any line still overflows the 840px frame.
 
 ## 10. Battle-tested scene patterns from production
 

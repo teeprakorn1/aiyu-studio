@@ -77,8 +77,40 @@ test('optional atmosphere and people modules execute real drawing paths', async 
   assert.ok(lit > 100, `optional module scene too dark: ${lit}`);
 });
 
+test('map module executes real drawing paths', async () => {
+  const lit = await page.evaluate(() => {
+    defineMap({
+      proj: { k: 30, lon0: 100, lat0: 15, cx: 540, cy: 900 },
+      data: {
+        land: [[[95, 5], [108, 5], [108, 25], [95, 25], [95, 5]]],
+        coast: [[[95, 5], [108, 5], [108, 25], [95, 25], [95, 5]]],
+        rivers: { R: [[[96, 20], [104, 10]]] },
+      },
+      detail: { borders: [{ t: 'd', p: [[101, 5], [101, 25]] }], rivers: [{ n: 'X', r: 3, p: [[[96, 22], [105, 12]]] }] },
+      cities: { k: { lon: 100, lat: 15 } },
+      ridges: [[[[97, 22], [101, 18]], 60, .1]],
+      patches: [{ lon: 103, lat: 20, rxDeg: 3, ryDeg: 2, seed: 5 }],
+      labels: [['แดน', 101, 20]],
+    });
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    mapBase({}, { waves: 8, relief: 'hachure', texture: 10, grain: .1, graticule: .04, dim: .1 });
+    mapBase({}, { relief: 'patch', shelf: 0, rivers: false, dim: .05 });
+    organicBlob(540, 700, 150, 100, .2, '#C79B4A', .8, 3);
+    flowPath(300, 800, 540, 500, 800, 750, '#E05252', 10, .95, { t: 2 }, 1);
+    cityMark('k', .8, { capital: true });
+    const d = g.getImageData(0, 0, W, H).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4000) if (d[i] + d[i + 1] + d[i + 2] > 60) n++;
+    render(0);
+    return n;
+  });
+  assert.ok(lit > 100, `map scene too dark: ${lit}`);
+});
+
 test('waveform layer painted on timeline', async () => {
   const lit = await page.evaluate(() => {
+    drawTimeline(); // blit is rAF-driven; force it — headless rAF is throttled under e2e load
     const t = document.getElementById('tl'), x = t.getContext('2d');
     const d = x.getImageData(0, 0, t.width, t.height).data;
     let n = 0;

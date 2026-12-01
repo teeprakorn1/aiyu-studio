@@ -6,7 +6,7 @@ This folder contains [Agent Skills](https://agentskills.io) — condensed operat
 |---|---|
 | `aiyu-authoring` | writing scenes — layer law, registry API, safe zones, cam() trap, motion curves, lip sync contract |
 | `aiyu-pipeline` | running the production pipeline — mix/stub/stills/publish/mux, QC gates, versioning rules, troubleshooting |
-| `aiyu-cinematic` | cinematic features — personTH humans, atmosphere layers, frame treatments, copying map patterns |
+| `aiyu-cinematic` | cinematic features — personTH humans, atmosphere layers, frame treatments, regional maps |
 
 ## Why these exist
 

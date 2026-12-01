@@ -1,6 +1,6 @@
 ---
 name: aiyu-cinematic
-description: Cinematic visual features in aiyu-studio — realistic personTH humans, layered atmosphere (skies, water, grain, weather), frame treatments, and copying the map/props patterns from the thai-origins example. Use when building historical, cinematic, or map-driven scenes.
+description: Cinematic visual features in aiyu-studio — realistic personTH humans, layered atmosphere (skies, water, grain, weather), frame treatments, and the regional map module (mapBase, focusCam, flow paths, city markers). Use when building historical, cinematic, or map-driven scenes.
 ---
 
 # aiyu-cinematic — realistic humans, atmosphere, and map patterns
@@ -69,14 +69,35 @@ Every scatter (stars, motes, trees, raindrops) must be seeded: `srnd(seed)` with
 
 > 🔴 Flickering elements in the render = seeded randomness violated somewhere. Chunk seams that don't match = same cause. There is no other suspect — hunt the seed.
 
-## Maps — copy from the example, they are not runtime
+## Regional maps (features/map.js)
 
-The animated-map system (parchment base, hachure mountains, flow paths, city markers, `focusCam` geographic camera) **lives in the thai-origins example project, not in features/**. To use it:
+The animated-map system (parchment base, hachure mountains, flow paths, city markers, `focusCam` geographic camera) is a real feature module — **do not copy map code from examples anymore**. The pattern is: geodata stays story-level (`mapdata.js` files load before `story/style.js`), the renderer is runtime:
 
-1. Copy `mapdata.js` (~590 KB Natural Earth geometry) into your project root and load it in index.html/preview.html script order before style.js
-2. Copy the functions you need from the example's `style.js` — `mapBase`, `focusCam`, `flowPath`, `cityMark`, `organicBlob`, `parchmentInset`, hachure helpers — into your own `story/style.js`
-3. **Rename-collisions warning**: runtime files expose globals via `globalThis` only, but copied example code with `const`/`function` at top level can collide with each other across files — keep map code inside your single style.js or wrap in an IIFE
-4. Copy/adapt freely — the example is a library of patterns, but the layering order (ocean → shelf glow → land shadow → clipped land gradient → hachures → rivers → coastline → graticule) is what makes it look expensive; keep it intact
+```js
+// once, at story setup — Natural Earth data, see docs/authoring/04-maps.md
+defineMap({
+  proj: { k: 60, lon0: 101, lat0: 13 },             // px/degree + anchor
+  data: MAPDATA,                                     // {land, coast, rivers}
+  detail: MAPDATA_DETAIL,                            // optional borders/river detail
+  cities: { sukhothai: { lon: 99.7, lat: 17.02, n: 'สุโขทัย' } },
+  riverStyle: { Mekong: [4.2, .5] },                 // width px, alpha
+  ridges: [[[[97.4,21],[98.2,20],[99.2,19.2],[100,18.4]], 90, .14]],
+});
+
+// inside a scene — think in lon/lat, draw in px
+focusCam(o, 100.6, 16.5, 540, 880, 1.12, 1.22, () => {
+  mapBase(o, { dim: .3, relief: 'hachure', grain: .15 });
+  organicBlob(mapX(100.8), mapY(15.8), 190, 120, .2, '#C79B4A', rv(o, 4), 7);
+  flowPath(mapX(99), mapY(19), mapX(102.5), mapY(17), mapX(101.4), mapY(15.4),
+           '#E05252', 10, rv(o, 5, 2.2), o, 3);
+  cityMark('sukhothai', rv(o, 6), { capital: true });
+});
+```
+
+- `mapBase` layers in order: ocean → sea strokes (`waves`) → shelf glow → land shadow → clipped land gradient → texture (`texture`) → relief (`'hachure'`|`'patch'`) → detail rivers → borders → labels → coarse rivers → schematic rivers → coastline → graticule (off by default — reads as fake borders) → `grain` → `dim`. Keep the order — it's what makes the map look expensive.
+- `MAPDATA_DETAIL` (`{bbox, borders:[{t:'i'|'d',p}], rivers:[{n,r,p}], land}`) layers on top of coarse `MAPDATA`; detail land replaces the coarse set when present. Generator tools live in `examples/active/tai-speaking-peoples/tools/`.
+- Reveals: drive every blob/path/marker with `rv(o, lineN)` so elements appear on the narration beat and re-time automatically.
+- The examples still work as reference material — `examples/active/tai-speaking-peoples` shows a full production on this API's predecessor (its `atlasBase` is the same recipe, hand-rolled).
 
 ## The dot-matrix globe (features/globe.js)
 

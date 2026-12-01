@@ -1,0 +1,126 @@
+/**
+ * @file tests/unit/map.test.mjs — regional map module: projection math, the islet
+ * filter, organic-blob geometry, flow taper, rank styles, and defineMap wiring.
+ * Pure helpers carry the logic; drawing is exercised only through a recording stub ctx.
+ * Run: node --test tests/unit/map.test.mjs
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadScripts } from '../helpers/load-script.mjs';
+
+const env = loadScripts(['core/base.js', 'core/motion.js', 'features/map.js'],
+  ['defineMap', 'mapX', 'mapY', 'focusCam', 'mapBase', 'organicBlob', 'flowPath', 'cityMark',
+   'mapProject', 'mapIslet', 'mapBlobPts', 'mapRankStyle', 'qbPoint', 'flowTaper']);
+const { defineMap, mapX, mapIslet, mapBlobPts, mapRankStyle, qbPoint, flowTaper } = env;
+
+const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
+const PROJ = { k: 60, lon0: 101, lat0: 13, cx: 540, cy: 900 };
+
+// ── projection ────────────────────────────────────────────
+
+test('mapProject anchors lon0/lat0 at cx/cy', () => {
+  const [x, y] = env.mapProject(PROJ, 101, 13);
+  assert.equal(x, 540);
+  assert.equal(y, 900);
+});
+
+test('mapProject compresses longitude by cos(latRef)', () => {
+  const cos = Math.cos(13 * Math.PI / 180);
+  const [x] = env.mapProject(PROJ, 102, 13);
+  assert.ok(near(x, 540 + 60 * cos, 1e-9), 'one degree east = k·cos px');
+  const [xWide] = env.mapProject({ ...PROJ, latRef: 60 }, 102, 13);
+  assert.ok(near(xWide, 540 + 60 * Math.cos(60 * Math.PI / 180), 1e-9), 'latRef overrides correction');
+});
+
+test('mapProject y grows south (lat decreases → y increases)', () => {
+  const [, yN] = env.mapProject(PROJ, 101, 14);
+  const [, yS] = env.mapProject(PROJ, 101, 12);
+  assert.ok(yN < 900 && yS > 900, 'north is up');
+});
+
+// ── islet filter ──────────────────────────────────────────
+
+test('mapIslet rejects tiny closed rings but keeps open and large rings', () => {
+  const tinyClosed = [[100, 10], [100.4, 10], [100.4, 10.3], [100, 10.3], [100, 10]];
+  const bigClosed = [[100, 10], [102, 10], [102, 12], [100, 12], [100, 10]];
+  const open = [[100, 10], [100.4, 10.2], [100.9, 10.1]];
+  assert.equal(mapIslet(tinyClosed), true);
+  assert.equal(mapIslet(bigClosed), false);
+  assert.equal(mapIslet(open), false);
+  const longRing = Array.from({ length: 70 }, (_, i) => [100 + i * .001, 10 + i * .001]);
+  longRing.push(longRing[0]);
+  assert.equal(mapIslet(longRing), false, 'many-point rings are real coast, not islets');
+});
+
+// ── blob geometry ─────────────────────────────────────────
+
+test('mapBlobPts is deterministic and stays inside the radius envelope', () => {
+  const a = mapBlobPts(190, 120, 7), b = mapBlobPts(190, 120, 7);
+  assert.deepEqual(a, b);
+  assert.equal(a.length, 22);
+  for (const [x, y] of a) {
+    assert.ok(Math.abs(x) <= 190 * 1.15 && Math.abs(y) <= 120 * 1.15, 'within modulated envelope');
+  }
+  const other = mapBlobPts(190, 120, 8);
+  assert.notDeepEqual(a, other, 'seed changes the shape');
+});
+
+// ── flow taper + bezier ───────────────────────────────────
+
+test('flowTaper decreases monotonically tail→head', () => {
+  let prev = Infinity;
+  for (let t = 0; t <= 1; t += .1) {
+    const w = flowTaper(10, t);
+    assert.ok(w < prev); prev = w;
+  }
+  assert.ok(near(flowTaper(10, 0), 11.5) && near(flowTaper(10, 1), 5));
+});
+
+test('qbPoint traces the quadratic bezier endpoints', () => {
+  assert.deepEqual(qbPoint(0, 0, 50, 100, 200, 0, 0), [0, 0]);
+  assert.deepEqual(qbPoint(0, 0, 50, 100, 200, 0, 1), [200, 0]);
+  const [mx, my] = qbPoint(0, 0, 50, 100, 200, 0, .5);
+  assert.ok(near(mx, 75) && near(my, 50), 'quadratic midpoint = .25P0 + .5C + .25P2');
+});
+
+// ── rank styles ───────────────────────────────────────────
+
+test('mapRankStyle tiers shrink with scalerank', () => {
+  assert.deepEqual(mapRankStyle(1), [2.2, .18]);
+  assert.deepEqual(mapRankStyle(4), [1.7, .15]);
+  assert.deepEqual(mapRankStyle(6), [1.25, .115]);
+  assert.deepEqual(mapRankStyle(9), [1, .09]);
+});
+
+// ── defineMap wiring (stub Path2D) ────────────────────────
+
+test('defineMap projects, filters islets, prefers detail land, and errors without data', () => {
+  class P2 { constructor() { this.n = 0; } moveTo() { this.n++; } lineTo() { this.n++; } closePath() {} addPath() {} }
+  const restore = globalThis.Path2D;
+  globalThis.Path2D = P2;
+  try {
+    const tiny = [[100, 10], [100.3, 10], [100.3, 10.2], [100, 10]];
+    const m = defineMap({
+      proj: PROJ,
+      data: {
+        land: [[[98, 8], [102, 8], [102, 14], [98, 14], [98, 8]]],
+        coast: [tiny, [[96, 8], [99, 9], [103, 8.5]]],
+        rivers: { Mekong: [[[100, 20], [101, 18], [102, 16]]] },
+      },
+      detail: { land: [[[99, 9], [101, 9], [101, 13], [99, 13], [99, 9]]], borders: [{ t: 'd', p: [[100, 10], [101, 11]] }], rivers: [{ n: 'Nan', r: 3, p: [[[101, 19], [102, 18]]] }] },
+      cities: { sukhothai: { lon: 99.7, lat: 17.02 } },
+    });
+    assert.equal(m.landP.length, 1, 'detail land replaces coarse land');
+    assert.equal(m.coastP.length, 1, 'detail land becomes the coast source too');
+    assert.equal(m.riverP.Mekong.length, 1);
+    assert.equal(m.bordersP[0].type, 'd');
+    assert.equal(m.detailRiverP[0].rank, 3);
+    assert.ok(near(mapX(101), 540) && near(m.y(13), 900), 'handle + globals project');
+  } finally { globalThis.Path2D = restore; }
+});
+
+test('mapX throws a clear error before defineMap', () => {
+  // CUR is module-scoped; a fresh load has no map registered.
+  const fresh = loadScripts(['core/base.js', 'core/motion.js', 'features/map.js'], ['mapX']);
+  assert.throws(() => fresh.mapX(100), /defineMap\(\) first/);
+});

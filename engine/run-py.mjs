@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @file run-py.mjs — cross-platform Python launcher for scaffolded npm scripts.
- * Resolution order honors env PYTHON, then py/python/python3 on Windows or python3/python/py elsewhere.
+ * Resolution order honors env PYTHON, then python/python3/py on Windows or python3/python/py elsewhere.
  * Candidates are resolved from PATH only. Fallback happens only when the interpreter itself is missing; script failures are propagated unchanged.
  */
 import { spawnSync } from 'node:child_process';
@@ -15,7 +15,7 @@ if (!script) {
 
 const candidates = process.env.PYTHON
   ? [process.env.PYTHON]
-  : process.platform === 'win32' ? ['py', 'python', 'python3'] : ['python3', 'python', 'py'];
+  : process.platform === 'win32' ? ['python', 'python3', 'py'] : ['python3', 'python', 'py'];
 
 for (const py of candidates) {
   let exe;

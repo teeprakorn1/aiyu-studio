@@ -149,9 +149,13 @@ v3.1.3 — layout algorithms for hierarchical data: node-link tree diagrams, tre
 
 **Rejected:** treemap/circle-pack/partition/cluster layouts (no demonstrated production need — composition stories are served well enough by simpler vocabulary, and radial sunbursts fit vertical 9:16 poorly); `stratify` and the `hierarchy()` node wrapper API (trivial conveniences, reimplemented in 20 lines); the d3 fluent-API style with chained `.size().separation()` accessors (the template uses plain functions with plain options objects); the ES-module packaging (classic scripts only).
 
+### [Natural Earth](https://www.naturalearthdata.com/) (public domain) — adopted as data (v0.7.0)
+
+Public-domain vector map data at 1:10m / 1:50m / 1:110m scales — the source of every `mapdata*.js` dataset that drives `features/map.js`: land rings, coastlines, scaleranked rivers, and borders including the dashed "disputed" class. Story-level tools simplify the GeoJSON into compact `MAPDATA`/`MAPDATA_DETAIL` objects; the downloads themselves are never committed. The rendering technique on top of it (hachure relief, coastal shelf glow, tiny-islet rejection, geo-anchored camera, tapered flow paths) is internal — proven in `thai-origins` and ported upstream in this release.
+
 ## The production crucible
 
-The pipeline was hardened through real production (`jensen-legend` v3–v7, documented in [examples/v010-jensen-legend/01-jensen-pipeline.md](examples/v010-jensen-legend/01-jensen-pipeline.md)): tempo scaling, safe-zone discipline for Reels/TikTok, parallel chunk rendering, and loudness-standardized muxing are lessons paid for with actual published iterations — the kind of knowledge no amount of reading other people's code provides.
+The pipeline was hardened through real production: `jensen-legend` v3–v7 (tempo scaling, safe-zone discipline for Reels/TikTok, parallel chunk rendering, loudness-standardized muxing — see [examples/v010-jensen-legend/01-jensen-pipeline.md](examples/v010-jensen-legend/01-jensen-pipeline.md)), `thai-origins` (the cinematic techniques that became the feature modules), and `tai-speaking-peoples` (grouped narration, 4-row subtitles, true-peak headroom, deterministic rasterization — see [examples/v070-tai-speaking-peoples/](examples/v070-tai-speaking-peoples/)). Lessons paid for with actual published iterations — the kind of knowledge no amount of reading other people's code provides.
 
 ## Fonts
 

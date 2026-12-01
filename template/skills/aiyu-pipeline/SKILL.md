@@ -64,7 +64,7 @@ story/dialogue.txt + story/segments.json + vo/*.wav
 
 ## Two-mode timing workflow
 
-1. `npm run stub` — **before audio exists**: estimated timing (~12.5 chars/sec). Build and polish all scenes against this.
+1. `npm run stub` — **before audio exists**: estimated timing (~12.5 chars/sec, adjusted by `settings.tempo`). Build and polish all scenes against this.
 2. `npm run mix` — **after voices are in vo/**: real timing, joins narration.wav, computes the 30-point mouth envelope per line, embeds the true waveform in talk.js for the preview scrubber.
 
 Recommended order: write dialogue → stub → finish scenes → generate voices → real mix → adjust scenes to real timing. Never hand-edit talk.js — re-run the mix.
@@ -107,13 +107,17 @@ Recommended order: write dialogue → stub → finish scenes → generate voices
 | `already exists — choose a new --out prefix` | a rendered version with that prefix is on disk | pick a new `--out` (`v2`, `v3`…); pass `--force` only to overwrite deliberately |
 | `--X requires a value` | a flag was typed without `=value` | write `--X=<value>` |
 | `frame count is N, expected M` | the final file does not match fps × duration | re-publish the affected chunks and mux again — never accept the file |
+| `python` opens the Microsoft Store / mix fails on Windows | the Store `python.exe` alias shadowed the real interpreter | the runner prefers `python` then `py` from PATH; fix App Execution Aliases or set `PYTHON=<full path to python.exe>` |
+| npm scripts can't find python on Git Bash/Windows | PATH differences between shells | run via `npm.cmd run <script>` and/or set `PYTHON` explicitly |
+| `wordtimes key <N> is not the first line of its segment` | keys were per-line indexes into grouped segment audio | emit keys at segment first-lines only, with times relative to that segment's file — or drop wordtimes and re-mix |
+| mux fails verify: true peak a hair over the ceiling | AAC encode overshoot (~0.1–0.3 dB) | raise `--tp-headroom` (default 0.3); don't tighten `--loudness-tp` |
 
 ## Rendering flags cheatsheet
 
 - `npm run publish -- --chunks=4` — parallel chunk count (default usually fine; more chunks = more browser processes)
 - `--crf` / `--preset` — encoding quality/speed, validated and forwarded to every chunk
 - `npm run render -- video 0,10 --out=<new-prefix>` — single-range test render; the range is a positional `from,to` in seconds (see `--help`)
-- `npm run mux -- --verify-tp=-2.0` — true-peak ceiling for the final file; a bare `--verify-tp` is an error (see `--help`)
+- `npm run mux -- --loudness-tp=-1.5 --tp-headroom=0.3` — desired post-encode true-peak ceiling plus AAC overshoot headroom; `--verify-tp` overrides the delivery ceiling only when needed
 
 ## Word timing sources (karaoke + rvw)
 
@@ -125,6 +129,6 @@ Recommended order: write dialogue → stub → finish scenes → generate voices
 | tts-gen voice WITHOUT boundaries / recorded voice | `tools/auto-segment` emits wordtimes.auto.json from whisper data | fuzzy-grade |
 | maximum precision, heavy deps acceptable | `tools/phoneme-align` (torch venv, opt-in) | phoneme-grade |
 
-All three write the SAME schema mix-studio.py merges into talk.js. Rename the draft to
+All three write the SAME schema mix-studio.py merges into talk.js. Keys are the **first line of each segment**, with times relative to that segment audio file; a grouped `g000-001.wav` covering lines 0–1 uses key `0` for both lines. Rename the draft to
 `story/wordtimes.json`, re-run `npm run mix`, enable `SUB_KARAOKE` in style.js and/or use
 `rvw()` in scenes. Grades compose honestly: fuzzy is fine for reveal beats, phoneme for tight karaoke.

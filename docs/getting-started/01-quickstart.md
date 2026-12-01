@@ -4,11 +4,11 @@
 
 - Node.js 20+, Python 3, ffmpeg + ffprobe on PATH, Chrome **or Chromium**
 - No Chrome? Either install Chromium and set env `CHROME_PATH` to its binary, or use playwright's managed build: `npx playwright-core install chromium` (the engine falls back to it automatically). Override anytime with `--browser=path`
-- Verify: `node -v && ffmpeg -version`, plus `py --version` on Windows or `python3 --version` on macOS/Linux
+- Verify: `node -v && ffmpeg -version`, plus `python --version` (or `py --version`) on Windows or `python3 --version` on macOS/Linux
 
 ## 1. Create a project
 
-> **Python command:** use `py` on Windows, `python3` on macOS/Linux if `python` is not found.
+> **Python command:** use `python` on Windows, `python3` on macOS/Linux. On Windows the pipeline prefers `python` from PATH, then `python3`, then the `py` launcher — if `python` opens the Microsoft Store instead, disable that App Execution Alias or set `PYTHON=<full path to python.exe>`.
 
 ```bash
 python new-project.py path/to/my-story
@@ -22,7 +22,7 @@ You get:
 my-story/
 ├── engine/         the pipeline machinery — never edit (mix/render/publish/mux/measure + lib/)
 ├── core/           runtime kernel — never edit
-├── features/       characters, subtitles, cards, environment + optional atmosphere/people/globe/tree/sketch — never edit
+├── features/       characters, subtitles, cards, environment + optional atmosphere/people/globe/tree/sketch/map — never edit
 ├── story/          ← everything you write lives here: style.js, srchips.js, dialogue.txt, segments.json
 ├── preview.html    live scrubber — open in a browser, no server needed
 ├── skills/         agent skills — point your coding agent here before it touches story/

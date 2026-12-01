@@ -18,7 +18,7 @@ npm run test:e2e
 For manual exploration, scaffold a scratch project outside the repo:
 
 ```bash
-python new-project.py ../my-test      # use py on Windows, python3 on macOS/Linux if needed
+python new-project.py ../my-test      # python on Windows, python3 on macOS/Linux
 cd /tmp/my-test
 npm ci                               # uses the committed package-lock.json
 npm run stub
@@ -49,6 +49,7 @@ Please open an issue first for anything beyond a small fix so direction can be a
 | `template/skills/` | Agent-facing operational rules scaffolded into every project. Must stay in sync with AGENTS.md and the runtime API in the same change. |
 | `tools/` | Optional tooling with its own dependency isolation (e.g. whisper auto-segmentation). Must never become required by the core pipeline. |
 | `docs/` | Documentation — English is the primary language. Update docs in the same change as behavior. |
+| `examples/active/` | Productions on the current architecture — source overlay only, no media committed. |
 | `examples/legacy/` | Frozen historical productions. Do not edit or modernize them. |
 
 ## Coding guidelines
@@ -122,7 +123,7 @@ See **AGENTS.md** — it defines the dependency-direction law, the five developm
 
 1. Bump the version with `npm version X.Y.Z --no-git-tag-version` in the repo root (updates `package.json` and the lockfile).
 2. Add the CHANGELOG entry for the version, with the reason for every golden rewrite.
-3. `npm test` and `npm run test:e2e` pass locally (`PYTHON=py` on Windows).
+3. `npm test` and `npm run test:e2e` pass locally (`PYTHON=python` on Windows).
 4. Golden stills change only through `AIYU_WRITE_GOLDENS=1`, and the new images are reviewed by eye.
 5. `npm audit --omit=dev` is clean in `template/`.
 6. CI is green on Linux and Windows before tagging.

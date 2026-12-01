@@ -24,7 +24,8 @@ docs/
 ├── examples/
 │   ├── README.md                 what the examples/ folders are — active vs legacy archaeology
 │   ├── v010-jensen-legend/       the first production — pipeline notes v3–v7
-│   └── v020-thai-origin/         the cinematic production — where the modules came from
+│   ├── v020-thai-origin/         the cinematic production — where the modules came from
+│   └── v070-tai-speaking-peoples/ first active production — atlas maps · upstreamed fixes · fact-check & sources
 ├── testing/
 │   ├── README.md                 index + quick reference
 │   ├── 01-test-strategy.md       why the pyramid exists · what is enforced · what is not tested
@@ -53,6 +54,7 @@ docs/
 | [../AGENTS.md](../AGENTS.md) | the five development laws, dependency direction, JSDoc policy — read before contributing |
 | [../examples/legacy/jensen-legend/README.md](../examples/legacy/jensen-legend/README.md) | see how complex scenes are written in the real 19-scene implementation |
 | [../examples/legacy/thai-origins/README.md](../examples/legacy/thai-origins/README.md) | the cinematic production the map/humans/atmosphere modules were extracted from |
+| [../examples/active/tai-speaking-peoples/README.md](../examples/active/tai-speaking-peoples/README.md) | the current-architecture production — atlas maps, grouped narration, chip layout — the modern layout to copy |
 | [../CHANGELOG.md](../CHANGELOG.md) | version history |
 
 ## Three rules that will save you even if you read nothing else

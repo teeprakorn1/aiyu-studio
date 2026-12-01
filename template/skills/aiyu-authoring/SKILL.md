@@ -46,7 +46,7 @@ setFootnote('My story · simulated visuals');
 ```
 
 - `SC` rows are `[first line of the NEXT scene, sceneFn]` — sorted ascending, **must end with `Infinity`**. `[[3, scOpening]]` means scOpening covers lines 0–2.
-- `defineSourceChips([[firstLine, lastLine, label], ...])` lives in `story/srchips.js` — max 2 rows visible, delete all rows if the story has no citations.
+- `defineSourceChips([[firstLine, lastLine, label], ...], layout?)` lives in `story/srchips.js` — max 2 rows visible, delete all rows if the story has no citations. Optional `layout` overrides `{ top, step, fontSize, smallFontSize, pillHeight, widthPad, dotOffset, dotRadius, textOffsetX, textOffsetY, alpha, fontWeight }` deterministically; omit it for the standard lower-third style.
 - Legacy bare `CH`/`SC`/`FOOTNOTE_TEXT` globals still work as a fallback, but always write the registration calls in new code.
 
 ## The `o` object every scene receives

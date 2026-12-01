@@ -75,7 +75,7 @@ Audio inputs are generated with ffmpeg inside each test and never committed. `te
 - **Windows npm spawn:** tests run npm through `cmd.exe /d /s /c` as one static command line. Plain
   `spawn('npm')` is unreliable there, while `shell: true` triggers Node's DEP0190 warning
   and adds an unnecessary shell-parsing layer.
-- **Python resolution:** scaffolded projects use `engine/run-py.mjs`; tests use the same PATH-only resolver (`py`, `python`, `python3` on Windows; `python3`, `python`, `py` elsewhere).
+- **Python resolution:** scaffolded projects use `engine/run-py.mjs`; tests use the same PATH-only resolver (`python`, `python3`, `py` on Windows; `python3`, `python`, `py` elsewhere). `python` is preferred on Windows because a real interpreter beats the `py` launcher, which can resolve to the Microsoft Store stub on machines without Python registered.
   CI sets `PYTHON=python` to make resolution explicit.
 - **Browser fallback chain:** playwright's default chromium target may be the headless
   shell, a separate binary. `launchBrowser` chains installed Chrome → headless shell →

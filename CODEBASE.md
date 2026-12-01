@@ -15,7 +15,7 @@ aiyu-studio/  (repo: github.com/teeprakorn1/aiyu-studio)
 ├── new-project.py        scaffolder — copies template/ + engine/ into a new project folder
 ├── template/             what users receive — the render runtime + author workspace
 │   ├── core/             LAYER 1 kernel: canvas primitives, explicit registry, motion curves, camera, composition root
-│   ├── features/         LAYER 2 domain: character, subtitles, environment, cards + optional atmosphere, people, sketch, globe, tree
+│   ├── features/         LAYER 2 domain: character, subtitles, environment, cards + optional atmosphere, people, sketch, globe, tree, map
 │   ├── story/            LAYER 3 author inputs: style.js, srchips.js, dialogue.txt, segments.json
 │   ├── assets/fonts/     bundled Kanit fonts (SIL OFL 1.1)
 │   ├── package.json + package-lock.json   npm scripts (the user interface) + locked playwright-core
@@ -36,9 +36,9 @@ aiyu-studio/  (repo: github.com/teeprakorn1/aiyu-studio)
 ├── tools/phoneme-align/  optional wav2vec2 forced-alignment wordtiming (heavy torch deps, isolated venv) — phoneme-grade wordtimes for any voice; never scaffolded
 ├── docs/                 documentation system — topical folders, numbered files, per-folder indexes
 ├── examples/
-│   ├── active/           future productions on the current architecture (empty until first)
+│   ├── active/           productions on the current architecture — tai-speaking-peoples (the first, shipped in v0.7.0)
 │   └── legacy/           real productions frozen at their era — jensen-legend (v0.1.0), thai-origins (v0.2.0)
-└── AGENTS.md · CHANGELOG.md · CONTRIBUTING.md · CODEBASE.md (here) · SECURITY.md
+└── README.md · README.th.md · AGENTS.md · CHANGELOG.md · CONTRIBUTING.md · CODE_OF_CONDUCT.md · CODEBASE.md (here) · SECURITY.md
 ```
 
 ## The three planes

@@ -5,8 +5,8 @@
 
 (() => {
 
-const SUB_FRAME_MAX = 840, SUB_PAD_X = 24, SUB_STROKE = 10, SUB_TEXT_MAX = SUB_FRAME_MAX - SUB_PAD_X * 2 - SUB_STROKE;
-const SUB_BASE = 52, SUB_MIN = 40, SUB_MAX_ROWS = 3;
+const SUB_FRAME_MAX = 840, SUB_PAD_X = 24, SUB_STROKE = 4, SUB_TEXT_MAX = SUB_FRAME_MAX - SUB_PAD_X * 2 - SUB_STROKE;
+const SUB_BASE = 52, SUB_MIN = 40, SUB_MAX_ROWS = 4;
 const SUB_CACHE = new Map();
 /** Split subtitle text into wrappable units. Punctuation-only units merge into the
  *  preceding word so no row ever starts with a bare "," or "." — applies to all languages. */
@@ -53,6 +53,7 @@ function balancedSubRows(units, count, size) {
       rows.push(row); widths.push(measureSub(row, size)); at = cut;
     }
     const maxWidth = Math.max(...widths), spread = maxWidth - Math.min(...widths);
+    if (maxWidth > SUB_TEXT_MAX) return null;
     return { rows, widths, maxWidth, score: maxWidth + spread * .14 };
   };
   if (count === 1) return scored([]);
@@ -60,8 +61,10 @@ function balancedSubRows(units, count, size) {
   const keep = r => { if (r && (!best || r.score < best.score)) best = r; };
   if (count === 2) {
     for (let a = 1; a < n; a++) keep(scored([a]));
-  } else {
+  } else if (count === 3) {
     for (let a = 1; a < n - 1; a++) for (let b = a + 1; b < n; b++) keep(scored([a, b]));
+  } else if (count === 4) {
+    for (let a = 1; a < n - 2; a++) for (let b = a + 1; b < n - 1; b++) for (let c = b + 1; c < n; c++) keep(scored([a, b, c]));
   }
   return best;
 }
@@ -73,11 +76,18 @@ function layoutSubs(txt) {
     const natural = greedySubRows(units, size);
     if (natural.length > SUB_MAX_ROWS) continue;
     const fit = balancedSubRows(units, natural.length, size);
-    if (fit && fit.maxWidth <= SUB_TEXT_MAX) out = { ...fit, size, frameWidth: fit.maxWidth + SUB_PAD_X * 2 + SUB_STROKE };
+    if (fit) out = { ...fit, size, frameWidth: fit.maxWidth + SUB_PAD_X * 2 + SUB_STROKE };
+    else {
+      const widths = natural.map(row => measureSub(row, size)), maxWidth = Math.max(...widths);
+      if (maxWidth <= SUB_TEXT_MAX) out = { rows: natural, widths, maxWidth, size, frameWidth: maxWidth + SUB_PAD_X * 2 + SUB_STROKE };
+    }
   }
   if (!out) {
-    const size = SUB_MIN, fit = balancedSubRows(units, Math.min(SUB_MAX_ROWS, units.length), size);
-    out = { ...fit, size, frameWidth: fit.maxWidth + SUB_PAD_X * 2 + SUB_STROKE, overflow: true };
+    const size = SUB_MIN, greedy = greedySubRows(units, size);
+    const fit = greedy.length <= SUB_MAX_ROWS ? balancedSubRows(units, Math.min(SUB_MAX_ROWS, greedy.length), size) : null;
+    const rows = fit ? fit.rows : greedy;
+    const widths = rows.map(row => measureSub(row, size)), maxWidth = Math.max(...widths);
+    out = { rows, widths, maxWidth, size, frameWidth: maxWidth + SUB_PAD_X * 2 + SUB_STROKE, overflow: rows.length > SUB_MAX_ROWS || maxWidth > SUB_TEXT_MAX };
   }
   SUB_CACHE.set(txt, out);
   return out;

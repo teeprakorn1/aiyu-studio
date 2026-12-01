@@ -6,8 +6,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadScripts } from '../helpers/load-script.mjs';
 
-const env = loadScripts(['core/base.js', 'core/registry.js', 'core/motion.js', 'features/subtitles.js'], ['karaokeMap', 'karaokeActiveIdx']);
-const { karaokeMap, karaokeActiveIdx } = env;
+const ctx = {
+  font: '',
+  measureText(text) {
+    const size = Number(this.font.match(/(\d+)px/)?.[1] || 52);
+    return { width: String(text).length * size * 0.5 };
+  },
+};
+globalThis.document = { getElementById: () => ({ getContext: () => ctx }) };
+const env = loadScripts(['core/base.js', 'core/registry.js', 'core/motion.js', 'features/subtitles.js'], ['karaokeMap', 'karaokeActiveIdx', 'layoutSubs']);
+delete globalThis.document;
+const { karaokeMap, karaokeActiveIdx, layoutSubs } = env;
 
 const WORDS = [
   { w: 'This', t0: 0.1, dur: 0.3 },
@@ -49,4 +58,18 @@ test('karaokeActiveIdx tracks time-in-line with a small natural lead', () => {
 
 test('karaokeActiveIdx never goes backwards', () => {
   assert.ok(karaokeActiveIdx(WORDS, 0, 0.8) >= karaokeActiveIdx(WORDS, 0, 0.5));
+});
+
+test('layoutSubs balances long lines across up to four rows', () => {
+  const lay = layoutSubs('alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau');
+  assert.equal(lay.rows.length, 4);
+  assert.equal(lay.overflow, undefined);
+  assert.ok(lay.rows.every(row => row.split(' ').length > 1), `unexpected one-word row: ${lay.rows.join(' / ')}`);
+});
+
+test('layoutSubs flags text that still cannot fit in four rows', () => {
+  const text = Array.from({ length: 36 }, (_, i) => `word${i}`).join(' ');
+  const lay = layoutSubs(text);
+  assert.equal(lay.overflow, true);
+  assert.ok(lay.rows.length > 4 || lay.maxWidth > 788);
 });

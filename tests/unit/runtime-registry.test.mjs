@@ -38,6 +38,18 @@ test('story metadata registration is explicit', () => {
   assert.equal(api.runtimeConfig().footnote, 'note');
 });
 
+test('source chip layout keeps defaults and accepts deterministic overrides', () => {
+  api.defineSourceChips([[1, 2, 'source']]);
+  assert.equal(api.runtimeConfig().sourceChipLayout.top, 300);
+  api.defineSourceChips([[1, 2, 'source']], { top: 112, step: 44, fontSize: 21, smallFontSize: 19, alpha: .6, fontWeight: 600 });
+  const lay = api.runtimeConfig().sourceChipLayout;
+  assert.equal(lay.top, 112);
+  assert.equal(lay.step, 44);
+  assert.equal(lay.fontWeight, 600);
+  assert.throws(() => api.defineSourceChips([], { top: -1 }), /zero or greater/);
+  assert.throws(() => api.defineSourceChips([], { bogus: 1 }), /unknown source chip layout field/);
+});
+
 test('character module registers its portrait renderer through the core registry', () => {
   assert.equal(typeof api.runtimeConfig().portrait, 'function');
 });

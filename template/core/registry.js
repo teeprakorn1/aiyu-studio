@@ -4,7 +4,7 @@
  */
 (() => {
   const state = {
-    characters: {}, people: {}, scenes: null, sourceChips: [], footnote: '', portrait: null, overlays: [],
+    characters: {}, people: {}, scenes: null, sourceChips: [], sourceChipLayout: sourceChipLayout(), footnote: '', portrait: null, overlays: [],
   };
   const obj = v => { if (!v || typeof v !== 'object') throw new Error('registry value must be an object'); return v; };
 
@@ -37,11 +37,49 @@
   }
 
   /**
-   * Register source-chip rows displayed under the footnote.
+   * Register source-chip rows and optionally override their deterministic layout.
    * @param {Array<[number, number, string]>} rows `[firstLine, lastLine, label]` inclusive line indexes
+   * @param {{top?:number, step?:number, fontSize?:number, smallFontSize?:number, pillHeight?:number, widthPad?:number, dotOffset?:number, dotRadius?:number, textOffsetX?:number, textOffsetY?:number, alpha?:number, fontWeight?:number}} [layout] optional px/alpha overrides; defaults preserve the standard lower-third chip style
    * @returns {void}
    */
-  function defineSourceChips(rows) { state.sourceChips = Array.isArray(rows) ? rows.slice() : []; }
+  function defineSourceChips(rows, layout = null) {
+    state.sourceChips = Array.isArray(rows) ? rows.slice() : [];
+    state.sourceChipLayout = sourceChipLayout(layout || {});
+  }
+
+  /** Validate and normalize the optional source-chip layout object. */
+  function sourceChipLayout(layout = {}) {
+    if (!layout || typeof layout !== 'object' || Array.isArray(layout)) throw new Error('source chip layout must be an object');
+    const numeric = {
+      top: 300, step: 54, fontSize: 26, smallFontSize: 24, pillHeight: 48,
+      widthPad: 58, dotOffset: 25, dotRadius: 5, textOffsetX: 10, textOffsetY: 10,
+    };
+    const allowed = new Set([...Object.keys(numeric), 'alpha', 'fontWeight']);
+    for (const key of Object.keys(layout)) {
+      if (!allowed.has(key)) throw new Error(`unknown source chip layout field: ${key}`);
+    }
+    const out = { ...numeric, alpha: .68, fontWeight: 700 };
+    for (const key of Object.keys(numeric)) {
+      if (layout[key] === undefined) continue;
+      if (!Number.isFinite(layout[key])) throw new Error(`source chip layout ${key} must be a finite number`);
+      out[key] = layout[key];
+    }
+    for (const key of ['step', 'fontSize', 'smallFontSize', 'pillHeight', 'dotRadius']) {
+      if (!(out[key] > 0)) throw new Error(`source chip layout ${key} must be greater than zero`);
+    }
+    for (const key of ['top', 'widthPad', 'dotOffset', 'textOffsetX', 'textOffsetY']) {
+      if (!(out[key] >= 0)) throw new Error(`source chip layout ${key} must be zero or greater`);
+    }
+    if (layout.alpha !== undefined) {
+      if (!Number.isFinite(layout.alpha) || layout.alpha < 0 || layout.alpha > 1) throw new Error('source chip layout alpha must be between 0 and 1');
+      out.alpha = layout.alpha;
+    }
+    if (layout.fontWeight !== undefined) {
+      if (!Number.isFinite(layout.fontWeight) || layout.fontWeight < 100 || layout.fontWeight > 900) throw new Error('source chip layout fontWeight must be a CSS weight from 100 to 900');
+      out.fontWeight = layout.fontWeight;
+    }
+    return out;
+  }
 
   /**
    * Set the persistent footnote/attribution text.
@@ -84,7 +122,7 @@
 
   /**
    * Read the shared runtime configuration state. Intended for core/features integration, not story authoring.
-   * @returns {{characters:object, people:object, scenes:Array|null, sourceChips:Array, footnote:string, portrait:Function|null}}
+   * @returns {{characters:object, people:object, scenes:Array|null, sourceChips:Array, sourceChipLayout:object, footnote:string, portrait:Function|null}}
    */
   function runtimeConfig() { return state; }
 

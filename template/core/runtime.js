@@ -19,7 +19,7 @@ function adoptLegacyConfig() {
 }
 
 function sourceChips(o) {
-  const rows = runtimeConfig().sourceChips;
+  const { sourceChips: rows, sourceChipLayout: lay } = runtimeConfig();
   if (!rows.length) return;
   const active = rows.filter(r => Array.isArray(r) && o.i >= r[0] && o.i <= r[1] && r[2]).slice(0, 2);
   if (!active.length) return;
@@ -28,19 +28,19 @@ function sourceChips(o) {
     const end = endLine.t0 + endLine.dur;
     const fade = clamp01(Math.min((o.t - start) / .45, (end - o.t) / .45, 1));
     if (fade <= 0) return;
-    let txt = String(label), size = 26;
-    g.font = `700 ${size}px ${FONT}`;
-    if (g.measureText(txt).width > 820) size = 24;
-    g.font = `700 ${size}px ${FONT}`;
+    let txt = String(label), size = lay.fontSize;
+    g.font = `${lay.fontWeight} ${size}px ${FONT}`;
+    if (g.measureText(txt).width > 820) size = lay.smallFontSize;
+    g.font = `${lay.fontWeight} ${size}px ${FONT}`;
     while (g.measureText(txt).width > 840 && txt.length > 4) {
       const parts = SEG_GRAPH ? Array.from(SEG_GRAPH.segment(txt), s => s.segment) : Array.from(txt);
       txt = parts.slice(0, -2).join('') + '…';
     }
-    const w = Math.min(900, g.measureText(txt).width + 58), y = 300 + k * 54;
-    g.save(); g.globalAlpha = .68 * fade;
-    RRECT(W / 2 - w / 2, y - 24, w, 48, 24, 'rgba(10,11,15,.72)', 4);
-    CIRC(W / 2 - w / 2 + 25, y, 5, '#e8b84c', 0);
-    TXT(txt, W / 2 + 10, y + 10, size, '#d8d4ca', 'center', 600);
+    const w = Math.min(900, g.measureText(txt).width + lay.widthPad), y = lay.top + k * lay.step;
+    g.save(); g.globalAlpha = lay.alpha * fade;
+    RRECT(W / 2 - w / 2, y - lay.pillHeight / 2, w, lay.pillHeight, lay.pillHeight / 2, 'rgba(10,11,15,.72)', 4);
+    CIRC(W / 2 - w / 2 + lay.dotOffset, y, lay.dotRadius, '#e8b84c', 0);
+    TXT(txt, W / 2 + lay.textOffsetX, y + lay.textOffsetY, size, '#d8d4ca', 'center', lay.fontWeight);
     g.restore();
   });
 }

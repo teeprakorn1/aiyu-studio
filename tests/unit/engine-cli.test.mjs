@@ -128,6 +128,15 @@ test('mux rejects a bare numeric flag instead of treating it as 1', () => {
   assert.match(r.stderr, /--verify-tp requires a value/);
 });
 
+test('mux validates true-peak headroom before file work', () => {
+  const bare = runNode([path.join(REPO, 'engine/mux.mjs'), '--concat=x', '--tp-headroom']);
+  assert.notEqual(bare.status, 0);
+  assert.match(bare.stderr, /--tp-headroom requires a value/);
+  const floor = runNode([path.join(REPO, 'engine/mux.mjs'), '--concat=x', '--loudness-tp=-8.9', '--tp-headroom=0.2']);
+  assert.notEqual(floor.status, 0);
+  assert.match(floor.stderr, /below ffmpeg's -9 dBTP floor/);
+});
+
 test('render rejects a bare --out before launching a browser', () => {
   const r = runNode([path.join(REPO, 'engine/render.mjs'), 'stills', '1', '--out']);
   assert.notEqual(r.status, 0);

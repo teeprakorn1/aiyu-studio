@@ -34,9 +34,10 @@ Options:
   --crf=19                 x264 CRF
   --preset=medium          x264 preset
   --loudness-i=-15.5       Integrated loudness target, LUFS
-  --loudness-tp=-1.5       True-peak ceiling target, dBTP
+  --loudness-tp=-1.5       Desired post-encode true-peak ceiling, dBTP
   --loudness-lra=11        Loudness-range target, LU
-  --verify-tp=<db>         Post-encode true-peak ceiling (default: loudness target)
+  --tp-headroom=0.3        Extra dB subtracted from the loudnorm encode target to absorb AAC true-peak overshoot
+  --verify-tp=<db>         Post-encode true-peak ceiling (default: loudness-tp)
   --pause=a-b              Verification pause region, seconds (omit = skip bed-gap check;
                            measure at a REAL narration pause in your film or the reading is meaningless)
   --speech=a-b             Verification speech region, seconds
@@ -53,7 +54,7 @@ Example:
 }
 
 const { flags } = parseArgs(process.argv.slice(2));
-assertKnownFlags(flags, ['concat','narration','bed','out','bed-gain-db','voice-limit','crf','preset','loudness-i','loudness-tp','loudness-lra','verify-tp','pause','speech','skip-audio-verify','bed-duck','duck-threshold','duck-ratio','duck-attack','duck-release','help'], 'mux.mjs');
+assertKnownFlags(flags, ['concat','narration','bed','out','bed-gain-db','voice-limit','crf','preset','loudness-i','loudness-tp','loudness-lra','tp-headroom','verify-tp','pause','speech','skip-audio-verify','bed-duck','duck-threshold','duck-ratio','duck-attack','duck-release','help'], 'mux.mjs');
 if (flags.help) {
   usage();
   process.exit(0);
@@ -81,6 +82,9 @@ const voiceLimit = numFlag(flags, 'voice-limit', 0.35, { min: 0.0625, max: 1 });
 const { crf, preset } = validateX264(strFlag(flags, 'crf', '19'), strFlag(flags, 'preset', 'medium'));
 const targetI = numFlag(flags, 'loudness-i', -15.5, { min: -70, max: -5 });
 const targetTP = numFlag(flags, 'loudness-tp', -1.5, { min: -9, max: 0 });
+const tpHeadroom = numFlag(flags, 'tp-headroom', 0.3, { min: 0, max: 6 });
+const encodeTP = targetTP - tpHeadroom;
+if (encodeTP < -9) throw new Error(`loudnorm encode true peak ${encodeTP} dBTP is below ffmpeg's -9 dBTP floor; lower --tp-headroom or raise --loudness-tp`);
 const verifyTP = numFlag(flags, 'verify-tp', targetTP, { min: -20, max: 0 });
 const targetLRA = numFlag(flags, 'loudness-lra', 11, { min: 1, max: 50 });
 const pauseRegion = flags.pause !== undefined ? regionSpec(strFlag(flags, 'pause', '')) : null;
@@ -123,11 +127,12 @@ const targetDuration = videoDuration;
 const durText = fmtDurationValue(targetDuration);
 console.log(`mux: target duration ${targetDuration.toFixed(6)}s; narration ${narrationDuration.toFixed(3)}s (padding ${(targetDuration - narrationDuration).toFixed(3)}s, no truncation)`);
 console.log(`mux: bed gain ${bedGainDb} dB; voice lookahead limiter ceiling ${voiceLimit}`);
+console.log(`mux: true-peak delivery ceiling ${verifyTP} dBTP; loudnorm encode target ${encodeTP} dBTP (${tpHeadroom} dB AAC headroom)`);
 
 mkdirSync(path.dirname(output), { recursive: true });
 
 // PASS 1: measure the exact pre-normalization narration+bed mix.
-const pass1Graph = `${audioMixGraph({ duration: targetDuration, voiceLimit, bedGainDb, firstPass: true, duck })};[premix]loudnorm=I=${targetI}:TP=${targetTP}:LRA=${targetLRA}:print_format=json[m]`;
+const pass1Graph = `${audioMixGraph({ duration: targetDuration, voiceLimit, bedGainDb, firstPass: true, duck })};[premix]loudnorm=I=${targetI}:TP=${encodeTP}:LRA=${targetLRA}:print_format=json[m]`;
 const pass1Args = [
   '-hide_banner', '-nostats',
   '-i', narration,
@@ -144,7 +149,7 @@ console.log('mux loudnorm pass 1 measurements:', JSON.stringify(measured, null, 
 
 const loudnormSecond = {
   i: targetI,
-  tp: targetTP,
+  tp: encodeTP,
   lra: targetLRA,
   measured_I: measured.input_i,
   measured_TP: measured.input_tp,
@@ -223,7 +228,7 @@ let audio = null;
 if (flags['skip-audio-verify'] !== undefined) {
   console.log('\nmux: audio verification skipped (--skip-audio-verify) — loudness and true-peak gates not evaluated');
 } else {
-  const measureArgs = ['-hide_banner', '-nostats', '-i', output, '-map', '0:a:0', '-af', `loudnorm=I=${targetI}:TP=${targetTP}:LRA=${targetLRA}:print_format=json`, '-f', 'null', '-'];
+  const measureArgs = ['-hide_banner', '-nostats', '-i', output, '-map', '0:a:0', '-af', `loudnorm=I=${targetI}:TP=${verifyTP}:LRA=${targetLRA}:print_format=json`, '-f', 'null', '-'];
   console.log('\npost-encode loudness measurement command:');
   console.log(printCommand('ffmpeg', measureArgs));
   const lm = await runProcess('ffmpeg', measureArgs);

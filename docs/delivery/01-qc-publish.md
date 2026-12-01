@@ -5,7 +5,7 @@
 | # | Check | Passes when |
 |---|---|---|
 | 1 | ffprobe on the final file (mux runs it automatically) | 1080×1920, 30fps, H.264, yuv420p, BT.709 tv, AAC 48kHz, faststart, frames = fps×dur |
-| 2 | hard gate (mux exits non-zero on failure) | integrated within 0.25 LU of −15.5 LUFS, true peak ≤ the verify ceiling (default −1.5 dBTP; −2.0 recommended — see caveats) |
+| 2 | hard gate (mux exits non-zero on failure) | integrated within 0.25 LU of −15.5 LUFS, true peak ≤ the verify ceiling (default −1.5 dBTP; `--tp-headroom` accounts for AAC overshoot — see caveats) |
 | 3 | music bed below speech | 20–24 dB — **only checked if you pass `--pause=a-b --speech=c-d`** at real regions, see caveats below |
 | 4 | chunk seams | extract frames before/after each boundary, compare by eye — differences are acceptable if the boundary coincides with a scene cut |
 | 5 | color vs stills | extract a frame from the mp4 at the same timestamp as a still — 1–2 RGB levels off is normal |
@@ -15,7 +15,7 @@
 ### Audio measurement caveats (real false positives)
 
 - **The bed check is opt-in.** Without `--pause` and `--speech`, mux prints a skip note. Pick a region that is really silent in your narration (e.g. between two scenes). A window inside speech gives a meaningless reading.
-- **True-peak ceiling:** AAC encoding adds 0.1–0.3 dB of overshoot, so a −1.5 dBTP target can fail verification by a hair. Use `--loudness-tp=-2.0` (sets the target and the verify ceiling together) or set `--verify-tp=-2.0` separately.
+- **True-peak ceiling:** AAC encoding adds roughly 0.1–0.3 dB of overshoot. `--loudness-tp` is the desired post-encode ceiling (default −1.5 dBTP); mux subtracts `--tp-headroom` (default 0.3 dB) internally so loudnorm targets −1.8 dBTP and the encoded file still verifies at −1.5 dBTP. Set `--verify-tp` only when a platform requires a different post-encode ceiling — do not solve overshoot by making the ceiling stricter.
 - **Auto-ducking (`--bed-duck`)** changes bed semantics by design: the bed dips under speech and rises in pauses, so the static-mode 20–24 dB pause-vs-speech window no longer applies — read the printed values as information, and judge the balance by ear in a real pause. Ducking is driven by the narration energy itself (ffmpeg `sidechaincompress`), so it works equally for recorded and synthesized voices.
 - **A chunk boundary coinciding with a scene cut** always measures high frame difference because the picture genuinely changes — it's not a broken seam; verify continuity of audio/props within the scene instead
 

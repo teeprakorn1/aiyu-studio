@@ -11,6 +11,7 @@
     "render": "node engine/render.mjs",
     "publish": "node engine/publish.mjs",
     "mux": "node engine/mux.mjs",
+    "sfx": "node engine/sfx-cues.mjs && node engine/run-py.mjs engine/sfx-build.py",
     "check-subs": "node engine/measure-subs.mjs"
   },
   "dependencies": {

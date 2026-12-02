@@ -32,8 +32,8 @@ export function paramNames(text) {
   for (const ch of text) {
     if (quote) { cur += ch; if (ch === quote) quote = null; continue; }
     if (ch === "'" || ch === '"' || ch === '`') { quote = ch; cur += ch; continue; }
-    if (ch === '(') depth++;
-    if (ch === ')') depth--;
+    if (ch === '(' || ch === '[' || ch === '{') depth++;
+    if (ch === ')' || ch === ']' || ch === '}') depth--;
     if (ch === ',' && depth === 0) { out.push(cur); cur = ''; continue; }
     cur += ch;
   }
@@ -91,4 +91,25 @@ export function docBefore(src, index) {
 export function exportedNames(src) {
   const m = /Object\.assign\(globalThis,\s*\{([\s\S]*?)\}\);?/.exec(src);
   return m[1].split(',').map(s => s.trim().split(':')[0].trim()).filter(Boolean);
+}
+
+/**
+ * Exported function declarations of an ES module, with positions and parameter names.
+ * Handles `export function f(...)`, `export async function f(...)`, and arrow exports
+ * `export const f = (...) =>` / `export const f = x =>`. Constants that are not functions
+ * are skipped by shape — an arrow body must follow the parameter part.
+ *
+ * @param {string} src - source text
+ * @returns {{name: string, index: number, params: string[]}[]} exported function declarations
+ */
+export function esmExports(src) {
+  const out = [];
+  for (const m of src.matchAll(/^export (?:async )?function ([A-Za-z_$][\w$]*)\s*\(/gm)) {
+    out.push({ name: m[1], index: m.index, params: paramsAt(src, m.index + m[0].length - 1) });
+  }
+  for (const m of src.matchAll(/^export (?:async )?const ([A-Za-z_$][\w$]*) = (\(|[A-Za-z_$][\w$]* =>)/gm)) {
+    if (m[2] === '(') out.push({ name: m[1], index: m.index, params: paramsAt(src, m.index + m[0].length - 1) });
+    else out.push({ name: m[1], index: m.index, params: [m[2].split(/\s/)[0]] });
+  }
+  return out;
 }

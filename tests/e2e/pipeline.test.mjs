@@ -6,7 +6,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, rmSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, rmSync, readFileSync, readdirSync, appendFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { run, npmInstall, npmRun, PY } from '../helpers/proc.mjs';
@@ -86,6 +86,20 @@ test('npm run mux full pipeline self-verifies (loudness + faststart + shape)', (
   const out = npmRun('mux', ['--concat=out/e2econcat.txt', '--out=final-e2e.mp4'], PROJ);
   assert.match(out, /verification: PASS/);
   assert.ok(existsSync(path.join(PROJ, 'final-e2e.mp4')));
+});
+
+test('npm run sfx builds declared cues and mux mixes them as the third input', () => {
+  appendFileSync(path.join(PROJ, 'story', 'style.js'), "\nsfxCue('tick', 0);\n");
+  const built = npmRun('sfx', [], PROJ);
+  assert.match(built, /sfx cues: 1 -> sfx-cues\.json/);
+  assert.match(built, /sfx: 1\/1 cues -> sfx\.wav/);
+  assert.ok(existsSync(path.join(PROJ, 'sfx.wav')));
+  assert.deepEqual(JSON.parse(readFileSync(path.join(PROJ, 'sfx-cues.json'), 'utf8')).map(c => c[1]), ['tick']);
+  const out = npmRun('mux', ['--concat=out/e2econcat.txt', '--out=final-e2e-sfx.mp4'], PROJ);
+  assert.match(out, /sfx track .*sfx\.wav at 2 dB/);
+  assert.match(out, /amix=inputs=3:duration=first/);
+  assert.match(out, /verification: PASS/);
+  assert.ok(existsSync(path.join(PROJ, 'final-e2e-sfx.mp4')));
 });
 
 test('rendered chunk has correct shape per ffprobe', () => {

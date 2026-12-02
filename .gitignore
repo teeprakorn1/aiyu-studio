@@ -33,6 +33,8 @@
 # ── GENERATED — always rebuildable, never stored ────────────────────
 # timing backbone — rebuild with: npm run mix (or npm run stub)
 talk.js
+# extracted SFX cue list — rebuild with: npm run sfx
+sfx-cues.json
 # render chunks + cues.json
 out/
 # safe-zone QC frames incl. sheet.jpg

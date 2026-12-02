@@ -68,6 +68,34 @@ test('finalAudioGraph carries loudnorm linear correction params', () => {
   assert.match(g, /\[a\]$/);
 });
 
+test('sfx input adds a third amix leg without disturbing the 2-input graph', () => {
+  const cfg = { duration: 10, voiceLimit: 0.35, bedGainDb: 3, firstPass: true };
+  const two = audioMixGraph(cfg);
+  assert.match(two, /amix=inputs=2/);
+  assert.ok(!two.includes('[s]'), '2-input graph must not reference the sfx pad');
+
+  const three = audioMixGraph({ ...cfg, sfxInput: 2, sfxGainDb: 2 });
+  assert.match(three, /\[2:a\]aresample=48000,aformat=channel_layouts=mono,volume=2dB,apad=whole_dur=10/);
+  assert.match(three, /\[n\]\[b\]\[s\]amix=inputs=3:duration=first/);
+  assert.match(three, /\[premix\]$/);
+});
+
+test('finalAudioGraph routes sfx through its own input index', () => {
+  const ln = { i: -15.5, tp: -1.5, lra: 11, measured_I: -20, measured_TP: -3, measured_LRA: 7, measured_thresh: -30, offset: 0 };
+  const cfg = { duration: 10, voiceLimit: 0.35, bedGainDb: 3, loudnorm: ln };
+  const plain = finalAudioGraph(cfg);
+  assert.match(plain, /\[1:a\].*\[n\]/);
+  assert.match(plain, /\[2:a\].*\[b\]/);
+  assert.ok(!plain.includes('inputs=3'));
+
+  const withSfx = finalAudioGraph({ ...cfg, narrationInput: 4, bedInput: 5, sfxInput: 6, sfxGainDb: -4 });
+  assert.match(withSfx, /\[4:a\].*\[n\]/);
+  assert.match(withSfx, /\[5:a\].*\[b\]/);
+  assert.match(withSfx, /\[6:a\]aresample=48000,aformat=channel_layouts=mono,volume=-4dB/);
+  assert.match(withSfx, /\[n\]\[b\]\[s\]amix=inputs=3:duration=first/);
+  assert.match(withSfx, /loudnorm=I=-15\.5.*\[a\]$/);
+});
+
 // ---------- ffmpeg pure helpers ----------
 
 test('parseRational handles ffmpeg fractional rates', () => {

@@ -17,6 +17,7 @@ import { scanMp4Boxes } from './lib/mp4-verify.mjs';
 import { extractLoudnormJson, regionSpec, measureAstats, audioMixGraph, finalAudioGraph, fmtDurationValue } from './lib/loudness.mjs';
 import { validateX264, chunkConcatVideoGraph } from './lib/encoding.mjs';
 import { parseConcatList } from './lib/concat.mjs';
+import { resolveInside } from './lib/paths.mjs';
 import { evaluateFinal, planMuxVideoPath } from './lib/verify.mjs';
 import { assertFreshOutputs } from './lib/outputs.mjs';
 
@@ -32,6 +33,8 @@ Required:
 Options:
   --narration=narration.wav
   --bed=bed.wav
+  --sfx=sfx.wav            Procedural SFX track from "npm run sfx"; default sfx.wav is used when present, explicit path required to exist. Omit mixing entirely when absent.
+  --sfx-gain-db=2          SFX gain before mixing.
   --out=<mp4>              Default: final.mp4. An existing file is refused unless --force is passed.
   --force                  Replace an existing --out file
   --bed-gain-db=3          Music bed gain before mixing. +3 dB measured as ~21-23 dB below speech.
@@ -64,7 +67,7 @@ Example:
 }
 
 const { flags } = parseArgs(process.argv.slice(2));
-assertKnownFlags(flags, ['concat','narration','bed','out','force','bed-gain-db','voice-limit','crf','preset','loudness-i','loudness-tp','loudness-lra','tp-headroom','verify-tp','pause','speech','skip-audio-verify','bed-duck','duck-threshold','duck-ratio','duck-attack','duck-release','help'], 'mux.mjs');
+assertKnownFlags(flags, ['concat','narration','bed','sfx','sfx-gain-db','out','force','bed-gain-db','voice-limit','crf','preset','loudness-i','loudness-tp','loudness-lra','tp-headroom','verify-tp','pause','speech','skip-audio-verify','bed-duck','duck-threshold','duck-ratio','duck-attack','duck-release','help'], 'mux.mjs');
 if (flags.help) {
   usage();
   process.exit(0);
@@ -79,6 +82,12 @@ if (!concatArg) {
 const concatList = path.resolve(here, concatArg);
 const narration = path.resolve(here, strFlag(flags, 'narration', 'narration.wav'));
 const bed = path.resolve(here, strFlag(flags, 'bed', 'bed.wav'));
+// SFX is opt-in: a project-level sfx.wav (or explicit --sfx path) adds a third mix input; absent file means no SFX.
+const sfxArg = strFlag(flags, 'sfx', 'sfx.wav');
+const sfxResolved = sfxArg ? resolveInside(here, sfxArg) : null;
+const sfx = sfxResolved && existsSync(sfxResolved) && statSync(sfxResolved).isFile() ? sfxResolved : null;
+if (flags.sfx !== undefined && !sfx) throw new Error(`--sfx file not found: ${sfxArg || '(empty)'}`);
+const sfxGainDb = numFlag(flags, 'sfx-gain-db', 2, { min: -60, max: 24 });
 const output = path.resolve(here, strFlag(flags, 'out', 'final.mp4'));
 assertFreshOutputs([output], { root: here, force: flags.force !== undefined });
 const partial = `${output}.partial.mp4`;
@@ -154,16 +163,18 @@ const targetDuration = videoDuration;
 const durText = fmtDurationValue(targetDuration);
 console.log(`mux: target duration ${targetDuration.toFixed(6)}s; narration ${narrationDuration.toFixed(3)}s (padding ${(targetDuration - narrationDuration).toFixed(3)}s, no truncation)`);
 console.log(`mux: bed gain ${bedGainDb} dB; voice lookahead limiter ceiling ${voiceLimit}`);
+if (sfx) console.log(`mux: sfx track ${sfx} at ${sfxGainDb} dB`);
 console.log(`mux: true-peak delivery ceiling ${verifyTP} dBTP; loudnorm encode target ${encodeTP} dBTP (${tpHeadroom} dB AAC headroom)`);
 
 mkdirSync(path.dirname(output), { recursive: true });
 
 // PASS 1: measure the exact pre-normalization narration+bed mix.
-const pass1Graph = `${audioMixGraph({ duration: targetDuration, voiceLimit, bedGainDb, firstPass: true, duck })};[premix]loudnorm=I=${targetI}:TP=${encodeTP}:LRA=${targetLRA}:print_format=json[m]`;
+const pass1Graph = `${audioMixGraph({ duration: targetDuration, voiceLimit, bedGainDb, firstPass: true, duck, sfxInput: sfx ? 2 : null, sfxGainDb })};[premix]loudnorm=I=${targetI}:TP=${encodeTP}:LRA=${targetLRA}:print_format=json[m]`;
 const pass1Args = [
   '-hide_banner', '-nostats',
   '-i', narration,
   '-stream_loop', '-1', '-i', bed,
+  ...(sfx ? ['-i', sfx] : []),
   '-filter_complex', pass1Graph,
   '-map', '[m]',
   '-f', 'null', '-',
@@ -186,11 +197,11 @@ const loudnormSecond = {
 };
 
 // PASS 2: copy the delivery video or re-encode it once, and encode the audio, into the partial file.
-// Input order depends on the video path: copy reads one concat-demuxer input (narration=1, bed=2);
-// re-encode reads every chunk as its own input (narration and bed shift behind them).
+// Input order depends on the video path: copy reads one concat-demuxer input (narration=1, bed=2, sfx=3);
+// re-encode reads every chunk as its own input (narration, bed, sfx shift behind them).
 const audioGraph = videoMode === 'copy'
-  ? finalAudioGraph({ duration: targetDuration, voiceLimit, bedGainDb, loudnorm: loudnormSecond, duck })
-  : finalAudioGraph({ duration: targetDuration, voiceLimit, bedGainDb, loudnorm: loudnormSecond, duck, narrationInput: chunks.length, bedInput: chunks.length + 1 });
+  ? finalAudioGraph({ duration: targetDuration, voiceLimit, bedGainDb, loudnorm: loudnormSecond, duck, sfxInput: sfx ? 3 : null, sfxGainDb })
+  : finalAudioGraph({ duration: targetDuration, voiceLimit, bedGainDb, loudnorm: loudnormSecond, duck, narrationInput: chunks.length, bedInput: chunks.length + 1, sfxInput: sfx ? chunks.length + 2 : null, sfxGainDb });
 const filterGraph = videoMode === 'copy'
   ? audioGraph
   : `${chunkConcatVideoGraph({ states: chunkStates.map(s => s.state) })};${audioGraph}`;
@@ -207,6 +218,7 @@ const finalArgs = [
   ...videoInputArgs,
   '-i', narration,
   '-stream_loop', '-1', '-i', bed,
+  ...(sfx ? ['-i', sfx] : []),
   '-filter_complex', filterGraph,
   ...videoArgs,
   '-map', '[a]',

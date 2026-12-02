@@ -83,21 +83,40 @@ function narrationChain(inputIdx, duration, voiceLimit, duck) {
   return duck ? `${base}[na];[na]asplit=2[n][nk]` : `${base}[n]`;
 }
 
-export function audioMixGraph({ duration, voiceLimit, bedGainDb, firstPass, duck = null }) {
+/** SFX chain fragment: gain trim + fit to the timeline. SFX is authored full-length
+ *  but apad/atrim keeps short builds safe; no stream_loop — cues are not periodic. */
+function sfxChain(inputIdx, duration, sfxGainDb) {
+  const dur = fmtDurationValue(duration);
+  return `[${inputIdx}:a]aresample=48000,aformat=channel_layouts=mono,volume=${sfxGainDb}dB,apad=whole_dur=${dur},atrim=duration=${dur},asetpts=PTS-STARTPTS[s]`;
+}
+
+/**
+ * Build the first-pass or final-mix filter graph: narration chain + bed chain + amix.
+ * First pass emits [premix] for loudnorm measurement; final emits [mix].
+ *
+ * @param {{ duration: number, voiceLimit: number, bedGainDb: number, firstPass: boolean, duck?: object|null, sfxInput?: number|null, sfxGainDb?: number }} cfg - duration in seconds, voiceLimit/bedGainDb/sfxGainDb in dB; optional SFX input index
+ * @returns {string} ffmpeg -filter_complex graph emitting [premix] or [mix]
+ */
+export function audioMixGraph({ duration, voiceLimit, bedGainDb, firstPass, duck = null, sfxInput = null, sfxGainDb = 0 }) {
   const narration = narrationChain(0, duration, voiceLimit, duck);
   const bed = bedChain(1, duration, bedGainDb, duck);
-  const mix = `[n][b]amix=inputs=2:duration=first:dropout_transition=0:normalize=0${firstPass ? '[premix]' : '[mix]'}`;
-  return `${narration};${bed};${mix}`;
+  if (sfxInput == null) {
+    const mix = `[n][b]amix=inputs=2:duration=first:dropout_transition=0:normalize=0${firstPass ? '[premix]' : '[mix]'}`;
+    return `${narration};${bed};${mix}`;
+  }
+  const sfx = sfxChain(sfxInput, duration, sfxGainDb);
+  const mix = `[n][b][s]amix=inputs=3:duration=first:dropout_transition=0:normalize=0${firstPass ? '[premix]' : '[mix]'}`;
+  return `${narration};${bed};${sfx};${mix}`;
 }
 
 /**
  * Build the final-pass filter graph: mix + linear loudnorm correction (defaults: inputs 1=narration 2=bed,
  * matching the concat-demuxer input order; pass explicit indices when video chunks occupy the leading inputs).
  *
- * @param {{ duration: number, voiceLimit: number, bedGainDb: number, loudnorm: object, narrationInput?: number, bedInput?: number }} cfg
+ * @param {{ duration: number, voiceLimit: number, bedGainDb: number, loudnorm: object, narrationInput?: number, bedInput?: number, sfxInput?: number|null, sfxGainDb?: number }} cfg - gain values in dB; optional SFX input index
  * @returns {string} ffmpeg -filter_complex graph emitting [a]
  */
-export function finalAudioGraph({ duration, voiceLimit, bedGainDb, loudnorm, duck = null, narrationInput = 1, bedInput = 2 }) {
+export function finalAudioGraph({ duration, voiceLimit, bedGainDb, loudnorm, duck = null, narrationInput = 1, bedInput = 2, sfxInput = null, sfxGainDb = 0 }) {
   const dur = fmtDurationValue(duration);
   const narration = narrationChain(narrationInput, duration, voiceLimit, duck);
   const bed = bedChain(bedInput, duration, bedGainDb, duck);
@@ -112,5 +131,8 @@ export function finalAudioGraph({ duration, voiceLimit, bedGainDb, loudnorm, duc
     `offset=${loudnorm.offset}`,
     'linear=true',
   ].join(':');
-  return `${narration};${bed};[n][b]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,loudnorm=${ln},aresample=48000,atrim=duration=${dur},asetpts=PTS-STARTPTS[a]`;
+  const head = sfxInput == null
+    ? `${narration};${bed};[n][b]amix=inputs=2:duration=first:dropout_transition=0:normalize=0`
+    : `${narration};${bed};${sfxChain(sfxInput, duration, sfxGainDb)};[n][b][s]amix=inputs=3:duration=first:dropout_transition=0:normalize=0`;
+  return `${head},loudnorm=${ln},aresample=48000,atrim=duration=${dur},asetpts=PTS-STARTPTS[a]`;
 }

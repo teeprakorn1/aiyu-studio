@@ -34,5 +34,39 @@ function cam(o, cfg, fn) {
   g.save(); g.translate(cx + px, cy + py); g.scale(z, z); g.translate(-cx, -cy); fn(); g.restore();
 }
 
-Object.assign(globalThis, { zoom,cam });
+/**
+ * World-anchored camera primitive: pin world point (wx, wy) under screen anchor
+ * (ax, ay) at zoom z. This is the raw transform behind continuous camera tours —
+ * the story computes time-varying poses (see mixPose) and this applies them.
+ * No scene object needed; add drift/punch by offsetting the inputs.
+ * @param {number} wx - world x px to pin @param {number} wy - world y px to pin
+ * @param {number} z - zoom factor (1 = none)
+ * @param {function} fn - draw callback executed inside the camera transform
+ * @param {object} [opts] - {ax=W/2, ay=H*.58: screen anchor px, dx, dy: extra pan px}
+ * @returns {void}
+ */
+function camAt(wx, wy, z, fn, opts = {}) {
+  const ax = opts.ax ?? W / 2, ay = opts.ay ?? H * .58;
+  g.save();
+  g.translate(ax + (opts.dx || 0), ay + (opts.dy || 0));
+  g.scale(z, z);
+  g.translate(-wx, -wy);
+  fn();
+  g.restore();
+}
+
+/**
+ * Interpolate two camera poses {x, y, z} — the building block of continuous
+ * tours: compute segment progress with clamp01/easeInOut, blend with mixPose,
+ * apply with camAt. Pure — safe for parallel chunk rendering.
+ * @param {object} a - start pose {x, y, z} (x/y world px, z zoom)
+ * @param {object} b - end pose {x, y, z}
+ * @param {number} p - blend 0..1
+ * @returns {object} the interpolated pose {x, y, z}
+ */
+function mixPose(a, b, p) {
+  return { x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p), z: lerp(a.z, b.z, p) };
+}
+
+Object.assign(globalThis, { zoom,cam, camAt, mixPose });
 })();

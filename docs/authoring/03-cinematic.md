@@ -253,3 +253,25 @@ which measurably affects retention.
 8. Characters walking with staggered phases; idle characters breathing
 9. captionScrim inside the scene, then screenVig, then grainLayer last (both outside cam)
 10. Verify with stills at several times — t=0 hides animation-phase bugs
+
+## Photographic evidence (features/photo.js)
+
+When the narration cites real places, `features/photo.js` presents the proof —
+no asset ownership, the story passes loaded `Image` objects:
+
+- **`photoFullscreen(o, entries, t0, t1)`** — fullscreen beat splitting `t0..t1`
+  evenly across `[{img, cap, focus}]`, Ken Burns inside each photo, crossfade
+  between them, bottom scrim + caption. `focus: [fx, fy]` (normalized 0..1) is
+  the point of interest the zoom starts from — pick it per photo, do not accept
+  the center default for off-center subjects.
+- **`photoCard(img, cap, box, pop, alpha)`** — polaroid evidence card (white
+  frame, caption strip), rotated and popped around its center.
+- **`leaderLine(x1, y1, x2, y2, {primary})`** — screen-space connector from the
+  map anchor to the card edge. Convert geo to screen coordinates in the story;
+  the feature never imports map.js.
+- **`photoBeatAt(t, t0, t1, count)`** — the pure timing math behind the beat
+  (tested directly); use it when building custom choreographies.
+
+Timing rule of thumb from the sukhothai production: let small cards finish
+their run first, then start the fullscreen beat ~1.5s later, and hold the last
+photo until the district's narration pair ends.

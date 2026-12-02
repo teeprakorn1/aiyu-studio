@@ -147,3 +147,20 @@ Don't scatter raw hex through scenes. Define per-story palette objects (`const P
 - [ ] verified in preview.html scrub + stills before any render
 
 Map routes read beautifully hand-drawn: `sketchArrow(x1, y1, x2, y2, {seed: 970+i, rough: 1.4})` instead of straight vector lines — the documentary expedition-map tell.
+
+## Atlas toolkit additions (features/map.js + core/camera.js + features/photo.js)
+
+Real-geometry storytelling pieces ported from the sukhothai-amphoe production:
+
+- `defineMap({regions, routes})` — named lon/lat polygons and styled real-world
+  polylines, projected once at registration. `mapRoute(key, p, {clip})` reveals
+  a route along its true arc length (optionally confined to a region);
+  `mapRoutePoint` finds the nearest on-route point for labels; `mapTag` draws
+  the paper pill; `mapRegion` exposes center/bbox/span for camera poses;
+  `mapRegionReveal(keys, p)` lights regions in sequence; `mapImage` pins
+  satellite imagery to the projection by lon/lat bbox.
+- Camera tours: `mixPose(a, b, p)` blends `{x,y,z}` poses, `camAt(wx, wy, z, fn)`
+  applies the world-anchored transform — continuous travel, no hard cuts.
+- `photoFullscreen(o, entries, t0, t1)` — fullscreen Ken Burns beats with
+  per-photo focus points; `photoCard` polaroids; `leaderLine` screen-space
+  evidence connectors. Stories own all image assets.

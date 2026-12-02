@@ -249,3 +249,19 @@ Options: `rough` (1 = subtle hand shake), `bow` (line warp), `boil` (frames per 
 pure function of t, chunk-safe but costs bitrate). **Seed law:** derive from the shape's role
 (`9000 + sceneIdx*37 + shapeIdx`), never the frame — frame-derived seeds break parallel chunks.
 Technique adopted from rough.js; dense fills deliberately excluded (compression shimmer).
+
+## Camera tours (world-anchored movement)
+
+`cam()` zooms one static anchor per scene. When the camera must *travel* —
+district to district, no hard cuts — use the kernel tour primitives instead:
+
+- **`camAt(wx, wy, z, fn, {ax, ay, dx, dy})`** — pins world point `(wx, wy)`
+  under the screen anchor at zoom `z`. No scene object needed.
+- **`mixPose(a, b, p)`** — pure lerp of `{x, y, z}` poses.
+
+The pattern: compute poses for each stop (for map stories, `mapRegion` gives
+`cx/cy/span` to derive them), find the current segment from `o.t`, blend with
+`mixPose(a, b, easeInOut(clamp01((t - start) / dur)))`, then draw inside
+`camAt(pose.x, pose.y, pose.z, fn)`. Add life by feeding small sinusoid offsets
+into `dx/dy` and a slow breathing term into `z` — all pure functions of `t`,
+so parallel chunks still stitch exactly.

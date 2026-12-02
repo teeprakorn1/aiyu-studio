@@ -8,7 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- **`features/map.js` atlas toolkit:** `defineMap` now accepts `regions` (named lon/lat polygons, projected once with center/bbox/span) and `routes` (real-geometry polylines with baked style). New runtime API: `mapRoute(key, p, opts)` — progressive arc-length reveal with underlay/glow/core passes and optional region clipping, `mapRoutePoint` — segment-accurate nearest point for label placement, `mapRegion` — region geometry handle, `mapTag` — paper pill label, the pure `partialPts` arc-length helper, and `mapImage` — geo-rectified raster (satellite) basemap layers pinned by lon/lat bbox, and `mapRegionReveal` — sequential district lighting driven by a single progress value. Ported from the sukhothai-amphoe production grammar.
+- **`defineMap` accepts `regions` and `routes`:** named lon/lat polygons (projected once, with center/bbox/span) and real-geometry polylines with baked style — the data layer for atlas narratives. Ported from the sukhothai-amphoe production grammar.
+- **`features/map.js` route runtime:** `mapRoute(key, p, opts)` — progressive reveal along the true arc length with underlay/glow/core passes and optional region clipping; `mapRoutePoint` — segment-accurate nearest point for label placement; `mapTag` — paper pill label; `partialPts` — the pure arc-length helper.
+- **`mapRegion` and `mapRegionReveal`:** region geometry handles for highlights and camera poses, plus sequential district lighting driven by a single progress value.
+- **`mapImage`:** geo-rectified raster (satellite) basemap layers pinned by lon/lat bbox, composited inside the camera transform.
+- **`core/camera.js` tour primitives:** `camAt` (world-anchored transform) and `mixPose` (pure pose blending) for continuous camera travel without hard cuts.
+- **`features/photo.js` (new optional module):** `photoFullscreen` — multi-photo Ken Burns beats with per-photo focus points; `photoCard` — polaroid evidence cards; `leaderLine` — screen-space connectors; `photoBeatAt` — the pure timing helper.
 
 ## [0.7.1] - 2026-12-02
 

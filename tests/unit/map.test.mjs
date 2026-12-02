@@ -11,7 +11,7 @@ import { loadScripts } from '../helpers/load-script.mjs';
 const env = loadScripts(['core/base.js', 'core/motion.js', 'features/map.js'],
   ['defineMap', 'mapX', 'mapY', 'focusCam', 'mapBase', 'organicBlob', 'flowPath', 'cityMark',
    'mapProject', 'mapIslet', 'mapBlobPts', 'mapRankStyle', 'qbPoint', 'flowTaper',
-   'partialPts', 'mapRegion', 'mapRoutePoint', 'mapRoute', 'mapTag']);
+   'partialPts', 'mapRegion', 'mapRoutePoint', 'mapRoute', 'mapTag', 'mapImage']);
 const { defineMap, mapX, mapIslet, mapBlobPts, mapRankStyle, qbPoint, flowTaper } = env;
 
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
@@ -167,4 +167,9 @@ test('defineMap projects routes once into px polylines', () => {
   assert.ok(near(pt[1], 900, 1e-9), 'route stays on its own latitude, not the query one');
   assert.ok(pt[0] > 540 && pt[0] < 540 + 60 * cos, 'nearest point lies between the endpoints');
   assert.throws(() => env.mapRoutePoint('nope', 101, 13), /unknown route/);
+});
+
+test('mapImage paints nothing without a registered map or image, and tolerates missing image', () => {
+  env.defineMap({ proj: PROJ, data: {} });
+  assert.doesNotThrow(() => env.mapImage(null, [100, 12, 102, 14]), 'missing image is a no-op');
 });

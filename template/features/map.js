@@ -738,10 +738,33 @@ function mapTag(txt, x, y, color, alpha = 1) {
   g.restore();
 }
 
+/**
+ * Geo-rectified raster layer — satellite imagery (Sentinel-2 etc.) pinned to the
+ * projection by its lon/lat corner bbox, drawn inside whatever camera transform
+ * is active. The story owns asset loading; this only rectifies and paints.
+ * Layer under vector art (call before mapBase detail layers or standalone).
+ * @param {Image|HTMLCanvasElement} img - loaded image asset
+ * @param {Array} bbox - [lonWest, latSouth, lonEast, latNorth] degrees the image covers
+ * @param {object} [opts] - {alpha 0..1, filter: canvas filter string e.g. 'brightness(1.1) saturate(1.05)'}
+ * @returns {void}
+ */
+function mapImage(img, bbox, opts = {}) {
+  if (!img) return;
+  const m = need('mapImage');
+  const x0 = m.x(bbox[0]), x1 = m.x(bbox[2]);
+  const y0 = m.y(bbox[3]), y1 = m.y(bbox[1]);
+  g.save();
+  if (opts.alpha != null) g.globalAlpha = clamp01(opts.alpha);
+  if (opts.filter) g.filter = opts.filter;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(img, x0, y0, x1 - x0, y1 - y0);
+  g.restore();
+}
+
 Object.assign(globalThis, {
   defineMap, mapX, mapY, focusCam, mapBase, mapGrain, mapHachures, mapRelief,
   organicBlob, flowPath, cityMark,
   mapProject, mapIslet, mapBlobPts, mapRankStyle, qbPoint, flowTaper,
-  partialPts, mapRegion, mapRoutePoint, mapRoute, mapTag,
+  partialPts, mapRegion, mapRoutePoint, mapRoute, mapTag, mapImage,
 });
 })();

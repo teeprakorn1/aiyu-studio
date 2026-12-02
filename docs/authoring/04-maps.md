@@ -267,3 +267,13 @@ defineMap({
 
 Routes and regions are projected once in `defineMap` — never rebuild geometry
 per frame, and never filter raw lon/lat arrays inside a scene.
+
+## Raster basemaps (satellite imagery)
+
+`mapImage(img, bbox, {alpha, filter})` pins an already-loaded image to the
+projection by its lon/lat corner bbox `[west, south, east, north]` — satellite
+tiles (Sentinel-2 and friends) become a layer under the vector art, inside the
+same camera transform. The story owns asset loading; layer several calls for
+region/extended/local composites and use `filter` (e.g.
+`'saturate(1.02) contrast(1.08) brightness(1.12)'`) to grade imagery so vector
+overlays stay readable.

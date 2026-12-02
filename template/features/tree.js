@@ -1,5 +1,5 @@
 /**
- * features/tree.js — tidy tree diagrams (optional module)
+ * @file features/tree.js — tidy tree diagrams (optional module)
  * ------------------------------------------------------------------
  * Node-link tree diagrams for lineage, succession, branching and composition stories:
  * dynasty trees, migration forks, product families. The layout is the Reingold-Tilford

@@ -1,5 +1,5 @@
 /**
- * features/people.js — realistic-stylized human renderer (optional module)
+ * @file features/people.js — realistic-stylized human renderer (optional module)
  * ----------------------------------------------------------------
  * Extracted from the real production of `thai-origins` (examples/legacy/thai-origins/).
  * An alternative to the core person() when mascot proportions don't fit the story:
@@ -206,7 +206,8 @@ function thFoot(x, y, sd, skin) {
  * personTH — period human renderer
  * @param {string} id - key registered with definePeople()
  * @param {object} o - {x, y, scale, t, walk, walkSpeed, look, flip, blink, mood, mouth, phase, sway}
- *   x,y = feet baseline. look: -1 left, 0 front, 1 right (pupil shift + slight head hint).
+ *   x,y = feet baseline in px. look: -1 left, 0 front, 1 right (pupil shift + slight head hint).
+ * @returns {void}
  */
 function personTH(id, o) {
   const c = personConfigOf(id);

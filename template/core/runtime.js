@@ -18,6 +18,12 @@ function adoptLegacyConfig() {
   if (!st.footnote && typeof FOOTNOTE_TEXT !== 'undefined') setFootnote(FOOTNOTE_TEXT);
 }
 
+/**
+ * Draw the active source-citation chips (up to 2 rows) for the current line.
+ * Rows come from defineSourceChips(); each chip fades in/out over .45 s at its line range edges.
+ * @param {object} o - shot context (.t seconds, .i current line index)
+ * @returns {void}
+ */
 function sourceChips(o) {
   const { sourceChips: rows, sourceChipLayout: lay } = runtimeConfig();
   if (!rows.length) return;
@@ -44,14 +50,25 @@ function sourceChips(o) {
     g.restore();
   });
 }
-// footnote — set text in story/style.js via setFootnote() (empty = hidden)
+/**
+ * Draw the footnote line at the top safe zone. Set text in story/style.js via setFootnote() (empty = hidden).
+ * @returns {void}
+ */
 function footnote() {
   const txt = runtimeConfig().footnote;
   if (!txt) return;
   TXT(txt, W / 2, 268, 22, 'rgba(255,255,255,.42)', 'center', 500);
 }
 
-// generic shot/render — scenes come from defineScenes(): [[nextSceneFirstLine, sceneFn], ...] sorted ascending, ending with Infinity
+/**
+ * Resolve the render state at time t: active dialogue line, line progress, scene function,
+ * scene progress, and the mouth envelope sample. Scenes come from defineScenes():
+ * [[nextSceneFirstLine, sceneFn], ...] sorted ascending, ending with Infinity — scene bounds
+ * derive from talk.js line start times, never from hand-authored seconds.
+ * @param {number} t - time in seconds
+ * @returns {{t: number, p: number, i: number, lp: number, line: object|null, em: number, fn: Function, st: number, sd: number}} shot context passed to the scene function — st = seconds since scene start, sd = scene duration in seconds
+ * @throws {Error} when no scenes are registered
+ */
 function shot(t) {
   let li = 0, lp = 0, line = null, inside = false;
   for (let i = 0; i < L.length; i++) {
@@ -65,8 +82,15 @@ function shot(t) {
   const g0 = L[from].t0, g1 = SC[k][0] < L.length ? L[SC[k][0]].t0 : TALK.dur;
   const p = Math.min(1, Math.max(0, (t - g0) / (g1 - g0)));
   const em = inside && line && line.env ? line.env[Math.min(line.env.length - 1, Math.floor(lp * line.env.length))] : 0;
-  return { t, p, i: li, lp, line, em, fn: SC[k][1] };
+  return { t, p, i: li, lp, line, em, fn: SC[k][1], st: t - g0, sd: g1 - g0 };
 }
+/**
+ * Render one frame: clear to black, run the active scene, then source chips, registered
+ * overlays in order, and the footnote. The single entry point shared by production render
+ * and preview — there is no second render path.
+ * @param {number} t - time in seconds
+ * @returns {void}
+ */
 function render(t) {
   adoptLegacyConfig();
   g.save();

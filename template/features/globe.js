@@ -1,5 +1,5 @@
 /**
- * features/globe.js — dot-matrix globe (optional module)
+ * @file features/globe.js — dot-matrix globe (optional module)
  * ------------------------------------------------------------------
  * A rotating Earth made of dots on a fibonacci lattice — land dots bright, ocean dots
  * faint — with great-circle arcs and markers pinned to real lat/lon coordinates.

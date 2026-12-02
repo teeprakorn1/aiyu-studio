@@ -159,6 +159,7 @@ function face(c, o) {
  * @param {string} [o.mood] - 'neutral'|'smile'|'worry'|'hurt'|'tense'|'resolute'
  * @param {number} [o.mouth] - mouth openness 0..1, use mouthFor() for lip sync
  * @param {string} [o.pose] - 'idle'|'fold'|'point'|'open' (or pass o.arms=[[a,b],[a,b]])
+ * @returns {void}
  */
 function person(id, o) {
   const c = characterOf(id), t = o.t || 0, s = o.scale || 1, bw = c.bw || 1, bob = o.sit ? 0 : Math.sin(t * 2.1) * 3;

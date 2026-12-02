@@ -1,5 +1,5 @@
 /**
- * features/map.js — animated regional cartography (optional module)
+ * @file features/map.js — animated regional cartography (optional module)
  * ------------------------------------------------------------------
  * The "documentary map" toolkit ported upstream from the thai-origins (v0.2.0)
  * and tai-speaking-peoples (v0.7.0) productions: an equirectangular lon/lat
@@ -192,7 +192,7 @@ function defineMap(cfg) {
     const p = projected(r.ring); p.closePath();
     const xs = r.ring.map(pt => x(pt[0])), ys = r.ring.map(pt => y(pt[1]));
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    regions[r.key] = { ...r, path: p, cx: x(r.lon), cy: y(r.lat), x0, x1, y0, y1, span: Math.max(x1 - x0, y1 - y0) };
+    regions[r.key] = { ...r, path: p, ringPx: r.ring.map(([lo, la]) => mapProject(proj, lo, la)), cx: x(r.lon), cy: y(r.lat), x0, x1, y0, y1, span: Math.max(x1 - x0, y1 - y0) };
   });
   Object.entries(cfg.routes || {}).forEach(([key, r]) => {
     routes[key] = { ...r, pathsPx: r.paths.map(line => line.map(([lo, la]) => mapProject(proj, lo, la))) };
@@ -202,6 +202,7 @@ function defineMap(cfg) {
     ridges: cfg.ridges || [], patches: cfg.patches || [], labels: cfg.labels || [],
     landP, coastP, landAll, riverP, bordersP, detailRiverP, regions, routes,
   };
+  MORPH_CACHE.clear(); // region geometry changed — built interpolators are stale
   return CUR;
 }
 
@@ -255,7 +256,7 @@ function grainTex() {
   for (let yy = 0; yy < c.height; yy++) for (let xx = 0; xx < c.width; xx++) {
     const i = (yy * c.width + xx) * 4;
     const n = noise2(xx * .075, yy * .075) + .45 * noise2(xx * .22 + 17, yy * .22 - 9);
-    const fiber = srnd(xx * 19.7 + yy * 91.3) > .986 ? 34 : 0;
+    const fiber = srnd(`grain.${xx}.${yy}.fiber`) > .986 ? 34 : 0;
     const v = Math.max(0, Math.min(255, 150 + n * 34 + fiber));
     img.data[i] = v; img.data[i + 1] = v * .94; img.data[i + 2] = v * .78; img.data[i + 3] = 34 + Math.max(0, n) * 18;
   }
@@ -292,7 +293,7 @@ function mapHachures(ridges) {
       for (let i = 0; i < n; i++) samples.push([x1 + (x2 - x1) * (i / n), y1 + (y2 - y1) * (i / n)]);
     }
     samples.forEach(([sx, sy], i) => {
-      const j1 = srnd(ri * 1000 + i * 3), j2 = srnd(ri * 1000 + i * 3 + 1), j3 = srnd(ri * 1000 + i * 3 + 2);
+      const j1 = srnd(`hachure.${ri}.${i}.j1`), j2 = srnd(`hachure.${ri}.${i}.j2`), j3 = srnd(`hachure.${ri}.${i}.j3`);
       const sc = w / 70, hw = (13 + j1 * 9) * sc, hh = (9 + j2 * 5) * sc;
       g.save();
       g.translate(sx + (j3 - .5) * 16, sy + (j1 - .5) * 12);
@@ -327,10 +328,10 @@ function mapRelief(patches) {
     g.save(); g.translate(cx, cy); g.rotate(rot);
     g.strokeStyle = 'rgba(38,45,39,.16)'; g.lineWidth = 1.15; g.lineCap = 'round';
     for (let i = 0; i < 34; i++) {
-      if (srnd(seed + i * 2.7) < .18) continue;
-      const r = .22 + srnd(seed + i * 4.1) * .72, a = srnd(seed + i * 5.3) * Math.PI * 2;
+      if (srnd(`relief.${seed}.${i}.skip`) < .18) continue;
+      const r = .22 + srnd(`relief.${seed}.${i}.r`) * .72, a = srnd(`relief.${seed}.${i}.ang`) * Math.PI * 2;
       const x0 = Math.cos(a) * rx * r, y0 = Math.sin(a) * ry * r;
-      const len = 18 + srnd(seed + i * 6.9) * 34, bend = (srnd(seed + i) - .5) * 18;
+      const len = 18 + srnd(`relief.${seed}.${i}.len`) * 34, bend = (srnd(`relief.${seed}.${i}.bend`) - .5) * 18;
       g.beginPath(); g.moveTo(x0 - len * .5, y0);
       g.quadraticCurveTo(x0, y0 + bend, x0 + len * .5, y0 + bend * .35); g.stroke();
     }
@@ -378,12 +379,12 @@ function mapBase(o, opts = {}) {
   if (opts.waves) {
     g.save(); g.lineCap = 'round';
     for (let i = 0; i < opts.waves; i++) {
-      const yy = -560 + i * (2400 / opts.waves) + (srnd(i * 8.7) - .5) * 18;
-      const xx = -850 + srnd(i * 4.3) * 520, len = 520 + srnd(i * 6.1) * 760;
-      g.strokeStyle = i % 4 ? hexA(pal.riverHi, .07 + srnd(i) * .035) : hexA(pal.goldHi, .045);
-      g.lineWidth = .9 + srnd(i * 2.2) * 1.1;
+      const yy = -560 + i * (2400 / opts.waves) + (srnd(`waves.${i}.rowy`) - .5) * 18;
+      const xx = -850 + srnd(`waves.${i}.x`) * 520, len = 520 + srnd(`waves.${i}.len`) * 760;
+      g.strokeStyle = i % 4 ? hexA(pal.riverHi, .07 + srnd(`waves.${i}.alpha`) * .035) : hexA(pal.goldHi, .045);
+      g.lineWidth = .9 + srnd(`waves.${i}.w`) * 1.1;
       g.beginPath(); g.moveTo(xx, yy);
-      g.quadraticCurveTo(xx + len * .42, yy - 20 + srnd(i * 3.7) * 40, xx + len, yy + (srnd(i * 5.9) - .5) * 32);
+      g.quadraticCurveTo(xx + len * .42, yy - 20 + srnd(`waves.${i}.rise`) * 40, xx + len, yy + (srnd(`waves.${i}.endy`) - .5) * 32);
       g.stroke();
     }
     g.restore();
@@ -411,9 +412,9 @@ function mapBase(o, opts = {}) {
   if (opts.texture) {
     g.strokeStyle = 'rgba(30,39,34,.19)'; g.lineWidth = 1.15;
     for (let i = 0; i < opts.texture; i++) {
-      const sx = -150 + srnd(i * 9.1) * 1450, sy = 260 + srnd(i * 13.7) * 1050, len = 28 + srnd(i * 5.3) * 70;
+      const sx = -150 + srnd(`landtex.${i}.x`) * 1450, sy = 260 + srnd(`landtex.${i}.y`) * 1050, len = 28 + srnd(`landtex.${i}.len`) * 70;
       g.beginPath(); g.moveTo(sx, sy);
-      g.quadraticCurveTo(sx + len * .45, sy - 8 + srnd(i) * 16, sx + len, sy + (srnd(i + 4) - .5) * 22); g.stroke();
+      g.quadraticCurveTo(sx + len * .45, sy - 8 + srnd(`landtex.${i}.rise`) * 16, sx + len, sy + (srnd(`landtex.${i}.endy`) - .5) * 22); g.stroke();
     }
   }
   // 7. relief — archival hachures or seeded contour patches
@@ -787,10 +788,61 @@ function mapRegionReveal(keys, p, opts = {}) {
   g.restore();
 }
 
+// Memoized morph interpolators — correspondence is O(n²) to compute, so it is built
+// once per region pair and reused across frames. Pure memoization: same pair, same
+// geometry, so this never violates the determinism law. Cleared by defineMap — a new
+// map definition invalidates the geometry the interpolators were built from.
+const MORPH_CACHE = new Map();
+
+/**
+ * Territory-over-time morph — one named region transforming into another (empire
+ * expansion, shifting control zones, historical boundary change). Driven by a single
+ * progress value: p = 0 draws region A exactly, p = 1 draws region B exactly. Unlike
+ * the reveal vocabulary this is a transformation beat — it always draws; control
+ * visibility with opts.alpha (or your own fade math) rather than p.
+ *
+ * The morph interpolator is built once per region pair and memoized — never rebuild
+ * it per frame. Best-guess morphing: very dissimilar shapes can self-intersect
+ * mid-transition, so eyeball the beat like any other visual. Regions must be simple
+ * polygons without holes.
+ *
+ * @param {string} keyA - starting region key from defineMap cfg.regions (shape at p = 0)
+ * @param {string} keyB - ending region key from defineMap cfg.regions (shape at p = 1)
+ * @param {number} p - morph progress 0..1 (drive with rv(o, n) or your own curve; clamped)
+ * @param {object} [opts] - {fill: fill color, stroke: edge color, width: edge width px, alpha: overall 0..1, maxSegmentLength: resample density px}
+ * @returns {void}
+ */
+function morphRegion(keyA, keyB, p, opts = {}) {
+  const alpha = opts.alpha ?? 1;
+  if (alpha <= 0) return;
+  const m = need('morphRegion');
+  const ra = m.regions[keyA], rb = m.regions[keyB];
+  if (!ra) throw new Error(`morphRegion: unknown region "${keyA}"`);
+  if (!rb) throw new Error(`morphRegion: unknown region "${keyB}"`);
+  const ck = JSON.stringify([keyA, keyB, opts.maxSegmentLength || 0]);
+  let morph = MORPH_CACHE.get(ck);
+  if (!morph) {
+    const density = opts.maxSegmentLength ? { maxSegmentLength: opts.maxSegmentLength } : {};
+    morph = morphPts(ra.ringPx, rb.ringPx, density);
+    MORPH_CACHE.set(ck, morph);
+  }
+  const pts = morph(clamp01(p));
+  g.save();
+  g.globalAlpha = alpha; g.lineJoin = 'round'; g.lineCap = 'round';
+  g.beginPath();
+  pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+  g.closePath();
+  g.fillStyle = opts.fill || 'rgba(55,198,239,.3)'; g.fill();
+  if (opts.width !== 0) {
+    g.strokeStyle = opts.stroke || 'rgba(255,255,255,.82)'; g.lineWidth = opts.width ?? 2; g.stroke();
+  }
+  g.restore();
+}
+
 Object.assign(globalThis, {
   defineMap, mapX, mapY, focusCam, mapBase, mapGrain, mapHachures, mapRelief,
   organicBlob, flowPath, cityMark,
   mapProject, mapIslet, mapBlobPts, mapRankStyle, qbPoint, flowTaper,
-  partialPts, mapRegion, mapRoutePoint, mapRoute, mapTag, mapImage, mapRegionReveal,
+  partialPts, mapRegion, mapRoutePoint, mapRoute, mapTag, mapImage, mapRegionReveal, morphRegion,
 });
 })();

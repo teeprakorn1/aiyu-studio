@@ -11,7 +11,7 @@ import { loadScripts } from '../helpers/load-script.mjs';
 const env = loadScripts(['core/base.js', 'core/motion.js', 'features/map.js'],
   ['defineMap', 'mapX', 'mapY', 'focusCam', 'mapBase', 'organicBlob', 'flowPath', 'cityMark',
    'mapProject', 'mapIslet', 'mapBlobPts', 'mapRankStyle', 'qbPoint', 'flowTaper',
-   'partialPts', 'mapRegion', 'mapRoutePoint', 'mapRoute', 'mapTag', 'mapImage', 'mapRegionReveal']);
+   'partialPts', 'mapRegion', 'mapRoutePoint', 'mapRoute', 'mapTag', 'mapImage', 'mapRegionReveal', 'morphRegion']);
 const { defineMap, mapX, mapIslet, mapBlobPts, mapRankStyle, qbPoint, flowTaper } = env;
 
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
@@ -172,4 +172,103 @@ test('defineMap projects routes once into px polylines', () => {
 test('mapImage paints nothing without a registered map or image, and tolerates missing image', () => {
   env.defineMap({ proj: PROJ, data: {} });
   assert.doesNotThrow(() => env.mapImage(null, [100, 12, 102, 14]), 'missing image is a no-op');
+});
+
+// ── morphRegion (territory-over-time) ────────────────────
+
+test('defineMap stores ringPx in projected px coordinates', () => {
+  env.defineMap({ proj: PROJ, data: {}, regions: [
+    { key: 'dist', ring: [[100, 12], [102, 12], [102, 14], [100, 14]], lon: 101, lat: 13 },
+  ] });
+  const r = env.mapRegion('dist');
+  assert.ok(Array.isArray(r.ringPx) && r.ringPx.length === 4, 'ringPx mirrors the input ring');
+  const cos = Math.cos(13 * Math.PI / 180);
+  assert.ok(near(r.ringPx[0][0], 540 - 60 * cos, 1e-9) && near(r.ringPx[0][1], 900 + 60, 1e-9),
+    'lon/lat west-north corner projects exactly like mapProject');
+});
+
+/** Recording ctx stub — captures moveTo/lineTo coordinates so morph geometry is assertable. */
+const recordingCtx = () => {
+  const ops = [];
+  const ctx = new Proxy({ __ops: ops }, {
+    get: (t, k) => {
+      if (k === '__ops') return ops;
+      return (...a) => ops.push([k, ...a]);
+    },
+    set: () => true,
+  });
+  return { ctx, ops };
+};
+
+const MORPH_REGIONS = [
+  { key: 'small', ring: [[100.6, 12.8], [101.4, 12.8], [101, 13.4]], lon: 101, lat: 13 },
+  { key: 'large', ring: [[100, 12], [102, 12], [102, 14], [100, 14]], lon: 101, lat: 13 },
+];
+
+test('morphRegion endpoints trace region A and B, midpoint differs from both', () => {
+  env.defineMap({ proj: PROJ, data: {}, regions: MORPH_REGIONS });
+  const traceAt = p => {
+    const { ctx, ops } = recordingCtx();
+    globalThis.g = ctx;
+    env.morphRegion('small', 'large', p);
+    return ops.filter(([k]) => k === 'moveTo' || k === 'lineTo').map(([, x, y]) => [x, y]);
+  };
+  const at0 = traceAt(0), atMid = traceAt(.5), at1 = traceAt(1);
+  assert.ok(at0.length > 3 && at1.length > 3, 'the morph path reaches the canvas');
+  assert.notDeepEqual(at0, at1, 'distinct regions morph between distinct shapes');
+  assert.notDeepEqual(atMid, at0);
+  assert.notDeepEqual(atMid, at1);
+  // endpoints sit on the source perimeters: first vertex of p=0 lies on the small triangle
+  const smallPx = MORPH_REGIONS[0].ring.map(([lo, la]) => env.mapProject(PROJ, lo, la));
+  const distToSeg = (p, a, b) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+    const q = l2 ? Math.min(1, Math.max(0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
+    return Math.hypot(p[0] - (a[0] + dx * q), p[1] - (a[1] + dy * q));
+  };
+  for (const vtx of at0) {
+    const best = Math.min(...smallPx.map((a, i) => distToSeg(vtx, a, smallPx[(i + 1) % smallPx.length])));
+    assert.ok(best < 1e-6, `p=0 vertex ${vtx} must lie on region A's perimeter (off by ${best})`);
+  }
+});
+
+test('morphRegion draws fill and stroke, honors alpha=0 as a no-op', () => {
+  env.defineMap({ proj: PROJ, data: {}, regions: MORPH_REGIONS });
+  const { ctx, ops } = recordingCtx();
+  globalThis.g = ctx;
+  env.morphRegion('small', 'large', .5, { fill: '#abcabc' });
+  assert.ok(ops.some(([k]) => k === 'fill'), 'fill painted');
+  assert.ok(ops.some(([k]) => k === 'stroke'), 'stroke painted by default');
+  const before = ops.length;
+  env.morphRegion('small', 'large', .5, { alpha: 0 });
+  assert.equal(ops.length, before, 'alpha 0 draws nothing');
+  const { ctx: ctx2, ops: ops2 } = recordingCtx();
+  globalThis.g = ctx2;
+  env.morphRegion('small', 'large', .5, { width: 0 });
+  assert.ok(!ops2.some(([k]) => k === 'stroke'), 'width: 0 disables the stroke');
+});
+
+test('morphRegion throws a clear error for unknown regions', () => {
+  env.defineMap({ proj: PROJ, data: {}, regions: MORPH_REGIONS });
+  globalThis.g = recordingCtx().ctx;
+  assert.throws(() => env.morphRegion('nope', 'large', .5), /unknown region "nope"/);
+  assert.throws(() => env.morphRegion('small', 'nope', .5), /unknown region "nope"/);
+});
+
+test('redefining the map invalidates cached interpolators — morph follows the new geometry', () => {
+  env.defineMap({ proj: PROJ, data: {}, regions: MORPH_REGIONS });
+  const traceAt = p => {
+    const { ctx, ops } = recordingCtx();
+    globalThis.g = ctx;
+    env.morphRegion('small', 'large', p);
+    return ops.filter(([k]) => k === 'moveTo' || k === 'lineTo').map(([, x, y]) => [x, y]);
+  };
+  const before = traceAt(1);
+  // redefine: same keys, shifted geometry — a stale cache would reproduce the old shape
+  const shifted = MORPH_REGIONS.map(r => ({ ...r, ring: r.ring.map(([lo, la]) => [lo + 2, la]) }));
+  env.defineMap({ proj: PROJ, data: {}, regions: shifted });
+  const after = traceAt(1);
+  assert.notDeepEqual(before, after, 'the morph must rebuild from the new region geometry');
+  const cos = Math.cos(13 * Math.PI / 180);
+  const dx = after[0][0] - before[0][0];
+  assert.ok(near(dx, 2 * 60 * cos, 1e-6), `the shift is exactly 2 degrees east in px, got ${dx}`);
 });

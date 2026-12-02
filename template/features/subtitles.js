@@ -68,6 +68,12 @@ function balancedSubRows(units, count, size) {
   }
   return best;
 }
+/**
+ * Lay out subtitle text into balanced rows that fit the frame. Tries shrinking the font
+ * from SUB_BASE to SUB_MIN until a legal layout exists; results are memoized per text.
+ * @param {string} txt - subtitle text (one talk.js line)
+ * @returns {{rows: string[], widths: number[], maxWidth: number, size: number, frameWidth: number, overflow?: boolean}} layout in px; overflow flag set when no legal layout exists
+ */
 function layoutSubs(txt) {
   if (SUB_CACHE.has(txt)) return SUB_CACHE.get(txt);
   const units = subUnits(txt);
@@ -92,9 +98,14 @@ function layoutSubs(txt) {
   SUB_CACHE.set(txt, out);
   return out;
 }
-/** Map each character of txt to its timing-word index via sequential matching.
- *  Pure function — Thai caveat: TTS/whisper tokens are subword-ish and may not cover
- *  every character; unmatched chars map to -1 and simply follow the base styling. */
+/**
+ * Map each character of txt to its timing-word index via sequential matching.
+ * Pure function — Thai caveat: TTS/whisper tokens are subword-ish and may not cover
+ * every character; unmatched chars map to -1 and simply follow the base styling.
+ * @param {string} txt - the full subtitle line text
+ * @param {Array<{w: string, t0: number, t1: number}>} words - word timings from talk.js
+ * @returns {number[]} per-character word indexes, -1 where unmatched
+ */
 function karaokeMap(txt, words) {
   const map = new Array(txt.length).fill(-1);
   let pos = 0;
@@ -108,7 +119,13 @@ function karaokeMap(txt, words) {
   });
   return map;
 }
-/** Index of the word being spoken at time-in-line tline (seconds since line start). */
+/**
+ * Index of the word being spoken at a time inside the line.
+ * @param {Array<{w: string, t0: number, t1: number}>} words - word timings from talk.js (absolute seconds)
+ * @param {number} lineT0 - line start in seconds
+ * @param {number} tline - time since line start in seconds
+ * @returns {number} index into words, -1 before the first word (with a small intentional lead)
+ */
 function karaokeActiveIdx(words, lineT0, tline) {
   let idx = -1;
   for (let i = 0; i < words.length; i++) {
@@ -117,6 +134,13 @@ function karaokeActiveIdx(words, lineT0, tline) {
   }
   return idx;
 }
+/**
+ * Draw the subtitle block for the current line: balanced rows on dark pills with a springy
+ * entrance, plus karaoke word highlighting when word timings exist (SUB_KARAOKE opt-in).
+ * Registered as overlay order 20 — never call directly from scenes.
+ * @param {object} o - shot context (.line current talk.js line, .lp line progress 0..1)
+ * @returns {void}
+ */
 function subs(o) {
   const ln = o.line;
   if (!ln || !ln.txt) return;

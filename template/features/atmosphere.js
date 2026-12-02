@@ -1,5 +1,5 @@
 /**
- * features/atmosphere.js — cinematic atmosphere & nature library (optional module)
+ * @file features/atmosphere.js — cinematic atmosphere & nature library (optional module)
  * ------------------------------------------------------------------
  * Extracted from the real production of `thai-origins` (examples/legacy/thai-origins/).
  * These helpers upgrade scenes from "flat stickers on a gradient" to cinematic
@@ -85,9 +85,9 @@ function hazeBand(y, h, color, a) {
  */
 function starField(n, seed, yMax, t) {
   for (let i = 0; i < n; i++) {
-    const x = srnd(seed + i * 2) * 1200 - 60, y = 40 + srnd(seed + i * 2 + 1) * yMax;
-    const tw = .5 + .5 * Math.sin(t * (1 + srnd(i) * 2) + i * 2.4);
-    const r = .8 + srnd(seed + i * 3) * 1.6;
+    const x = srnd(`stars.${seed}.${i}.x`) * 1200 - 60, y = 40 + srnd(`stars.${seed}.${i}.y`) * yMax;
+    const tw = .5 + .5 * Math.sin(t * (1 + srnd(`stars.${i}.twspeed`) * 2) + i * 2.4);
+    const r = .8 + srnd(`stars.${seed}.${i}.r`) * 1.6;
     CIRC(x, y, r, `rgba(232,240,223,${.2 + .55 * tw})`, 0);
   }
 }
@@ -98,7 +98,7 @@ const GRAIN = (() => {
   const cx = c.getContext('2d');
   const img = cx.createImageData(128, 128);
   for (let i = 0; i < img.data.length; i += 4) {
-    const v = 110 + srnd(i) * 90;
+    const v = 110 + srnd(`grain.${i}`) * 90;
     img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
     img.data[i + 3] = 255;
   }
@@ -230,7 +230,7 @@ function labelPlate(s, x, y, size = 26, col = '#F2E8D5', accent = null) {
  * @returns {void}
  */
 function hillsLayer(yBase, amp, seed, col) {
-  const p1 = srnd(seed) * 6.28, p2 = srnd(seed + 1) * 6.28, p3 = srnd(seed + 2) * 6.28;
+  const p1 = srnd(`hills.${seed}.p1`) * 6.28, p2 = srnd(`hills.${seed}.p2`) * 6.28, p3 = srnd(`hills.${seed}.p3`) * 6.28;
   g.fillStyle = col;
   g.beginPath();
   g.moveTo(-140, yBase + 320);
@@ -260,9 +260,9 @@ function treeMass(x, y, s, col, seed) {
   g.save(); g.translate(x, y); g.scale(s, s);
   g.fillStyle = col;
   for (let i = 0; i < 6; i++) {
-    const bx = (srnd(seed * 10 + i * 2) - .5) * 110;
-    const by = -16 - srnd(seed * 10 + i * 2 + 1) * 46;
-    const br = 20 + srnd(seed + i * 7) * 22;
+    const bx = (srnd(`treemass.${seed}.${i}.x`) - .5) * 110;
+    const by = -16 - srnd(`treemass.${seed}.${i}.y`) * 46;
+    const br = 20 + srnd(`treemass.${seed}.${i}.r`) * 22;
     g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill();
   }
   g.fillRect(-15, -32, 8, 34);
@@ -283,10 +283,10 @@ function cloudsDusk(list, t) {
     g.save();
     g.translate(x + drift, y);
     for (let k = 0; k < 6; k++) {
-      const ex = (k / 5 - .5) * w + (srnd(i * 20 + k) - .5) * w * .14;
-      const ey = (srnd(i * 20 + k + 9) - .5) * 14;
-      const rw = w * (.22 + srnd(k * 5 + i) * .12);
-      g.fillStyle = `rgba(24,18,32,${.09 + srnd(k * 3 + i) * .05})`;
+      const ex = (k / 5 - .5) * w + (srnd(`clouds.${i}.${k}.ex`) - .5) * w * .14;
+      const ey = (srnd(`clouds.${i}.${k}.ey`) - .5) * 14;
+      const rw = w * (.22 + srnd(`clouds.${i}.${k}.rw`) * .12);
+      g.fillStyle = `rgba(24,18,32,${.09 + srnd(`clouds.${i}.${k}.alpha`) * .05})`;
       g.beginPath(); g.ellipse(ex, ey, rw, rw * .2, 0, 0, Math.PI * 2); g.fill();
     }
     g.restore();
@@ -307,9 +307,9 @@ function birdsFlock(x, y, n, t, seed) {
   g.lineWidth = 2.4;
   g.lineCap = 'round';
   for (let i = 0; i < n; i++) {
-    const bx = x + (srnd(seed + i * 3) - .5) * 280 + Math.sin(t * .3 + i) * 20;
-    const by = y + (srnd(seed + i * 3 + 1) - .5) * 130 + Math.sin(t * .5 + i * 2) * 8;
-    const s = 5 + srnd(seed + i * 3 + 2) * 5;
+    const bx = x + (srnd(`birds.${seed}.${i}.x`) - .5) * 280 + Math.sin(t * .3 + i) * 20;
+    const by = y + (srnd(`birds.${seed}.${i}.y`) - .5) * 130 + Math.sin(t * .5 + i * 2) * 8;
+    const s = 5 + srnd(`birds.${seed}.${i}.size`) * 5;
     const flap = Math.sin(t * 6 + i * 1.7) * 2.5;
     g.beginPath();
     g.moveTo(bx - s, by);
@@ -350,12 +350,12 @@ function ripples(y0, y1, t, seed = 0, col = '150,180,190') {
   g.lineCap = 'round';
   const rows = Math.floor((y1 - y0) / 34);
   for (let i = 0; i < rows; i++) {
-    const yy = y0 + i * 34 + srnd(seed + i) * 12;
+    const yy = y0 + i * 34 + srnd(`ripples.${seed}.${i}.rowy`) * 12;
     const depth = i / rows;
     const len = 30 + depth * 90;
-    const count = 2 + Math.floor(srnd(seed + i + 50) * 3);
+    const count = 2 + Math.floor(srnd(`ripples.${seed}.${i}.count`) * 3);
     for (let j = 0; j < count; j++) {
-      const bx = srnd(seed + i * 7 + j * 13) * W;
+      const bx = srnd(`ripples.${seed}.${i}.${j}.x`) * W;
       const drift = Math.sin(t * .5 + i * .8 + j) * 14;
       const a = (.05 + depth * .12) * (0.6 + .4 * Math.sin(t * .8 + i + j * 2));
       g.strokeStyle = `rgba(${col},${Math.max(0, a)})`;
@@ -413,12 +413,12 @@ function motes(n, y0, y1, t, seed, col = '255,200,120') {
   g.save();
   g.globalCompositeOperation = 'lighter';
   for (let i = 0; i < n; i++) {
-    const bx = srnd(seed + i * 3) * W;
-    const by = y0 + srnd(seed + i * 3 + 1) * (y1 - y0);
+    const bx = srnd(`motes.${seed}.${i}.x`) * W;
+    const by = y0 + srnd(`motes.${seed}.${i}.y`) * (y1 - y0);
     const x = bx + Math.sin(t * .4 + i * 1.7) * 24;
     const y = by + Math.cos(t * .3 + i * 2.1) * 16;
-    const tw = .3 + .7 * Math.abs(Math.sin(t * (0.8 + srnd(i)) + i * 2));
-    CIRC(x, y, 1.6 + srnd(seed + i) * 1.4, `rgba(${col},${.35 * tw})`, 0);
+    const tw = .3 + .7 * Math.abs(Math.sin(t * (0.8 + srnd(`motes.${i}.twrate`)) + i * 2));
+    CIRC(x, y, 1.6 + srnd(`motes.${seed}.${i}.r`) * 1.4, `rgba(${col},${.35 * tw})`, 0);
   }
   g.restore();
 }

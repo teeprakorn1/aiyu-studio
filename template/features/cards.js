@@ -7,9 +7,14 @@
 
 /**
  * Caption card with a small character portrait — for introducing people.
- * @param {number} x @param {number} y @param {number} w
+ * @param {number} x - card center x in px
+ * @param {number} y - card center y in px
+ * @param {number} w - card width in px
  * @param {string} id - registered character id for the portrait
- * @param {string} cap - name text @param {string} sub - subtitle/role @param {number} [p=1]
+ * @param {string} cap - name text
+ * @param {string} sub - subtitle/role text
+ * @param {number} [p=1] - reveal progress 0..1
+ * @returns {void}
  */
 function nameCard(x, y, w, id, cap, sub, p = 1) {
   const e = ease(p); if (!e) return;
@@ -29,8 +34,13 @@ function nameCard(x, y, w, id, cap, sub, p = 1) {
 }
 /**
  * Newspaper-style card prop.
- * @param {number} x @param {number} y @param {number} w - width @param {number} rot - rotation radians
- * @param {string} head - headline text @param {number} [p=1] - reveal progress
+ * @param {number} x - card center x in px
+ * @param {number} y - card center y in px
+ * @param {number} w - card width in px
+ * @param {number} rot - rotation in radians
+ * @param {string} head - headline text
+ * @param {number} [p=1] - reveal progress 0..1
+ * @returns {void}
  */
 function newsCard(x, y, w, rot, head, p = 1) {
   const e = ease(p); if (!e) return;
@@ -45,8 +55,14 @@ function newsCard(x, y, w, rot, head, p = 1) {
 }
 /**
  * Email memo card with a diagonal red stamp overlay.
- * @param {number} x @param {number} y - center position @param {number} w - card width @param {number} [p=1] - 0..1 pop-in progress
- * @param {object} [opts] @param {string} [opts.to='To: all employees'] - header line @param {string} [opts.stamp='LEAKED'] - red stamp text
+ * @param {number} x - card center x in px
+ * @param {number} y - card center y in px
+ * @param {number} w - card width in px
+ * @param {number} [p=1] - pop-in progress 0..1
+ * @param {object} [opts] - options
+ * @param {string} [opts.to='To: all employees'] - header line
+ * @param {string} [opts.stamp='LEAKED'] - red stamp text
+ * @returns {void}
  */
 function emailCard(x, y, w, p = 1, opts = {}) {
   const { to = 'To: all employees', stamp = 'LEAKED' } = opts;
@@ -66,7 +82,10 @@ function emailCard(x, y, w, p = 1, opts = {}) {
 }
 /**
  * Large quotation text block, fading in with progress p.
- * @param {string[]} lines - one entry per row @param {number} p - 0..1 @param {number} [y=900]
+ * @param {string[]} lines - one entry per row
+ * @param {number} p - fade progress 0..1
+ * @param {number} [y=900] - first baseline y in px
+ * @returns {void}
  */
 function quoteCard(lines, p, y = 900) {
   const e = ease(p); if (!e) return;
@@ -77,10 +96,14 @@ function quoteCard(lines, p, y = 900) {
   g.restore();
 }
 /**
- * Big hook text that pops in with progress p (0..1) — cold-open pattern.
- * @param {string} txt @param {number} x @param {number} y - baseline
- * @param {string} color @param {number} p - reveal progress (use Math.min(1, o.p * k))
- * @param {number} [size=110]
+ * Big hook text that pops in with progress p — the cold-open pattern.
+ * @param {string} txt - text to draw
+ * @param {number} x - center x in px
+ * @param {number} y - baseline y in px
+ * @param {string} color - CSS fill color
+ * @param {number} p - reveal progress 0..1 (use Math.min(1, o.p * k))
+ * @param {number} [size=110] - font size in px
+ * @returns {void}
  */
 function pop(txt, x, y, color, p, size = 110) {
   const e = ease(p); if (!e) return;
@@ -93,7 +116,12 @@ function pop(txt, x, y, color, p, size = 110) {
 }
 /**
  * Small dark pill label with text.
- * @param {string} txt @param {number} x @param {number} y @param {string} color @param {number} [size=30]
+ * @param {string} txt - label text
+ * @param {number} x - center x in px
+ * @param {number} y - center y in px
+ * @param {string} color - CSS text color
+ * @param {number} [size=30] - font size in px
+ * @returns {void}
  */
 function chip(txt, x, y, color, size = 30) {
   g.font = `700 ${size}px ${FONT}`; const w = g.measureText(txt).width + 56;
@@ -103,9 +131,15 @@ function chip(txt, x, y, color, size = 30) {
 
 /**
  * Line-chart card. Points are normalized [px, py] pairs in 0..1 (py=0 is the top).
- * @param {number} x @param {number} y - card center @param {number} w @param {number} h
- * @param {Array<[number,number]>} pts - e.g. [[0,.9],[.5,.4],[1,.05]] for a rising chart
- * @param {string} col - line color @param {string} label @param {string} [labCol]
+ * @param {number} x - card center x in px
+ * @param {number} y - card center y in px
+ * @param {number} w - card width in px
+ * @param {number} h - card height in px
+ * @param {Array<[number,number]>} pts - normalized points, e.g. [[0,.9],[.5,.4],[1,.05]] for a rising chart
+ * @param {string} col - line color
+ * @param {string} label - caption text
+ * @param {string} [labCol='#e8dede'] - caption color
+ * @returns {void}
  */
 function chartCard(x, y, w, h, pts, col, label, labCol = '#e8dede') {
   RRECT(x - w / 2, y - h / 2, w, h, 14, 'rgba(14,16,22,.92)');

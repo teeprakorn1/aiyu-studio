@@ -27,7 +27,7 @@ npm run check-subs  # subtitle width QC — should pass 26/26
 # supply vo/g000-001.wav … g024-025.wav (see voice-guide.md), then:
 npm run mix         # real timing + narration.wav
 npm run publish     # render chunks
-npm run mux         # final mp4 with loudness verification
+npm run mux -- --concat=out/v1concat.txt   # final mp4 with loudness verification
 ```
 
 ## What's inside
@@ -36,7 +36,7 @@ npm run mux         # final mp4 with loudness verification
 |---|---|
 | `story/dialogue.txt` | the 26-line script (Thai, narrator `M` only) |
 | `story/segments.json` | 16 grouped `g*.wav` segments, `tempo 1.25` |
-| `story/style.js` | ~1,500 lines — the full "Living Palimpsest Atlas" scene file |
+| `story/style.js` | ~1,380 lines — the full "Living Palimpsest Atlas" scene file, built on upstream `features/map.js` |
 | `story/srchips.js` | 3 source-citation chips on the default layout |
 | `story/tts.json` | optional scratch-voice config (edge `th-TH-NiwatNeural`) — **not** the production voice |
 | `index.html` / `preview.html` | stock pages + two `mapdata` script tags before `story/style.js` |
@@ -51,8 +51,8 @@ npm run mux         # final mp4 with loudness verification
 
 - **Two-layer map data** — coarse parchment base + detailed borders/rivers; scenes
   pick per-shot which to draw (`MAPDATA` vs `MAPDATA_DETAIL`)
-- **Schematic map camera** — lon/lat → canvas projection (`PRJ`, `X()`, `Y()`) with
-  focus moves between regions
+- **Schematic map camera** — upstream `defineMap()` projection (`mapX()`, `mapY()`)
+  with `focusCam()` moves between regions
 - **Organic region fills** — language-family areas as ink-wash blobs, not GIS polygons
 - **Ancient city/town scenes** — the schematic style carried into populated places:
   walls, stilt houses, walkers, market stalls, a river, trees

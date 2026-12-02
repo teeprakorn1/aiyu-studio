@@ -5,39 +5,6 @@ const PAL = {
   umber: '#72513A', teal: '#2F8F83', tealHi: '#7BC9BA', red: '#C7483A', gold: '#C79B4A', goldHi: '#E7C979',
   river: '#315F7D', riverHi: '#78A9C7', ivory: '#F2E8D5', dim: '#8B8878', greenInk: '#3E514B',
 };
-const PRJ = { k: 34, lon0: 100.5, lat0: 14.5, cx: 540, cy: 900, cos: Math.cos(16 * Math.PI / 180) };
-const X = lon => PRJ.cx + PRJ.k * PRJ.cos * (lon - PRJ.lon0);
-const Y = lat => PRJ.cy - PRJ.k * (lat - PRJ.lat0);
-
-const LAND_P = [], COAST_P = [], RIVER_P = {}, LAND_ALL = new Path2D();
-function projectedLine(line) {
-  const p = new Path2D();
-  line.forEach(([lo, la], i) => { const x = X(lo), y = Y(la); i ? p.lineTo(x, y) : p.moveTo(x, y); });
-  return p;
-}
-const BASE_LAND = (typeof MAPDATA_DETAIL !== 'undefined' && MAPDATA_DETAIL.land) ? MAPDATA_DETAIL.land : MAPDATA.land;
-const BASE_COAST = (typeof MAPDATA_DETAIL !== 'undefined' && MAPDATA_DETAIL.land) ? MAPDATA_DETAIL.land : MAPDATA.coast;
-BASE_LAND.forEach(ring => {
-  const p = projectedLine(ring); p.closePath(); LAND_P.push(p); LAND_ALL.addPath(p);
-});
-BASE_COAST.forEach(line => {
-  const a = line[0], b = line[line.length - 1];
-  const closed = Math.abs(a[0] - b[0]) < .01 && Math.abs(a[1] - b[1]) < .01;
-  if (closed && line.length < 60) {
-    let minLo = 1e9, maxLo = -1e9, minLa = 1e9, maxLa = -1e9;
-    line.forEach(([lo, la]) => { minLo = Math.min(minLo, lo); maxLo = Math.max(maxLo, lo); minLa = Math.min(minLa, la); maxLa = Math.max(maxLa, la); });
-    if ((maxLo - minLo) + (maxLa - minLa) < 1.1) return;
-  }
-  COAST_P.push(projectedLine(line));
-});
-Object.keys(MAPDATA.rivers).forEach(name => { RIVER_P[name] = MAPDATA.rivers[name].map(projectedLine); });
-
-const BORDER_DETAIL_P = [], RIVER_DETAIL_P = [];
-if (typeof MAPDATA_DETAIL !== 'undefined') {
-  MAPDATA_DETAIL.borders.forEach(b => BORDER_DETAIL_P.push({ type: b.t, path: projectedLine(b.p) }));
-  MAPDATA_DETAIL.rivers.forEach(r => RIVER_DETAIL_P.push({ name: r.n, rank: r.r, paths: r.p.map(projectedLine) }));
-}
-
 const RIVER_STYLE = {
   Mekong: [3.8, .58], 'Chao Phraya': [3, .5], Salween: [2.2, .38], Mun: [2.1, .38], Chi: [1.8, .32],
   Ping: [2, .36], Yom: [1.8, .32], 'Mae Klong': [1.5, .27], 'Tonle Sap': [1.5, .27],
@@ -48,121 +15,81 @@ const SCHEMATIC_RIVERS = [
   { pts: [[91.2, 27.4], [93, 26.8], [94.8, 26.1], [96.2, 25]], w: 1.8, a: .25 },
   { pts: [[99.4, 25.4], [100.7, 23.8], [101.8, 22.2], [102.7, 20.5]], w: 1.5, a: .2 },
 ];
+const COUNTRY_LABELS = [
+  ['จีน', 103.3, 25], ['พม่า', 96.2, 21.4], ['ลาว', 103.2, 19.2], ['ไทย', 100.7, 15.4],
+  ['กัมพูชา', 104.9, 12.7], ['เวียดนาม', 106.3, 16.3], ['อินเดีย', 91.5, 25.2], ['มาเลเซีย', 102.1, 5.4],
+];
+const RELIEF_PATCHES = [
+  { lon: 106.4, lat: 25.2, rxDeg: 3.4, ryDeg: 2.2, seed: 301, rot: -.22 },
+  { lon: 104.7, lat: 21.4, rxDeg: 2.7, ryDeg: 2.3, seed: 302, rot: .18 },
+  { lon: 98.5, lat: 21.7, rxDeg: 2.7, ryDeg: 2.6, seed: 303, rot: -.12 },
+  { lon: 94.7, lat: 26.1, rxDeg: 2.2, ryDeg: 1.6, seed: 304, rot: .25 },
+];
 
-let PAPER_CACHE = null;
-function paperTexture() {
-  if (PAPER_CACHE || typeof document === 'undefined') return PAPER_CACHE;
-  const c = document.createElement('canvas'); c.width = 270; c.height = 480;
-  const ctx = c.getContext('2d'), img = ctx.createImageData(c.width, c.height);
-  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
-    const i = (y * c.width + x) * 4;
-    const n = noise2(x * .075, y * .075) + .45 * noise2(x * .22 + 17, y * .22 - 9);
-    const fiber = srnd(x * 19.7 + y * 91.3) > .986 ? 34 : 0;
-    const v = Math.max(0, Math.min(255, 150 + n * 34 + fiber));
-    img.data[i] = v; img.data[i + 1] = v * .94; img.data[i + 2] = v * .78; img.data[i + 3] = 34 + Math.max(0, n) * 18;
-  }
-  ctx.putImageData(img, 0, 0); PAPER_CACHE = c; return c;
-}
-function paperGrain(alpha = .18) {
-  const tex = paperTexture(); if (!tex) return;
-  g.save(); g.globalAlpha = alpha; g.globalCompositeOperation = 'overlay'; g.drawImage(tex, -80, -80, W + 160, H + 160); g.restore();
-}
+// True river geometry already present in MAPDATA_DETAIL; route registration only
+// selects the named feature and (for the Mekong) the Laos/Thailand reaches.
+const detailRiverPaths = (name, keep = () => true) => {
+  const r = typeof MAPDATA_DETAIL !== 'undefined' && MAPDATA_DETAIL.rivers.find(rr => rr.n === name);
+  return r ? r.p.filter(keep) : [];
+};
 
-function softCircle(x, y, r, col, a) {
-  const gr = g.createRadialGradient(x, y, 0, x, y, r);
-  gr.addColorStop(0, hexA(col, a)); gr.addColorStop(1, hexA(col, 0));
-  g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
-}
-function reliefPatch(lon, lat, rxDeg, ryDeg, seed, rot = 0) {
-  const cx = X(lon), cy = Y(lat), rx = rxDeg * PRJ.k * PRJ.cos, ry = ryDeg * PRJ.k;
-  g.save(); g.translate(cx, cy); g.rotate(rot);
-  g.strokeStyle = 'rgba(38,45,39,.16)'; g.lineWidth = 1.15; g.lineCap = 'round';
-  for (let i = 0; i < 34; i++) {
-    const q = srnd(seed + i * 2.7), r = .22 + srnd(seed + i * 4.1) * .72;
-    const a = srnd(seed + i * 5.3) * Math.PI * 2;
-    const x0 = Math.cos(a) * rx * r, y0 = Math.sin(a) * ry * r;
-    const len = 18 + srnd(seed + i * 6.9) * 34, bend = (srnd(seed + i) - .5) * 18;
-    if (q < .18) continue;
-    g.beginPath(); g.moveTo(x0 - len * .5, y0); g.quadraticCurveTo(x0, y0 + bend, x0 + len * .5, y0 + bend * .35); g.stroke();
-  }
-  g.restore();
-}
+// Upstream features/map.js owns projection, geodata path construction, relief,
+// rivers, borders, coastline, paper grain, and the geo-anchored focus camera.
+// The settings below are the film's cartographic art direction, not a second engine.
+const MAP = defineMap({
+  proj: { k: 34, lon0: 100.5, lat0: 14.5, cx: 540, cy: 900, latRef: 16 },
+  data: MAPDATA,
+  detail: typeof MAPDATA_DETAIL !== 'undefined' ? MAPDATA_DETAIL : undefined,
+  riverStyle: RIVER_STYLE,
+  patches: RELIEF_PATCHES,
+  routes: {
+    redRiver: {
+      paths: detailRiverPaths('Hong'),
+      color: PAL.riverHi, width: 1.2, alpha: .58,
+    },
+    mekong: {
+      paths: detailRiverPaths('Mekong', line => line.some(([, la]) => la > 15.2)),
+      color: PAL.river, width: 1.6, alpha: .5,
+    },
+  },
+  labels: COUNTRY_LABELS,
+  pal: {
+    sea0: PAL.sea0, sea1: PAL.sea1, shelf: PAL.riverHi,
+    landHi: mixHex(PAL.paper, PAL.umber, .22),
+    landMid: mixHex(PAL.paper, PAL.teal, .14),
+    landLo: mixHex(PAL.paperLo, PAL.ink, .28),
+    river: PAL.river, riverHi: PAL.riverHi, coast: PAL.paperHi,
+    ink: PAL.ink, border: PAL.paperHi, dispute: PAL.red,
+    bronze: PAL.gold, goldHi: PAL.goldHi, label: PAL.ink,
+  },
+});
+// Raw coast data for the archive-page inset in scene 1: that inset deliberately
+// uses its own page-space miniature projection rather than the geographic camera.
+const ARCHIVE_COAST = (typeof MAPDATA_DETAIL !== 'undefined' && MAPDATA_DETAIL.land) ? MAPDATA_DETAIL.land : MAPDATA.coast;
+
+// Film-specific default recipe over upstream mapBase: warm sea, no shelf glow,
+// dense parchment texture, patch relief, and the four inferred rivers.
 function atlasBase(o, opts = {}) {
-  const gr = g.createLinearGradient(0, -400, 0, 1900);
-  gr.addColorStop(0, mixHex(PAL.sea0, PAL.umber, opts.warm || .08)); gr.addColorStop(.55, PAL.sea0); gr.addColorStop(1, PAL.sea1);
-  g.fillStyle = gr; g.fillRect(-1000, -800, W + 2000, H + 1600);
-  g.save(); g.lineCap = 'round';
-  for (let i = 0; i < 66; i++) {
-    const yy = -560 + i * 39 + (srnd(i * 8.7) - .5) * 18;
-    const xx = -850 + srnd(i * 4.3) * 520, len = 520 + srnd(i * 6.1) * 760;
-    g.strokeStyle = i % 4 ? hexA(PAL.tealHi, .07 + srnd(i) * .035) : hexA(PAL.goldHi, .045);
-    g.lineWidth = .9 + srnd(i * 2.2) * 1.1;
-    g.beginPath(); g.moveTo(xx, yy);
-    g.quadraticCurveTo(xx + len * .42, yy - 20 + srnd(i * 3.7) * 40, xx + len, yy + (srnd(i * 5.9) - .5) * 32);
-    g.stroke();
-  }
-  g.restore();
-  g.save(); g.strokeStyle = hexA(PAL.gold, 0); g.lineWidth = 1;
-  for (let lon = 88; lon <= 113; lon += 2) { g.beginPath(); g.moveTo(X(lon), -500); g.lineTo(X(lon), 1800); g.stroke(); }
-  for (let lat = 4; lat <= 30; lat += 2) { g.beginPath(); g.moveTo(-600, Y(lat)); g.lineTo(1600, Y(lat)); g.stroke(); }
-  g.restore();
-  g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24; g.fillStyle = '#17201C'; LAND_P.forEach(p => g.fill(p)); g.restore();
-  g.save(); g.clip(LAND_ALL);
-  const lg = g.createLinearGradient(0, Y(30), 0, Y(4));
-  lg.addColorStop(0, mixHex(PAL.paper, PAL.umber, .22)); lg.addColorStop(.5, mixHex(PAL.paper, PAL.teal, .14)); lg.addColorStop(1, mixHex(PAL.paperLo, PAL.ink, .28));
-  g.globalAlpha = opts.landAlpha ?? .94; g.fillStyle = lg; g.fillRect(-1000, -800, W + 2000, H + 1600); g.globalAlpha = 1;
-  g.strokeStyle = 'rgba(30,39,34,.19)'; g.lineWidth = 1.15;
-  for (let i = 0; i < 82; i++) {
-    const sx = -150 + srnd(i * 9.1) * 1450, sy = 260 + srnd(i * 13.7) * 1050, len = 28 + srnd(i * 5.3) * 70;
-    g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(sx + len * .45, sy - 8 + srnd(i) * 16, sx + len, sy + (srnd(i + 4) - .5) * 22); g.stroke();
-  }
-  reliefPatch(106.4, 25.2, 3.4, 2.2, 301, -.22);
-  reliefPatch(104.7, 21.4, 2.7, 2.3, 302, .18);
-  reliefPatch(98.5, 21.7, 2.7, 2.6, 303, -.12);
-  reliefPatch(94.7, 26.1, 2.2, 1.6, 304, .25);
-  RIVER_DETAIL_P.forEach(r => {
-    const [w, a] = r.rank <= 2 ? [2.2, .18] : r.rank <= 4 ? [1.7, .15] : r.rank <= 6 ? [1.25, .115] : [1, .09];
-    r.paths.forEach(path => {
-      g.strokeStyle = hexA(PAL.riverHi, a); g.lineWidth = w; g.lineCap = 'round'; g.stroke(path);
-    });
+  mapBase(o, {
+    warm: opts.warm ?? .08,
+    waves: 66,
+    shelf: 0,
+    landAlpha: opts.landAlpha ?? .94,
+    texture: 82,
+    relief: 'patch',
+    detailRivers: true,
+    borders: opts.borders,
+    labels: opts.countryLabels === false ? false : undefined,
+    rivers: true,
+    schematicRivers: SCHEMATIC_RIVERS,
+    coastHalo: .12,
+    grain: opts.grain ?? .16,
+    dim: opts.dim,
   });
-  if (opts.borders !== false) BORDER_DETAIL_P.forEach(b => {
-    g.save();
-    if (b.type === 'd') g.setLineDash([6, 7]);
-    g.strokeStyle = b.type === 'd' ? hexA(PAL.red, .24) : hexA(PAL.paperHi, .22);
-    g.lineWidth = b.type === 'd' ? 1.7 : 1.25;
-    g.stroke(b.path);
-    g.restore();
-  });
-  if (opts.countryLabels !== false) {
-    g.save(); g.globalAlpha = .34;
-    [['จีน', 103.3, 25], ['พม่า', 96.2, 21.4], ['ลาว', 103.2, 19.2], ['ไทย', 100.7, 15.4], ['กัมพูชา', 104.9, 12.7], ['เวียดนาม', 106.3, 16.3], ['อินเดีย', 91.5, 25.2], ['มาเลเซีย', 102.1, 5.4]].forEach(([txt, lo, la]) => {
-      TXT(txt, X(lo), Y(la), 24, PAL.ink, 'center', 750);
-    });
-    g.restore();
-  }
-  g.restore();
-  Object.keys(RIVER_STYLE).forEach(name => {
-    const [w, a] = RIVER_STYLE[name];
-    (RIVER_P[name] || []).forEach(p => {
-      g.lineCap = 'round'; g.strokeStyle = 'rgba(4,10,12,.55)'; g.lineWidth = w + 2.2; g.stroke(p);
-      g.strokeStyle = PAL.river; g.globalAlpha = a; g.lineWidth = w; g.stroke(p); g.globalAlpha = 1;
-    });
-  });
-  SCHEMATIC_RIVERS.forEach((r, ri) => {
-    const pts = r.pts.map(([lo, la]) => [X(lo), Y(la)]);
-    g.save(); g.strokeStyle = PAL.riverHi; g.globalAlpha = r.a; g.lineWidth = r.w; g.setLineDash([7, 8]); g.lineDashOffset = ri * 3;
-    g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.restore();
-  });
-  g.save();
-  COAST_P.forEach(p => {
-    g.strokeStyle = hexA(PAL.riverHi, .12); g.lineWidth = 7; g.stroke(p);
-    g.strokeStyle = hexA(PAL.paperHi, .42); g.lineWidth = 1.15; g.stroke(p);
-  });
-  g.restore();
-  paperGrain(opts.grain ?? .16);
-  if (opts.dim) { g.fillStyle = `rgba(3,5,5,${opts.dim})`; g.fillRect(-1000, -800, W + 2000, H + 1600); }
 }
+
+// Non-geographic paper collage background. It reuses the upstream projected
+// coastline handle only as a faint cartographic watermark.
 function paperBase(o, opts = {}) {
   const gr = g.createLinearGradient(0, 0, 0, H);
   gr.addColorStop(0, PAL.paperHi); gr.addColorStop(.55, PAL.paper); gr.addColorStop(1, PAL.paperLo);
@@ -177,9 +104,9 @@ function paperBase(o, opts = {}) {
     g.restore();
   }
   g.save(); g.globalAlpha = .08; g.translate(0, 120); g.scale(1.15, 1.15);
-  COAST_P.forEach(p => { g.strokeStyle = PAL.umber; g.lineWidth = 1.4; g.stroke(p); });
+  MAP.coastP.forEach(p => { g.strokeStyle = PAL.umber; g.lineWidth = 1.4; g.stroke(p); });
   g.restore();
-  paperGrain(.3);
+  mapGrain(.3);
   if (opts.dim) { g.fillStyle = `rgba(30,22,12,${opts.dim})`; g.fillRect(0, 0, W, H); }
 }
 
@@ -198,16 +125,12 @@ function transitionVeil(o) {
   if (a > 0) { g.fillStyle = `rgba(3,5,5,${a * .32})`; g.fillRect(0, 0, W, H); }
 }
 function finishScene(o, scrim = .28, vig = .28) { captionScrim(scrim); frameFX(vig); transitionVeil(o); }
-function focusCam(o, lon, lat, sx, sy, z0, z1, fn, extra = {}) {
-  const cx = X(lon), cy = Y(lat);
-  cam(o, {
-    z0, z1, cx, cy,
-    x0: sx - cx + (extra.x0 || 0), x1: sx - cx + (extra.x1 || 0),
-    y0: sy - cy + (extra.y0 || 0), y1: sy - cy + (extra.y1 || 0),
-    punch: extra.punch ?? .01, driftX: extra.driftX ?? 1.8, driftY: extra.driftY ?? 1.4,
-  }, fn);
-}
 
+function softCircle(x, y, r, col, a) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, hexA(col, a)); gr.addColorStop(1, hexA(col, 0));
+  g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+}
 function measureText(txt, size, weight = 700) { g.font = `${weight} ${size}px ${FONT}`; return g.measureText(txt).width; }
 function pill(txt, x, y, p, col = PAL.gold, opts = {}) {
   if (p <= 0) return;
@@ -218,11 +141,13 @@ function pill(txt, x, y, p, col = PAL.gold, opts = {}) {
   g.strokeStyle = hexA(col, .65); g.lineWidth = 1.6; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, h / 2); g.stroke();
   fitTXT(txt, 0, size * .36, maxW, size, opts.fg || PAL.ivory, 'center', opts.weight || 700); g.restore();
 }
+// The film's dark editorial labels need reveal motion, leader lines, padding and
+// ink/paper variants; upstream mapTag is a fixed light cartographic pill.
 function tagLL(lon, lat, txt, p, col = PAL.gold, dx = 0, dy = -34, opts = {}) {
-  const x = X(lon) + dx, y = Y(lat) + dy;
+  const x = mapX(lon) + dx, y = mapY(lat) + dy;
   if (p > 0 && opts.leader !== false) {
     g.save(); g.globalAlpha = clamp01(p) * .5; g.strokeStyle = col; g.lineWidth = 1.4;
-    g.beginPath(); g.moveTo(X(lon), Y(lat)); g.lineTo(x, y + 12); g.stroke(); g.restore();
+    g.beginPath(); g.moveTo(mapX(lon), mapY(lat)); g.lineTo(x, y + 12); g.stroke(); g.restore();
   }
   pill(txt, x, y, p, col, opts);
 }
@@ -247,7 +172,8 @@ function bigTitle(lines, p, y = 365, base = PAL.ivory) {
     fitTXT(ln.t, W / 2 + 12, yy, ln.maxW || 920, ln.size, textCol, 'center', ln.weight || 800);
   });
   g.restore();
-}function notePlate(txt, y, p, col = PAL.teal, opts = {}) {
+}
+function notePlate(txt, y, p, col = PAL.teal, opts = {}) {
   if (p <= 0) return;
   const size = opts.size || 30, tw = Math.min(opts.maxW || 880, measureText(txt, size, 700)), w = tw + 54, h = size * 1.75;
   g.save(); g.globalAlpha = clamp01(p) * (opts.alpha || .96);
@@ -256,7 +182,7 @@ function bigTitle(lines, p, y = 365, base = PAL.ivory) {
   fitTXT(txt, W / 2, y + size * .34, w - 50, size, opts.fg || PAL.ivory, 'center', 700); g.restore();
 }
 
-function ptsLL(coords) { return coords.map(([lo, la]) => [X(lo), Y(la)]); }
+function ptsLL(coords) { return coords.map(([lo, la]) => [mapX(lo), mapY(la)]); }
 function pathLen(pts) { let d = 0; for (let i = 1; i < pts.length; i++) d += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return d; }
 function pointAt(pts, u) {
   if (!pts.length) return [0, 0]; if (u <= 0) return pts[0]; if (u >= 1) return pts[pts.length - 1];
@@ -268,17 +194,6 @@ function pointAt(pts, u) {
   }
   return pts[pts.length - 1];
 }
-function partialPts(pts, p) {
-  if (p >= 1) return pts;
-  const total = pathLen(pts), target = total * clamp01(p), out = [pts[0]];
-  let done = 0;
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (done + d >= target) { const q = d ? (target - done) / d : 0; out.push([lerp(a[0], b[0], q), lerp(a[1], b[1], q)]); return out; }
-    out.push(b); done += d;
-  }
-  return out;
-}
 function strokeSmooth(pts, col, w, alpha = 1, dash = null) {
   if (pts.length < 2) return;
   g.save(); g.globalAlpha = alpha; g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; if (dash) g.setLineDash(dash);
@@ -289,6 +204,10 @@ function strokeSmooth(pts, col, w, alpha = 1, dash = null) {
   }
   const last = pts[pts.length - 1]; g.lineTo(last[0], last[1]); g.stroke(); g.restore();
 }
+// Upstream flowPath covers a single quadratic and mapRoute covers registered
+// real-geometry polylines. These are smooth multi-point schematic migration
+// threads with hand-drawn particles, so the film keeps this thin polyline layer
+// while delegating arc-length reveals to upstream partialPts().
 function threadScreen(pts, col, p, w = 4, o = null, seed = 0, opts = {}) {
   if (p <= 0) return;
   const pp = ease(clamp01(p)), part = partialPts(pts, pp);
@@ -310,69 +229,49 @@ function threadScreen(pts, col, p, w = 4, o = null, seed = 0, opts = {}) {
   }
 }
 function threadLL(coords, col, p, w, o, seed, opts = {}) { threadScreen(ptsLL(coords), col, p, w, o, seed, opts); }
+
+// Influence zones use upstream organicBlob for their living boundary. The
+// interior hatch and small settlement marks are this film's ink-wash vocabulary;
+// upstream deliberately keeps organicBlob minimal.
 function clusterLL(lon, lat, rxDeg, ryDeg, col, p, seed, count = 70, rot = 0) {
   if (p <= 0) return;
-  const cx = X(lon), cy = Y(lat), rx = rxDeg * PRJ.k, ry = ryDeg * PRJ.k, pp = ease(clamp01(p));
+  const cx = mapX(lon), cy = mapY(lat), rx = rxDeg * MAP.proj.k, ry = ryDeg * MAP.proj.k, pp = ease(clamp01(p));
   const strokeCol = col === PAL.tealHi ? PAL.teal : col === PAL.goldHi ? PAL.gold : col;
-  g.save(); g.translate(cx, cy); g.rotate(rot);
-  softCircle(0, 0, Math.max(rx, ry) * 1.38, col, .075 * pp);
-  const blobPath = (scale, seedOff) => {
-    g.beginPath();
-    const n = 44;
-    for (let i = 0; i <= n; i++) {
-      const a = i / n * Math.PI * 2;
-      const wob = 1 + .13 * Math.sin(a * 3 + seed * .07 + seedOff) + .07 * Math.sin(a * 5 - seed * .11 + seedOff * 2);
-      const x = Math.cos(a) * rx * scale * wob, y = Math.sin(a) * ry * scale * wob;
-      i ? g.lineTo(x, y) : g.moveTo(x, y);
-    }
-    g.closePath();
-  };
-  blobPath(1, 0); g.fillStyle = hexA(col, .12 * pp); g.fill();
-  [1, .78, .55].forEach((scale, ri) => {
-    blobPath(scale, ri * 1.7);
-    g.strokeStyle = hexA(strokeCol, (.62 - ri * .1) * pp); g.lineWidth = ri ? 1.35 : 2.1; g.setLineDash(ri === 1 ? [8, 7] : []); g.stroke(); g.setLineDash([]);
-  });
+  organicBlob(cx, cy, rx, ry, rot, col, p, seed);
+  const blobScale = Math.min(1, .6 + .4 * ease(clamp01(p)));
+  g.save(); g.translate(cx, cy); g.rotate(rot); g.scale(blobScale, blobScale);
   g.save(); g.beginPath(); g.ellipse(0, 0, rx * .92, ry * .92, 0, 0, Math.PI * 2); g.clip();
   g.strokeStyle = hexA(strokeCol, .25 * pp); g.lineWidth = 1.25; g.lineCap = 'round';
   for (let x = -rx - ry; x < rx + ry; x += 13) { g.beginPath(); g.moveTo(x, -ry); g.quadraticCurveTo(x + ry * .42, 0, x + ry * 1.1, ry); g.stroke(); }
   const marks = Math.min(16, Math.max(6, Math.floor(count / 7)));
   for (let i = 0; i < marks; i++) {
     const q = (i + 1) / marks; if (q > pp) continue;
-    const r = Math.sqrt(srnd(seed * 37 + i * 2.1)) * .78, a = srnd(seed * 53 + i * 3.7) * Math.PI * 2;
-    const x = Math.cos(a) * rx * r, y = Math.sin(a) * ry * r, len = 6 + srnd(seed + i) * 13;
-    g.save(); g.translate(x, y); g.rotate(a + (srnd(seed + i * 11) - .5) * 1.4);
-    g.strokeStyle = hexA(strokeCol, (.46 + srnd(seed + i * 7) * .28) * pp); g.lineWidth = 1.8 + srnd(seed + i * 5) * 1.5; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(-len * .5, 0); g.quadraticCurveTo(0, (srnd(seed + i * 13) - .5) * 5, len * .5, 0); g.stroke(); g.restore();
+    const r = Math.sqrt(srnd(`cluster.${seed}.${i}.rad`)) * .78, a = srnd(`cluster.${seed}.${i}.ang`) * Math.PI * 2;
+    const x = Math.cos(a) * rx * r, y = Math.sin(a) * ry * r, len = 6 + srnd(`cluster.${seed}.${i}.len`) * 13;
+    g.save(); g.translate(x, y); g.rotate(a + (srnd(`cluster.${seed}.${i}.rot`) - .5) * 1.4);
+    g.strokeStyle = hexA(strokeCol, (.46 + srnd(`cluster.${seed}.${i}.alpha`) * .28) * pp); g.lineWidth = 1.8 + srnd(`cluster.${seed}.${i}.w`) * 1.5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-len * .5, 0); g.quadraticCurveTo(0, (srnd(`cluster.${seed}.${i}.curve`) - .5) * 5, len * .5, 0); g.stroke(); g.restore();
   }
   g.restore();
   g.restore();
 }
 function regionBlobLL(lon, lat, rxDeg, ryDeg, col, p, seed, rot = 0) {
   const pp = ease(clamp01(p)); if (pp <= 0) return;
-  const rx = rxDeg * PRJ.k, ry = ryDeg * PRJ.k;
-  g.save(); g.translate(X(lon), Y(lat)); g.rotate(rot); g.globalAlpha = pp;
-  const makePath = scale => {
-    const path = new Path2D();
-    for (let i = 0; i <= 42; i++) {
-      const a = i / 42 * Math.PI * 2;
-      const wob = 1 + .12 * Math.sin(a * 3 + seed * .37) + .07 * Math.sin(a * 5 - seed * .19);
-      const x = Math.cos(a) * rx * wob * scale, y = Math.sin(a) * ry * wob * scale;
-      i ? path.lineTo(x, y) : path.moveTo(x, y);
-    }
-    path.closePath(); return path;
-  };
-  const outer = makePath(1);
-  softCircle(0, 0, Math.max(rx, ry) * 1.25, col, .11);
-  g.fillStyle = hexA(col, .12); g.fill(outer);
-  g.strokeStyle = hexA(col, .68); g.lineWidth = 2.8; g.stroke(outer);
-  g.strokeStyle = hexA(col, .24); g.lineWidth = 1.4; g.stroke(makePath(.82));
-  g.save(); g.clip(outer); g.strokeStyle = hexA(col, .13); g.lineWidth = 1.2;
+  const rx = rxDeg * MAP.proj.k, ry = ryDeg * MAP.proj.k;
+  organicBlob(mapX(lon), mapY(lat), rx, ry, rot, col, p, seed);
+  // Diagonal inking inside the upstream blob; no second blob implementation.
+  const blobScale = Math.min(1, .6 + .4 * ease(clamp01(p)));
+  g.save(); g.translate(mapX(lon), mapY(lat)); g.rotate(rot); g.scale(blobScale, blobScale); g.globalAlpha = pp;
+  g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); g.clip();
+  g.strokeStyle = hexA(col, .13); g.lineWidth = 1.2;
   for (let x = -rx - ry; x < rx + ry; x += 24) { g.beginPath(); g.moveTo(x, -ry); g.lineTo(x + ry * .8, ry); g.stroke(); }
-  g.restore(); g.restore();
+  g.restore();
 }
+// Elliptical contested-area hatching. Kept locally because features/map.js has
+// mountain relief but no hatch-fill actor for ambiguous inhabited areas.
 function hatchLL(lon, lat, rxDeg, ryDeg, col, p, seed = 1, rot = -.25) {
   if (p <= 0) return;
-  const cx = X(lon), cy = Y(lat), rx = rxDeg * PRJ.k, ry = ryDeg * PRJ.k, pp = clamp01(p);
+  const cx = mapX(lon), cy = mapY(lat), rx = rxDeg * MAP.proj.k, ry = ryDeg * MAP.proj.k, pp = clamp01(p);
   g.save(); g.translate(cx, cy); g.rotate(rot); g.globalAlpha = pp;
   g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); g.clip();
   g.strokeStyle = hexA(col, .32); g.lineWidth = 1.5;
@@ -465,7 +364,7 @@ function sc01ArchiveMyth(o) {
   g.save();
   g.beginPath(); g.rect(-360, -490, 720, 860); g.clip();
   g.globalAlpha = .18;
-  BASE_COAST.forEach(line => {
+  ARCHIVE_COAST.forEach(line => {
     g.beginPath();
     line.forEach(([lo, la], i) => {
       const x = -20 + (lo - 102) * 28, y = 80 - (la - 16) * 28;
@@ -475,7 +374,7 @@ function sc01ArchiveMyth(o) {
   });
   g.globalAlpha = .22;
   for (let i = 0; i < 9; i++) {
-    const x = -285 + srnd(50 + i) * 570, y = -80 + srnd(80 + i) * 390;
+    const x = -285 + srnd(`myth.${i}.x`) * 570, y = -80 + srnd(`myth.${i}.y`) * 390;
     g.strokeStyle = i % 2 ? PAL.red : PAL.teal; g.lineWidth = 1.5;
     g.beginPath(); g.moveTo(x - 11, y); g.lineTo(x + 11, y); g.stroke();
     g.beginPath(); g.moveTo(x, y - 11); g.lineTo(x, y + 11); g.stroke();
@@ -558,11 +457,11 @@ function sc02Scope(o) {
     tagLL(107.8, 23.6, 'จีนตอนใต้', p, PAL.teal, 20, -58, { size: 26 });
     tagLL(102.2, 16.2, 'เอเชียตะวันออกเฉียงใต้', p, PAL.gold, 15, 78, { size: 25, maxW: 420 });
     tagLL(93.8, 26.3, 'อินเดียตะวันออกเฉียงเหนือ', p, PAL.red, 92, -44, { size: 24, maxW: 420 });
-    inkFigure(X(105.6), Y(21.4) + 38, .36, PAL.tealHi, p, o, 221, { role: 'traveler', walk: true, costume: 'yuan' });
-    inkFigure(X(100.6), Y(17.3) + 42, .34, PAL.goldHi, p * .92, o, 222, { role: 'merchant', walk: true, flip: true, costume: 'lue' });
-    inkFigure(X(96.4), Y(24.6) + 42, .34, PAL.red, p * .86, o, 223, { role: 'elder', walk: true, costume: 'yai' });
-    stiltHouse(X(102.6), Y(16.6) + 34, .34, PAL.gold, p * .9, o, 224, { lamp: true });
-  }, { punch: .01, driftX: 1.6 });
+    inkFigure(mapX(105.6), mapY(21.4) + 38, .36, PAL.tealHi, p, o, 221, { role: 'traveler', walk: true, costume: 'yuan' });
+    inkFigure(mapX(100.6), mapY(17.3) + 42, .34, PAL.goldHi, p * .92, o, 222, { role: 'merchant', walk: true, flip: true, costume: 'lue' });
+    inkFigure(mapX(96.4), mapY(24.6) + 42, .34, PAL.red, p * .86, o, 223, { role: 'elder', walk: true, costume: 'yai' });
+    stiltHouse(mapX(102.6), mapY(16.6) + 34, .34, PAL.gold, p * .9, o, 224, { lamp: true });
+  }, { punch: .01, driftX: 1.6, driftY: 1.4 });
   const scopeP = rv(o, 2, 1.4);
   if (scopeP) {
     const lp = ease(scopeP);
@@ -587,14 +486,14 @@ function sc02Scope(o) {
 function ledgerSlat(x, y, w, h, col, p, seed) {
   if (p <= 0) return;
   const e = ease(clamp01(p));
-  g.save(); g.globalAlpha = e; g.translate(x + (srnd(seed) - .5) * 14 * (1 - e), y + (1 - e) * 26); g.rotate((srnd(seed + 2) - .5) * .035);
+  g.save(); g.globalAlpha = e; g.translate(x + (srnd(`slat.${seed}.shiftx`) - .5) * 14 * (1 - e), y + (1 - e) * 26); g.rotate((srnd(`slat.${seed}.rot`) - .5) * .035);
   RRECT(-w / 2, -h / 2, w, h, 10, 'rgba(229,214,180,.82)', 0);
   g.strokeStyle = hexA(col, .55); g.lineWidth = 2; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 10); g.stroke();
   g.lineCap = 'round';
   for (let i = 0; i < 3; i++) {
     const yy = -9 + i * 10;
-    g.strokeStyle = `rgba(33,35,30,${.18 + srnd(seed + i) * .08})`; g.lineWidth = 2.6;
-    g.beginPath(); g.moveTo(-w * .33, yy); g.lineTo(w * (.02 + srnd(seed + i * 7) * .26), yy); g.stroke();
+    g.strokeStyle = `rgba(33,35,30,${.18 + srnd(`slat.${seed}.${i}.alpha`) * .08})`; g.lineWidth = 2.6;
+    g.beginPath(); g.moveTo(-w * .33, yy); g.lineTo(w * (.02 + srnd(`slat.${seed}.${i}.len`) * .26), yy); g.stroke();
   }
   g.restore();
 }
@@ -628,7 +527,7 @@ function speechRibbon(x, y, w, col, p, seed, flip = false) {
   g.strokeStyle = hexA(PAL.ink, .54); g.lineWidth = 2.7; g.lineCap = 'round';
   for (let i = 0; i < 9; i++) {
     const xx = -w * .31 + i * w * .077;
-    const hh = 5 + srnd(seed + i * 2.7) * 13;
+    const hh = 5 + srnd(`ribbon.${seed}.${i}.h`) * 13;
     g.beginPath(); g.moveTo(xx, -hh / 2); g.lineTo(xx, hh / 2); g.stroke();
   }
   g.restore();
@@ -651,9 +550,9 @@ function cityLifeLayer(p, o) {
   inkFigure(655, 1107, .45, PAL.goldHi, clamp01(e * 1.08), o, 347, { role: 'elder', walk: true });
   inkFigure(840, 1117, .4, PAL.red, clamp01(e * .95), o, 348, { role: 'speaker', flip: true });
   for (let i = 0; i < 8; i++) {
-    const x = 95 + srnd(360 + i) * 880, y = 1170 + srnd(380 + i) * 70;
+    const x = 95 + srnd(`citylife.${i}.x`) * 880, y = 1170 + srnd(`citylife.${i}.y`) * 70;
     g.strokeStyle = hexA(PAL.ink, .28); g.lineWidth = 3; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 8, y - 18 - srnd(i) * 18, x + 15, y); g.stroke();
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 8, y - 18 - srnd(`citylife.${i}.stem`) * 18, x + 15, y); g.stroke();
     g.fillStyle = hexA(i % 2 ? PAL.teal : PAL.gold, .32); g.beginPath(); g.ellipse(x + 14, y - 20, 9, 5, .5, 0, Math.PI * 2); g.fill();
   }
   g.restore();
@@ -670,7 +569,7 @@ function taxonomyColumn(x, label, col, p, o, type) {
   if (type === 0) {
     for (let i = 0; i < 4; i++) {
       const yy = 610 + i * 86, q = clamp01((p - i * .07) / .9);
-      ledgerSlat((srnd(390 + i) - .5) * 18, yy, 172, 54, col, q, 390 + i);
+      ledgerSlat((srnd(`taxo.${i}.slatx`) - .5) * 18, yy, 172, 54, col, q, 390 + i);
       if (q) { g.fillStyle = hexA(PAL.red, .58); g.beginPath(); g.arc(72, yy - 13, 8, 0, Math.PI * 2); g.fill(); }
     }
   } else if (type === 1) {
@@ -773,7 +672,7 @@ function sc05RiverTree(o) {
     tagLL(106.2, 23.75, 'ตระกูลคราได', p6, PAL.gold, -116, -56, { size: 25, maxW: 260 });
 
     const joint = [106.2, 22.5];
-    const jx = X(joint[0]), jy = Y(joint[1]);
+    const jx = mapX(joint[0]), jy = mapY(joint[1]);
     routeEndpoint(jx, jy, PAL.goldHi, p6, 55);
     if (p6 > .45) {
       const qp = clamp01((p6 - .45) / .55);
@@ -815,13 +714,13 @@ function sc05RiverTree(o) {
 
     const detailP = clamp01((p7 - .48) / .52);
     if (detailP) {
-      stiltHouse(X(100.65), Y(16.65) + 46, .3, PAL.goldHi, detailP, o, 674, { lamp: true });
-      stiltHouse(X(101.15), Y(17.05) + 42, .22, PAL.gold, detailP * .85, o, 675, {});
-      inkFigure(X(100.2), Y(16.2) + 40, .25, PAL.goldHi, detailP, o, 676, { role: 'traveler', walk: true, costume: 'siam' });
+      stiltHouse(mapX(100.65), mapY(16.65) + 46, .3, PAL.goldHi, detailP, o, 674, { lamp: true });
+      stiltHouse(mapX(101.15), mapY(17.05) + 42, .22, PAL.gold, detailP * .85, o, 675, {});
+      inkFigure(mapX(100.2), mapY(16.2) + 40, .25, PAL.goldHi, detailP, o, 676, { role: 'traveler', walk: true, costume: 'siam' });
     }
-    inkFigure(X(107.15) + 8, Y(24.1) + 42, .27, PAL.tealHi, p7, o, 671, { role: 'traveler', walk: true, costume: 'yuan' });
-    inkFigure(X(107.15) - 12, Y(21.65) + 44, .27, PAL.red, p7 * .94, o, 672, { role: 'merchant', walk: true, costume: 'dam', flip: true });
-    inkFigure(X(102.8) - 12, Y(19.85) + 44, .27, PAL.goldHi, p7 * .9, o, 673, { role: 'elder', walk: true, costume: 'khun' });
+    inkFigure(mapX(107.15) + 8, mapY(24.1) + 42, .27, PAL.tealHi, p7, o, 671, { role: 'traveler', walk: true, costume: 'yuan' });
+    inkFigure(mapX(107.15) - 12, mapY(21.65) + 44, .27, PAL.red, p7 * .94, o, 672, { role: 'merchant', walk: true, costume: 'dam', flip: true });
+    inkFigure(mapX(102.8) - 12, mapY(19.85) + 44, .27, PAL.goldHi, p7 * .9, o, 673, { role: 'elder', walk: true, costume: 'khun' });
   }, { punch: .008, driftX: 1.1, driftY: .9 });
   bigTitle([{ t: 'ภาษาไทเป็นแขนงหนึ่งของคราได', size: 49, maxW: 930 }], rv(o, 6, 1.4), 340);
   notePlate('การแบ่งสาขาเป็นการจัดความสัมพันธ์ของภาษา ไม่ใช่เส้นแบ่งประเทศหรือเส้นทางอพยพ', 1225, rv(o, 7, 1.2), PAL.teal, { size: 25, maxW: 940 });
@@ -850,10 +749,10 @@ function sc06ManyNames(o) {
       const dx = it[4], dy = it[5];
       tagLL(it[1], it[2], it[0], q, it[3], dx, dy, { size: 20, leader: Math.abs(dx) + Math.abs(dy) > 55, alpha: .84, pad: 9 });
     });
-    inkFigure(X(105.1), Y(21.5) + 32, .31, PAL.red, p, o, 643, { role: 'traveler', walk: true, costume: 'yuan' });
-    inkFigure(X(100.2), Y(21.2) + 34, .31, PAL.tealHi, p * .92, o, 644, { role: 'merchant', walk: true, flip: true, costume: 'lue' });
-    inkFigure(X(96.2), Y(25.9) + 35, .3, PAL.goldHi, p * .86, o, 645, { role: 'elder', walk: true, costume: 'yai' });
-  }, { punch: .01, driftX: 1.5 });
+    inkFigure(mapX(105.1), mapY(21.5) + 32, .31, PAL.red, p, o, 643, { role: 'traveler', walk: true, costume: 'yuan' });
+    inkFigure(mapX(100.2), mapY(21.2) + 34, .31, PAL.tealHi, p * .92, o, 644, { role: 'merchant', walk: true, flip: true, costume: 'lue' });
+    inkFigure(mapX(96.2), mapY(25.9) + 35, .3, PAL.goldHi, p * .86, o, 645, { role: 'elder', walk: true, costume: 'yai' });
+  }, { punch: .01, driftX: 1.5, driftY: 1.4 });
   const castP = rv(o, 9, 1.15);
   if (castP) {
     const e = ease(clamp01((castP - .18) / .82));
@@ -890,7 +789,7 @@ function sc07SouthChina(o) {
     tagLL(101.8, 23.8, 'ไต · ยูนนาน', pD, PAL.red, 10, 70, { size: 26 });
     threadLL([[107.8, 23.3], [106.8, 24.7], [106.7, 26.1]], PAL.gold, Math.min(pZ, pB), 2.4, o, 71, { count: 2, speed: .015 });
     threadLL([[107.8, 23.3], [104.8, 23.2], [101.8, 23.8]], PAL.red, Math.min(pZ, pD), 2.4, o, 72, { count: 2, speed: .015 });
-  }, { punch: .009, driftX: 1.2 });
+  }, { punch: .009, driftX: 1.2, driftY: 1.4 });
   bigTitle([{ t: 'จีนตอนใต้', size: 55, color: PAL.tealHi, glow: true }, { t: 'กลุ่มใหญ่สามเขตย่อย', size: 35, gap: 72 }], rv(o, 10, 1.2), 350);
   finishScene(o, .31, .28);
 }
@@ -900,46 +799,15 @@ function sc08NorthVietnam(o) {
   focusCam(o, 105.1, 21.4, 540, 790, 1.78, 1.96, () => {
     atlasBase(o, { dim: .08, grain: .18 });
 
-    const regionBlob = (lon, lat, rxDeg, ryDeg, col, p, seed, rot = 0) => {
-      const pp = ease(clamp01(p)); if (pp <= 0) return;
-      const rx = rxDeg * PRJ.k, ry = ryDeg * PRJ.k;
-      g.save(); g.translate(X(lon), Y(lat)); g.rotate(rot); g.globalAlpha = pp;
-      const makePath = scale => {
-        const path = new Path2D();
-        for (let i = 0; i <= 42; i++) {
-          const a = i / 42 * Math.PI * 2;
-          const wob = 1 + .12 * Math.sin(a * 3 + seed * .37) + .07 * Math.sin(a * 5 - seed * .19);
-          const x = Math.cos(a) * rx * wob * scale, y = Math.sin(a) * ry * wob * scale;
-          i ? path.lineTo(x, y) : path.moveTo(x, y);
-        }
-        path.closePath(); return path;
-      };
-      const outer = makePath(1);
-      softCircle(0, 0, Math.max(rx, ry) * 1.25, col, .11);
-      g.fillStyle = hexA(col, .12); g.fill(outer);
-      g.strokeStyle = hexA(col, .68); g.lineWidth = 2.8; g.stroke(outer);
-      g.strokeStyle = hexA(col, .24); g.lineWidth = 1.4; g.stroke(makePath(.82));
-      g.save(); g.clip(outer); g.strokeStyle = hexA(col, .13); g.lineWidth = 1.2;
-      for (let x = -rx - ry; x < rx + ry; x += 24) { g.beginPath(); g.moveTo(x, -ry); g.lineTo(x + ry * .8, ry); g.stroke(); }
-      g.restore(); g.restore();
-    };
-    const markLL = (lon, lat, col, p, seed) => {
-      const pp = clamp01(p); if (pp <= 0) return;
-      const x = X(lon), y = Y(lat);
-      softCircle(x, y, 24, col, .16 * pp);
-      g.save(); g.translate(x, y); g.globalAlpha = pp; g.rotate(srnd(seed) * .6 - .3);
-      g.fillStyle = hexA(col, .72); g.strokeStyle = hexA(PAL.ink, .62); g.lineWidth = 1.8;
-      g.beginPath(); g.ellipse(0, 0, 8.5, 6.4, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.restore();
-    };
 
-    threadLL([[104.15, 23.05], [104.55, 22.55], [105.05, 21.95], [105.55, 21.45], [106.15, 20.9], [106.75, 20.45]], PAL.riverHi, Math.max(p11, p12) * .78, 2.4, o, 80, { glow: false, particles: false });
+
+    mapRoute('redRiver', Math.max(p11, p12));
     tagLL(106.15, 20.9, 'แม่น้ำแดง', Math.max(p11, p12) * .75, PAL.riverHi, 54, 38, { size: 13, alpha: .72, pad: 6, leader: false });
 
-    regionBlob(103.85, 21.05, 1.3, 1.5, PAL.gold, p12, 801, -.38);
-    regionBlob(106.05, 22.2, 1.05, .82, PAL.red, p11, 803, .04);
-    markLL(105.55, 22.45, PAL.red, p11, 811);
-    markLL(106.55, 22, PAL.tealHi, p11, 812);
+    regionBlobLL(103.85, 21.05, 1.3, 1.5, PAL.gold, p12, 801, -.38);
+    regionBlobLL(106.05, 22.2, 1.05, .82, PAL.red, p11, 803, .04);
+    cityMark([105.55, 22.45], p11, { gold: PAL.red, ring: PAL.ink });
+    cityMark([106.55, 22], p11, { gold: PAL.tealHi, ring: PAL.ink });
 
     tagLL(105.55, 22.45, 'ตั่ย', p11, PAL.red, -36, -54, { size: 18, alpha: .9, leader: false });
     tagLL(106.55, 22, 'นุง', p11, PAL.tealHi, 68, -16, { size: 18, alpha: .9, leader: false });
@@ -947,17 +815,17 @@ function sc08NorthVietnam(o) {
     tagLL(103.85, 21.05, 'ไทดำ · ไทขาว · ไทแดง', p12, PAL.goldHi, -112, 48, { size: 16, maxW: 350, alpha: .9, leader: false });
     tagLL(103.65, 20.55, 'แขนงตะวันตกเฉียงใต้', p12, PAL.goldHi, -118, 124, { size: 16, maxW: 350, alpha: .88, leader: false });
 
-    stiltHouse(X(103.55), Y(20.82) + 42, .23, PAL.goldHi, p12, o, 821, { lamp: true });
-    stiltHouse(X(104.08), Y(21.12) + 40, .19, PAL.gold, p12 * .9, o, 822, {});
-    inkFigure(X(103.38), Y(21.32) + 40, .22, PAL.goldHi, p12, o, 823, { role: 'traveler', walk: true, costume: 'dam' });
-    inkFigure(X(105.42), Y(22.05) + 38, .21, PAL.red, p11, o, 824, { role: 'merchant', walk: true, costume: 'siam' });
-    inkFigure(X(106.7), Y(21.82) + 38, .21, PAL.tealHi, p11 * .94, o, 825, { role: 'elder', walk: true, costume: 'yuan', flip: true });
+    stiltHouse(mapX(103.55), mapY(20.82) + 42, .23, PAL.goldHi, p12, o, 821, { lamp: true });
+    stiltHouse(mapX(104.08), mapY(21.12) + 40, .19, PAL.gold, p12 * .9, o, 822, {});
+    inkFigure(mapX(103.38), mapY(21.32) + 40, .22, PAL.goldHi, p12, o, 823, { role: 'traveler', walk: true, costume: 'dam' });
+    inkFigure(mapX(105.42), mapY(22.05) + 38, .21, PAL.red, p11, o, 824, { role: 'merchant', walk: true, costume: 'siam' });
+    inkFigure(mapX(106.7), mapY(21.82) + 38, .21, PAL.tealHi, p11 * .94, o, 825, { role: 'elder', walk: true, costume: 'yuan', flip: true });
 
     if (p12) {
       g.save(); g.globalAlpha = .3 * p12; g.strokeStyle = hexA(PAL.gold, .58); g.lineWidth = 1.15;
       for (let r = 0; r < 5; r++) {
         g.beginPath();
-        g.arc(X(103.9), Y(20.72) + 18, 30 + r * 10, Math.PI * .05, Math.PI * .86);
+        g.arc(mapX(103.9), mapY(20.72) + 18, 30 + r * 10, Math.PI * .05, Math.PI * .86);
         g.stroke();
       }
       g.restore();
@@ -977,11 +845,8 @@ function sc09LaosMekong(o) {
     regionBlobLL(102.05, 17.9, .52, .6, PAL.teal, p13 * .86, 903, .08);
     regionBlobLL(104.95, 20.12, .55, .68, PAL.red, p14 * .72, 904, -.12);
 
-    const mekong = ptsLL([[103.45, 21.8], [103.05, 21.05], [102.55, 20.1], [102.05, 19.15], [102.12, 18.25], [103.05, 17.55], [104.05, 16.7]]);
     const rp = Math.max(p13, p14);
-    strokeSmooth(mekong, PAL.riverHi, 6.2, .26 * rp);
-    strokeSmooth(mekong, PAL.river, 2.7, .62 * rp);
-    strokeSmooth(mekong, PAL.paperHi, .8, .16 * rp);
+    mapRoute('mekong', 1, { alpha: rp });
     tagLL(102.15, 18.55, 'แม่น้ำโขง', rp * .75, PAL.riverHi, -62, 30, { size: 12, alpha: .72, pad: 6, leader: false });
 
     tagLL(103.5, 20.68, 'ไทดำ · ไทลื้อ', p13, PAL.goldHi, -68, -40, { size: 14, maxW: 300, alpha: .9, leader: false });
@@ -993,17 +858,17 @@ function sc09LaosMekong(o) {
       const hp = ease(clamp01(p14));
       g.save(); g.globalAlpha = hp; g.strokeStyle = hexA(PAL.red, .62); g.lineWidth = 1.4; g.lineCap = 'round';
       for (let i = 0; i < 3; i++) {
-        const x = X(104.75) + (i - 1) * 11, y = Y(20.02) + (i % 2) * 5;
+        const x = mapX(104.75) + (i - 1) * 11, y = mapY(20.02) + (i % 2) * 5;
         g.beginPath(); g.moveTo(x - 7, y + 5); g.lineTo(x, y - 6 - i); g.lineTo(x + 8, y + 5); g.stroke();
       }
       g.restore();
     }
 
-    stiltHouse(X(103.0), Y(18.16) + 35, .15, PAL.tealHi, p13, o, 921, { lamp: true });
-    inkFigure(X(102.22), Y(17.86) + 33, .14, PAL.tealHi, p13, o, 922, { role: 'traveler', walk: true, costume: 'lue' });
-    inkFigure(X(103.5), Y(18.78) + 33, .14, PAL.teal, p13 * .92, o, 923, { role: 'merchant', walk: true, costume: 'siam', flip: true });
-    inkFigure(X(103.55), Y(20.42) + 32, .14, PAL.goldHi, p13 * .9, o, 924, { role: 'elder', walk: true, costume: 'dam' });
-    stiltHouse(X(103.72), Y(20.84) + 32, .13, PAL.gold, p13 * .86, o, 925, {});
+    stiltHouse(mapX(103.0), mapY(18.16) + 35, .15, PAL.tealHi, p13, o, 921, { lamp: true });
+    inkFigure(mapX(102.22), mapY(17.86) + 33, .14, PAL.tealHi, p13, o, 922, { role: 'traveler', walk: true, costume: 'lue' });
+    inkFigure(mapX(103.5), mapY(18.78) + 33, .14, PAL.teal, p13 * .92, o, 923, { role: 'merchant', walk: true, costume: 'siam', flip: true });
+    inkFigure(mapX(103.55), mapY(20.42) + 32, .14, PAL.goldHi, p13 * .9, o, 924, { role: 'elder', walk: true, costume: 'dam' });
+    stiltHouse(mapX(103.72), mapY(20.84) + 32, .13, PAL.gold, p13 * .86, o, 925, {});
   }, { punch: .006, driftX: .75, driftY: .65 });
   bigTitle([{ t: 'สองฝั่งโขง', size: 57, color: PAL.tealHi, glow: true }], rv(o, 13, 1.3), 355);
   finishScene(o, .33, .3);
@@ -1021,7 +886,7 @@ function sc10Shan(o) {
 
     const ridge = (base, amp, col, alpha, seed) => {
       const pts = [];
-      for (let i = 0; i <= 15; i++) pts.push([-110 + i * 92, base - (.3 + srnd(seed + i) * .7) * amp - Math.sin(i * 1.31 + seed) * amp * .1]);
+      for (let i = 0; i <= 15; i++) pts.push([-110 + i * 92, base - (.3 + srnd(`shanridge.${seed}.${i}.h`) * .7) * amp - Math.sin(i * 1.31 + seed) * amp * .1]);
       g.save(); g.globalAlpha = alpha; g.fillStyle = col; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
       for (let i = 1; i < pts.length - 1; i++) g.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
       g.lineTo(1260, 1430); g.lineTo(-110, 1430); g.closePath(); g.fill(); g.restore();
@@ -1033,7 +898,7 @@ function sc10Shan(o) {
     g.restore();
     g.save(); g.strokeStyle = hexA(PAL.ink, .45); g.lineWidth = 2; g.lineCap = 'round';
     for (let i = 0; i < 6; i++) {
-      const x = 190 + i * 116 + srnd(70 + i) * 28, y = 425 + srnd(90 + i) * 52, r = 6 + srnd(i) * 4;
+      const x = 190 + i * 116 + srnd(`shantown.${i}.x`) * 28, y = 425 + srnd(`shantown.${i}.y`) * 52, r = 6 + srnd(`shantown.${i}.r`) * 4;
       g.beginPath(); g.arc(x - r, y, r, Math.PI * 1.08, Math.PI * 1.85); g.stroke();
       g.beginPath(); g.arc(x + r, y, r, Math.PI * 1.15, Math.PI * 1.92); g.stroke();
     }
@@ -1067,7 +932,7 @@ function sc10Shan(o) {
       const cols = ['rgba(67,96,85,.84)', 'rgba(82,112,96,.8)', 'rgba(55,82,74,.84)'];
       for (let i = 0; i < 8; i++) {
         const cx = [-45, -20, 7, 36, 52, -5, 23, 43][i], cy = [-94, -120, -133, -118, -88, -98, -105, -106][i];
-        g.fillStyle = cols[i % 3]; g.beginPath(); g.ellipse(cx, cy, 28 + srnd(seed + i) * 13, 20 + srnd(seed + i * 2) * 10, (srnd(seed + i * 5) - .5) * .5, 0, Math.PI * 2); g.fill();
+        g.fillStyle = cols[i % 3]; g.beginPath(); g.ellipse(cx, cy, 28 + srnd(`shanblob.${seed}.${i}.rx`) * 13, 20 + srnd(`shanblob.${seed}.${i}.ry`) * 10, (srnd(`shanblob.${seed}.${i}.rot`) - .5) * .5, 0, Math.PI * 2); g.fill();
       }
       g.restore();
     };
@@ -1154,8 +1019,8 @@ function sc10Shan(o) {
 
     g.save(); g.strokeStyle = 'rgba(17,24,22,.44)'; g.lineWidth = 2; g.lineCap = 'round';
     for (let i = 0; i < 38; i++) {
-      const x = 28 + srnd(200 + i) * 1024, y = 1280 + srnd(230 + i) * 150, h = 11 + srnd(260 + i) * 26;
-      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (srnd(i) - .5) * 9, y - h * .55, x + (srnd(i * 3) - .5) * 15, y - h); g.stroke();
+      const x = 28 + srnd(`shangrass.${i}.x`) * 1024, y = 1280 + srnd(`shangrass.${i}.y`) * 150, h = 11 + srnd(`shangrass.${i}.h`) * 26;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (srnd(`shangrass.${i}.b1`) - .5) * 9, y - h * .55, x + (srnd(`shangrass.${i}.b2`) - .5) * 15, y - h); g.stroke();
     }
     g.restore();
   });
@@ -1172,7 +1037,7 @@ function sc11ThailandMosaic(o) {
     tagLL(100.5, 14, 'ไทยกลาง', p, PAL.goldHi, -20, 56, { size: 25 }); tagLL(103, 16.2, 'อีสาน', p, PAL.tealHi, 36, -42, { size: 25 });
     tagLL(99.1, 18.4, 'คำเมือง', p, PAL.red, -32, -42, { size: 25 }); tagLL(100.1, 8.7, 'ไทยถิ่นใต้', p, PAL.gold, 35, 68, { size: 25 });
     threadLL([[99.1, 18.4], [100.2, 16.3], [100.5, 14], [100.1, 8.7]], PAL.gold, p * .65, 2.2, o, 111, { count: 3, speed: .018, dash: [6, 8] });
-  }, { punch: .008, driftX: 1.1 });
+  }, { punch: .008, driftX: 1.1, driftY: 1.4 });
   bigTitle([{ t: 'ในประเทศไทยเองก็เป็น mosaic', size: 49, maxW: 940 }], rv(o, 16, 1.25), 350);
   notePlate('ภาษาถิ่นซ้อนและไหลเข้ากัน ไม่ใช่ช่องสีที่ตัดขาด', 1170, rv(o, 16, 1.1), PAL.tealHi, { size: 29, maxW: 760 });
   finishScene(o, .32, .3);
@@ -1188,7 +1053,7 @@ function sc12Assam(o) {
       clusterLL(lo, la, .35, .28, c, q, 1201 + i, 30, .1);
       tagLL(lo, la, n, q, c, (i - 2) * 14, i % 2 ? 48 : -42, { size: 22, leader: false, pad: 10 });
     });
-  }, { punch: .008, driftX: 1.2, x0: 55, x1: -25 });
+  }, { punch: .008, driftX: 1.2, driftY: 1.4, x0: 55, x1: -25 });
   bigTitle([{ t: 'ไกลถึงอินเดียตะวันออกเฉียงเหนือ', size: 46, maxW: 940 }, { t: 'หมู่เกาะของภาษา ไม่ใช่แผ่นดินต่อเนื่อง', size: 33, gap: 70, color: PAL.goldHi }], rv(o, 17, 1.2), 350);
   finishScene(o, .32, .3);
 }
@@ -1199,7 +1064,7 @@ function pulseColumn(x, y, h, col, p, seed, o, label) {
   g.save(); g.globalAlpha = pp; g.strokeStyle = hexA(col, .52); g.lineWidth = 2.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + h); g.stroke();
   for (let i = 0; i < 8; i++) {
     const q = (i + 1) / 8; if (q > pp) continue;
-    const yy = y + h * q, amp = 20 + srnd(seed + i) * 44, ph = Math.sin(o.t * 2.2 + seed + i) * .5 + .5;
+    const yy = y + h * q, amp = 20 + srnd(`pulse.${seed}.${i}.amp`) * 44, ph = Math.sin(o.t * 2.2 + seed + i) * .5 + .5;
     g.strokeStyle = hexA(col, .45 + .4 * ph); g.lineWidth = 3.4;
     g.beginPath(); g.moveTo(x - amp * (.35 + ph * .65), yy); g.quadraticCurveTo(x, yy - 10 - ph * 8, x + amp * (.35 + ph * .65), yy); g.stroke();
   }
@@ -1213,11 +1078,11 @@ function sc14Origin(o) {
     clusterLL(107.8, 23.4, .65, .55, PAL.tealHi, p20 * .8, 1401, 34, 0); clusterLL(106.5, 26, .55, .5, PAL.red, p20 * .75, 1402, 28, 0);
     [[108.2, 24.7], [106.3, 25], [107.2, 23.2], [105.8, 25.8]].forEach(([lo, la], i) => {
       const q = clamp01((p20 - i * .08) * 2); if (!q) return;
-      const x = X(lo), y = Y(la); CIRC(x, y, 6, i % 2 ? PAL.red : PAL.tealHi, 0);
+      const x = mapX(lo), y = mapY(la); CIRC(x, y, 6, i % 2 ? PAL.red : PAL.tealHi, 0);
       g.save(); g.globalAlpha = .55 * q; g.strokeStyle = i % 2 ? PAL.red : PAL.tealHi; g.setLineDash([4, 6]);
       g.beginPath(); g.arc(x, y, 18 + 9 * Math.sin(o.t * 1.7 + i), 0, Math.PI * 2); g.stroke(); g.restore();
     });
-  }, { punch: .009, driftX: 1.2 });
+  }, { punch: .009, driftX: 1.2, driftY: 1.4 });
   pill('แพร่ไปไกลขนาดนี้ได้อย่างไร', 540, 525, p19, PAL.gold, { size: 31, maxW: 560 });
   pill('ยังไม่มีจุดกำเนิดที่ฟันธง', 540, 1110, p20, PAL.red, { size: 31, maxW: 540 });
   bigTitle([{ t: 'ต้นกำเนิดไม่ใช่หมุดเดียว', size: 55, color: PAL.goldHi, glow: true }], rv(o, 19, 1.15), 350);
@@ -1240,10 +1105,10 @@ function sedimentTexture(yy, hh, col, p, seed) {
   }
   const grains = Math.floor(hh / 7);
   for (let i = 0; i < grains; i++) {
-    const x = 24 + srnd(seed + i * 2.3) * 650, y = yy + 12 + srnd(seed + i * 4.7) * (hh - 24);
-    const len = 4 + srnd(seed + i * 6.1) * 12;
-    g.save(); g.translate(x, y); g.rotate((srnd(seed + i * 8.9) - .5) * 1.8);
-    g.strokeStyle = hexA(srnd(seed + i) > .72 ? PAL.paperHi : PAL.ink, (.08 + srnd(seed + i * 3) * .1) * p); g.lineWidth = 1.2;
+    const x = 24 + srnd(`sediment.${seed}.${i}.x`) * 650, y = yy + 12 + srnd(`sediment.${seed}.${i}.y`) * (hh - 24);
+    const len = 4 + srnd(`sediment.${seed}.${i}.len`) * 12;
+    g.save(); g.translate(x, y); g.rotate((srnd(`sediment.${seed}.${i}.rot`) - .5) * 1.8);
+    g.strokeStyle = hexA(srnd(`sediment.${seed}.${i}.pick`) > .72 ? PAL.paperHi : PAL.ink, (.08 + srnd(`sediment.${seed}.${i}.alpha`) * .1) * p); g.lineWidth = 1.2;
     g.beginPath(); g.moveTo(-len / 2, 0); g.lineTo(len / 2, 0); g.stroke(); g.restore();
   }
   g.restore();
@@ -1397,10 +1262,10 @@ function sc16WavesContact(o) {
     const islandP = clamp01((p23 - .22) / .78);
     const lateP = clamp01((p23 - .38) / .72);
     if (centerP) {
-      softCircle(X(107.1), Y(22.9), 118, PAL.tealHi, .1 * centerP);
+      softCircle(mapX(107.1), mapY(22.9), 118, PAL.tealHi, .1 * centerP);
       clusterLL(107.1, 22.9, 1.02, .74, PAL.tealHi, centerP, 160, 40, -.08);
       tagLL(107.1, 22.9, 'จุดกระจายตัวโดยประมาณ', centerP, PAL.tealHi, -20, -88, { size: 21, maxW: 330 });
-      pill('> 4,000 BP', X(107.1) + 142, Y(22.9) - 116, centerP, PAL.tealHi, { size: 21, maxW: 220 });
+      pill('> 4,000 BP', mapX(107.1) + 142, mapY(22.9) - 116, centerP, PAL.tealHi, { size: 21, maxW: 220 });
       tagLL(106.9, 24.9, 'จีน', centerP, PAL.tealHi, 205, 0, { size: 20, leader: false, alpha: .84, maxW: 120 });
     }
     const inlandRoutes = [
@@ -1413,7 +1278,7 @@ function sc16WavesContact(o) {
       threadLL(r.pts, r.c, q, r.w, o, r.s, { count: 4, speed: .018 + i * .002, outline: true });
       if (q > .68) {
         const end = r.pts[r.pts.length - 1];
-        const ex = X(end[0]), ey = Y(end[1]);
+        const ex = mapX(end[0]), ey = mapY(end[1]);
         routeEndpoint(ex, ey, r.c, clamp01((q - .68) / .32), r.s);
       }
     });
@@ -1441,16 +1306,16 @@ function sc16WavesContact(o) {
     hatchLL(103.4, 19.5, .9, .8, PAL.umber, contactP * .9, 163, -.18);
     hatchLL(101.7, 18.2, .75, .7, PAL.umber, contactP * .85, 164, .12);
     const people = [
-      ['ครอบครัว', X(105) - 28, Y(22.1) + 44, .62, PAL.tealHi, 'traveler', 'yuan', 0, true],
-      ['พ่อค้า', X(102.2) + 24, Y(18) + 46, .58, PAL.goldHi, 'merchant', 'lue', .08, false],
-      ['นักรบ', X(99.3) + 22, Y(22) + 46, .62, PAL.red, 'warrior', 'siam', .16, false],
-      ['ผู้ลี้ภัย', X(103.9) - 22, Y(15.8) + 48, .58, PAL.teal, 'refugee', 'dam', .24, true],
+      ['ครอบครัว', mapX(105) - 28, mapY(22.1) + 44, .62, PAL.tealHi, 'traveler', 'yuan', 0, true],
+      ['พ่อค้า', mapX(102.2) + 24, mapY(18) + 46, .58, PAL.goldHi, 'merchant', 'lue', .08, false],
+      ['นักรบ', mapX(99.3) + 22, mapY(22) + 46, .62, PAL.red, 'warrior', 'siam', .16, false],
+      ['ผู้ลี้ภัย', mapX(103.9) - 22, mapY(15.8) + 48, .58, PAL.teal, 'refugee', 'dam', .24, true],
     ];
     people.forEach(([txt, x, y, sc, col, role, costume, delay, flip], i) => {
       const q = clamp01((p23 - delay) / (1 - delay));
       inkFigure(x, y, sc, col, q, o, 176 + i, { role, walk: true, flip, child: i === 0, costume });
     });
-  }, { punch: .008, driftX: 1.5 });
+  }, { punch: .008, driftX: 1.5, driftY: 1.4 });
   if (p23) {
     const lp = ease(clamp01((p23 - .28) / .72));
     if (lp) {
@@ -1486,10 +1351,10 @@ function sc18Finale(o) {
     threadLL([[107.8, 23.5], [105.5, 21.7], [102.8, 18.3], [100.8, 15.2]], PAL.tealHi, p28, 3.3, o, 211, { count: 5, speed: .018 });
     threadLL([[107.8, 23.5], [103.7, 22], [98.4, 21.7], [94.1, 26.4]], PAL.goldHi, p28 * .92, 3, o, 212, { count: 5, speed: .016 });
     threadLL([[105.5, 21.7], [103.9, 20.5], [100.8, 15.2]], PAL.red, p28 * .9, 2.8, o, 213, { count: 4, speed: .017 });
-    inkFigure(X(103.7), Y(18.7) + 34, .46, PAL.tealHi, p28, o, 214, { role: 'traveler', walk: true, child: true, costume: 'yuan' });
-    inkFigure(X(101.8), Y(17.1) + 38, .42, PAL.goldHi, p28 * .92, o, 215, { role: 'merchant', walk: true, flip: true, costume: 'lue' });
-    inkFigure(X(98.6), Y(21.5) + 34, .4, PAL.red, p28 * .88, o, 216, { role: 'elder', walk: true, costume: 'yai' });
-  }, { punch: .007, driftX: 1.4, x0: 18, x1: -16, y0: 8, y1: -10 });
+    inkFigure(mapX(103.7), mapY(18.7) + 34, .46, PAL.tealHi, p28, o, 214, { role: 'traveler', walk: true, child: true, costume: 'yuan' });
+    inkFigure(mapX(101.8), mapY(17.1) + 38, .42, PAL.goldHi, p28 * .92, o, 215, { role: 'merchant', walk: true, flip: true, costume: 'lue' });
+    inkFigure(mapX(98.6), mapY(21.5) + 34, .4, PAL.red, p28 * .88, o, 216, { role: 'elder', walk: true, costume: 'yai' });
+  }, { punch: .007, driftX: 1.4, driftY: 1.4, x0: 18, x1: -16, y0: 8, y1: -10 });
   const p28 = rv(o, 25, 1.1);
   bigTitle([{ t: 'การเดินทางและการผสมผสาน', size: 56, color: PAL.goldHi, glow: true }, { t: 'ยาวนานกว่าพันปี', size: 76, gap: 92, glow: true }], p28, 365);
   notePlate('แผนที่ภาษายังมีชีวิต และยังขยับอยู่เสมอ', 1205, clamp01((p28 - .35) / .65), PAL.tealHi, { size: 30, maxW: 700 });

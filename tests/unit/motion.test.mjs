@@ -136,3 +136,50 @@ test('rvw is deterministic — same input, same output (parallel chunk safety)',
   const b = rvw({ i: 0, lp: 0.7, line: LINE }, 0, 'price');
   assert.equal(a, b);
 });
+
+// ---------- impact choreography ----------
+
+const { shakeAmp, stampIn, breath } = loadScripts(['core/base.js', 'core/motion.js'], ['shakeAmp', 'stampIn', 'breath']);
+
+test('shakeAmp is zero outside the ~0.21s window and decays through six steps', () => {
+  const t0 = 5;
+  assert.deepEqual(shakeAmp(t0 - 0.01, t0, 10), { x: 0, y: 0 });
+  assert.deepEqual(shakeAmp(t0 + 0.22, t0, 10), { x: 0, y: 0 });
+  const first = shakeAmp(t0, t0, 10);
+  assert.ok(Math.hypot(first.x, first.y) <= 10.001, 'first step at full amplitude');
+  const late = shakeAmp(t0 + 0.18, t0, 10);   // step 5 -> key 0.2 * 10 = 2px max
+  assert.ok(Math.hypot(late.x, late.y) <= 2.001, `late step decayed, got ${Math.hypot(late.x, late.y)}`);
+});
+
+test('shakeAmp is deterministic per impact time and varies direction by t0', () => {
+  const a = shakeAmp(5.01, 5, 12);
+  const b = shakeAmp(5.01, 5, 12);
+  assert.deepEqual(a, b);
+  const c = shakeAmp(9.01, 9, 12);
+  assert.notDeepEqual(a, c, 'different impact times shake along different axes');
+});
+
+test('stampIn slams from ~2.3x to 1 with alpha fade-in and settling rotation', () => {
+  const t0 = 3;
+  const before = stampIn(t0 - 0.01, t0, { rot: 0.4 });
+  assert.equal(before.alpha, 0);
+  assert.ok(before.k > 2, 'starts big');
+  const hit = stampIn(t0 + 0.22, t0, { rot: 0.4 });
+  assert.equal(hit.k, 1);
+  assert.equal(hit.alpha, 1);
+  assert.equal(hit.rot, 0);
+  const mid = stampIn(t0 + 0.11, t0);
+  assert.ok(mid.k > 1 && mid.k < 2, `mid-flight scale ${mid.k}`);
+  assert.ok(mid.alpha >= 0.5, 'alpha fades in over first 20%');
+});
+
+test('breath oscillates around 1 with the configured period and amplitude', () => {
+  const mid = breath(0);                    // sin(0) = 0 -> exactly 1
+  assert.equal(mid, 1);
+  const peak = breath(1.1 / 4);             // quarter period -> max
+  assert.ok(Math.abs(peak - 1.015) < 1e-9);
+  const trough = breath(3.3 / 4);           // three-quarter period -> min
+  assert.ok(Math.abs(trough - 0.985) < 1e-9);
+  const custom = breath(0.5, { rate: 2, amt: 0.1 });
+  assert.ok(Math.abs(custom - (1 + 0.1 * Math.sin(Math.PI * 0.5))) < 1e-9);
+});

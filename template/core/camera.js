@@ -5,6 +5,17 @@
 
 (() => {
 
+/**
+ * Low-level zoom transform: scale linearly from z0 to z1 across scene progress around center (cx, cy).
+ * Prefer cam() for scene work — it layers punch and drift on top of this primitive.
+ * @param {object} o - scene object (.p scene progress 0..1)
+ * @param {function} fn - draw callback executed inside the zoom transform
+ * @param {number} z0 - zoom factor at scene start (1 = none)
+ * @param {number} z1 - zoom factor at scene end
+ * @param {number} [cx=W/2] - zoom center x in px
+ * @param {number} [cy=H*.6] - zoom center y in px
+ * @returns {void}
+ */
 const zoom = (o, fn, z0, z1, cx = W / 2, cy = H * .6) => {
   const z = z0 + (z1 - z0) * ease(o.p);
   g.save(); g.translate(cx, cy); g.scale(z, z); g.translate(-cx, -cy); fn(); g.restore();
@@ -15,13 +26,24 @@ const zoom = (o, fn, z0, z1, cx = W / 2, cy = H * .6) => {
  * should not move with the camera.
  * ⚠ positions inside cam are shifted by zoom: actual = cy + (val - cy) * z — see safe zones.
  * @param {object} o - scene object passed to the scene function
- * @param {object} cfg
- * @param {number} [cfg.z0=1.045] - zoom at scene start @param {number} [cfg.z1=1.085] - zoom at end
- * @param {number} [cfg.cx=W/2] @param {number} [cfg.cy=H*.58] - zoom center (cy is safe-zone critical)
+ * @param {object} cfg - camera configuration
+ * @param {number} [cfg.z0=1.045] - zoom at scene start
+ * @param {number} [cfg.z1=1.085] - zoom at scene end
+ * @param {number} [cfg.cx=W/2] - zoom center x in px
+ * @param {number} [cfg.cy=H*.58] - zoom center y in px (safe-zone critical)
  * @param {number} [cfg.punch=.022] - zoom kick intensity at each new line
- * @param {number} [cfg.driftX=6] @param {number} [cfg.driftY=4] - slow float amplitude
- * @param {number} [cfg.x0] [cfg.x1] [cfg.y0] [cfg.y1] - pan offsets over scene progress
+ * @param {number} [cfg.driftX=6] - slow horizontal float amplitude in px
+ * @param {number} [cfg.driftY=4] - slow vertical float amplitude in px
+ * @param {number} [cfg.x0] - horizontal pan offset in px at scene start
+ * @param {number} [cfg.x1] - horizontal pan offset in px at scene end
+ * @param {number} [cfg.y0] - vertical pan offset in px at scene start
+ * @param {number} [cfg.y1] - vertical pan offset in px at scene end
+ * @param {number} [cfg.swx=.22] - horizontal drift angular frequency in rad/s
+ * @param {number} [cfg.swy=.17] - vertical drift angular frequency in rad/s
+ * @param {number} [cfg.phase=0] - drift phase offset in radians
+ * @param {number} [cfg.punchDur=.55] - punch decay time in seconds
  * @param {function} fn - draw callback executed inside the camera transform
+ * @returns {void}
  */
 function cam(o, cfg, fn) {
   const q = ease(o.p), z0 = cfg.z0 ?? 1.045, z1 = cfg.z1 ?? 1.085;

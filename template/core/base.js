@@ -120,11 +120,40 @@ const fitTXT = (txt, x, y, maxW, size, color, align = 'center', weight = 700) =>
 
 // shared color/seeded-random primitives (used by atmosphere, people, and any feature)
 /**
- * Deterministic pseudo-random value in [0, 1) for a seed. The same seed always yields the same value.
- * @param {number} seed - any finite number
- * @returns {number} value in [0, 1)
+ * FNV-1a 32-bit hash of a string, hashing UTF-16 code units with integer multiply+xor only
+ * (offset basis 0x811c9dc5, prime 0x01000193) — bit-exact in every JS engine by construction.
+ * @param {string} str - input text
+ * @returns {number} unsigned 32-bit hash
  */
-const srnd = seed => { const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const fnv1a = str => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return h >>> 0;
+};
+/**
+ * Deterministic pseudo-random value in [0, 1) for a seed — a pure hash, not a sequence:
+ * the same seed always yields the same value regardless of call order, and every value is
+ * bit-exact across JS engines because the implementation is integer arithmetic only
+ * (FNV-1a string hash feeding one Mulberry32 diffusion step; no transcendental functions).
+ *
+ * Seeds may be numbers or strings, with `srnd(5) === srnd('5')`. Prefer semantic dotted
+ * string keys over numeric seed arithmetic — `srnd(`motes.${seed}.${i}.x`)` documents which
+ * channel the value feeds and can never collide with a sibling channel by construction.
+ * The author-facing seed parameter stays inside the key so authors still re-tune a pattern
+ * by changing one number.
+ *
+ * @param {number|string} seed - numeric seed or string key
+ * @returns {number} value in [0, 1)
+ * @example
+ * srnd('rain.3.phase')   // semantic key — stable, self-documenting
+ * srnd(7)                // numeric seed — same value as srnd('7')
+ */
+const srnd = seed => {
+  const z = (fnv1a(String(seed)) + 0x6d2b79f5) | 0;
+  let t = Math.imul(z ^ (z >>> 15), z | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
 
 const finiteArg = (v, name) => {
   if (typeof v !== 'number' || !Number.isFinite(v)) throw new TypeError(`${name} must be a finite number, got ${String(v)}`);
@@ -169,6 +198,131 @@ const noise2 = (x, y) => {
   return 70 * n;
 };
 
+// ── Shape morphing — technique adopted from flubber (MIT), reimplemented; see docs/acknowledgements.md.
+// Correspondence is the real problem of morphing: which point of ring A pairs with which
+// point of ring B. The pipeline: normalize both rings (consistent winding, dense even
+// sampling), equalize point counts along true arc length, rotate one ring to the offset
+// that minimizes total squared error — then the interpolation itself is a plain lerp.
+// Arithmetic only (no transcendental functions), so results are stable across engines.
+
+/** Signed area of a closed ring (positive = counterclockwise in math orientation). Internal. */
+const ringSignedArea = pts => {
+  let sum = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
+    sum += ax * by - bx * ay;
+  }
+  return sum / 2;
+};
+
+/** Perimeter of a closed ring in px. Internal. */
+const ringPerimeter = pts => {
+  let sum = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
+    sum += Math.hypot(bx - ax, by - ay);
+  }
+  return sum;
+};
+
+/** Validate, strip a duplicated closing point, enforce consistent winding, and resample
+ * so no segment exceeds maxSeg — dense even sampling is what makes interpolation smooth. Internal. */
+const morphNorm = (pts, maxSeg) => {
+  if (!Array.isArray(pts)) throw new TypeError(`morphPts: ring must be an array of [x, y] points, got ${String(pts)}`);
+  const ring = pts.slice();
+  if (ring.length > 1) {
+    const [ax, ay] = ring[0], [bx, by] = ring[ring.length - 1];
+    if (Math.hypot(bx - ax, by - ay) < 1e-9) ring.pop();
+  }
+  if (ring.length < 3) throw new TypeError(`morphPts: ring needs at least 3 distinct points, got ${ring.length}`);
+  for (const p of ring) {
+    if (!Array.isArray(p) || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) {
+      throw new TypeError(`morphPts: every point must be [finite x, finite y], got ${String(p)}`);
+    }
+  }
+  if (ringSignedArea(ring) > 0) ring.reverse();
+  if (!ringPerimeter(ring)) throw new TypeError('morphPts: degenerate ring — all points are coincident');
+  const out = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length];
+    out.push(a);
+    const slices = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / maxSeg);
+    for (let k = 1; k < slices; k++) out.push([lerp(a[0], b[0], k / slices), lerp(a[1], b[1], k / slices)]);
+  }
+  return out;
+};
+
+/** Insert numPoints extra vertices spaced evenly along the perimeter (step = perimeter/numPoints),
+ * so added points carry geometric meaning instead of clustering on long edges. Mutates ring. Internal. */
+const addRingPoints = (ring, numPoints) => {
+  const desired = ring.length + numPoints, step = ringPerimeter(ring) / numPoints;
+  let i = 0, cursor = 0, insertAt = step / 2;
+  while (ring.length < desired) {
+    const a = ring[i], b = ring[(i + 1) % ring.length];
+    const seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (insertAt <= cursor + seg) {
+      const q = seg ? (insertAt - cursor) / seg : 0;
+      ring.splice(i + 1, 0, [lerp(a[0], b[0], q), lerp(a[1], b[1], q)]);
+      insertAt += step;
+      continue;
+    }
+    cursor += seg;
+    i++;
+  }
+};
+
+/** Rotate ring in place to the starting offset that minimizes total squared distance to vs —
+ * the alignment step that separates a natural morph from a twisting one. Runs once at
+ * interpolator construction, never per frame. Internal. */
+const alignRing = (ring, vs) => {
+  const len = ring.length;
+  let min = Infinity, best = 0;
+  for (let offset = 0; offset < len; offset++) {
+    let sum = 0;
+    for (let i = 0; i < len; i++) {
+      const [ax, ay] = ring[(offset + i) % len], [bx, by] = vs[i];
+      const d = Math.hypot(ax - bx, ay - by);
+      sum += d * d;
+      if (sum >= min) break; // branchless early-out: this offset cannot win
+    }
+    if (sum < min) { min = sum; best = offset; }
+  }
+  if (best) ring.push(...ring.splice(0, best));
+};
+
+/**
+ * Build a shape morph interpolator between two closed polygons. Returns a pure function
+ * of t: fn(0) traces the from-shape, fn(1) the to-shape, values in between morph smoothly
+ * without the inversions and twists of naive vertex interpolation. Point correspondence
+ * is chosen once at construction (winding normalization, arc-length equalization,
+ * rotation alignment) — construction cost is O(n²) in the denser point count, so build
+ * the interpolator once at setup and reuse it across frames, never inside a render loop.
+ *
+ * Both inputs must be simple polygons (no holes); self-intersection mid-morph is possible
+ * for very dissimilar shapes — this is a best-guess morph, so eyeball it like any visual.
+ * Deterministic: pure arithmetic, identical inputs always produce identical output.
+ *
+ * @param {Array<[number, number]>} fromPts - starting ring vertices in px (closing point optional)
+ * @param {Array<[number, number]>} toPts - ending ring vertices in px (closing point optional)
+ * @param {object} [opts] - options
+ * @param {number} [opts.maxSegmentLength=10] - resampling density in px; smaller = smoother correspondence, larger construction cost
+ * @returns {function} interpolator fn(t) with t 0..1 returning a ring [[x, y], …] in px
+ * @throws {TypeError} when a ring is malformed (non-finite points, fewer than 3 distinct points, zero perimeter)
+ * @example
+ * const morph = morphPts(territory1350, territory1430);  // once, at setup
+ * SHAPE(morph(rv(o, 4)), fill);                          // per frame, driven by dialogue
+ */
+const morphPts = (fromPts, toPts, opts = {}) => {
+  const maxSeg = opts.maxSegmentLength === undefined ? 10 : finiteArg(opts.maxSegmentLength, 'morphPts maxSegmentLength');
+  if (maxSeg <= 0) throw new TypeError(`morphPts: maxSegmentLength must be positive, got ${maxSeg}`);
+  const a = morphNorm(fromPts, maxSeg), b = morphNorm(toPts, maxSeg);
+  const diff = a.length - b.length;
+  if (diff < 0) addRingPoints(a, -diff);
+  else if (diff > 0) addRingPoints(b, diff);
+  alignRing(a, b);
+  return t => a.map((pa, i) => [lerp(pa[0], b[i][0], t), lerp(pa[1], b[i][1], t)]);
+};
+
 const hexRGB = (name, hex) => {
   if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) throw new TypeError(`${name} must be a #rrggbb color, got ${String(hex)}`);
   const v = parseInt(hex.slice(1), 16);
@@ -200,5 +354,5 @@ function hexA(hex, a) {
   return `rgba(${cr},${cg},${cb},${clamp01(finiteArg(a, 'hexA alpha'))})`;
 }
 
-Object.assign(globalThis, { W,H,OL,OW,g,L,FONT,clamp01,lerp,SEG_WORD,SEG_GRAPH,PATH,SHAPE,CIRC,LIMB,LINE,RRECT,TXT,fitTXT,srnd,noise2,mixHex,hexA });
+Object.assign(globalThis, { W,H,OL,OW,g,L,FONT,clamp01,lerp,SEG_WORD,SEG_GRAPH,PATH,SHAPE,CIRC,LIMB,LINE,RRECT,TXT,fitTXT,srnd,noise2,morphPts,mixHex,hexA });
 })();

@@ -1,10 +1,15 @@
 /**
- * @file core/motion.js — deterministic motion curves — ease family, springy physics, and the rv() reveal helper.
+ * @file core/motion.js — deterministic motion curves — ease family, springy physics, the rv() reveal helper, and impact choreography (shake/stamp/breath).
  * Part of the aiyu template runtime. Layer rules: core ← features ← story.
  */
 
 (() => {
 
+/**
+ * Cubic ease-out — fast start, gentle settle, never overshoots. Safe for alpha.
+ * @param {number} p - progress 0..1 (clamped internally)
+ * @returns {number} eased progress 0..1
+ */
 const ease = p => 1 - Math.pow(1 - Math.min(1, Math.max(0, p)), 3);
 
 /* Motion curves — deterministic pure functions of progress p (0..1), safe for parallel
@@ -16,9 +21,32 @@ const ease = p => 1 - Math.pow(1 - Math.min(1, Math.max(0, p)), 3);
  * springy(p, stiffness, damping) exact damped-harmonic response (mass=1, closed form) —
  * physical bounce; stiffer = faster, less damping = more overshoot.
  * Curves may overshoot past 1 by design: use them for scale/position, not alpha. */
+/**
+ * Cubic ease-in-out — gentle symmetric ramp, slow at both ends.
+ * @param {number} p - progress 0..1 (clamped internally)
+ * @returns {number} eased progress 0..1
+ */
 const easeInOut = p => { p = clamp01(p); return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };
+/**
+ * Overshooting ease-out — pops to ~1.1 then settles exactly at 1. Use for scale/position, not alpha.
+ * @param {number} p - progress 0..1 (clamped internally)
+ * @returns {number} eased progress, may exceed 1 mid-flight, exactly 1 at p = 1
+ */
 const easeBack = p => { p = clamp01(p); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+/**
+ * Rubber-band ease-out — wobbles around 1 before settling. Use for playful motion, not alpha.
+ * @param {number} p - progress 0..1 (clamped internally)
+ * @returns {number} eased progress, oscillates around 1 mid-flight, exactly 1 at p = 1
+ */
 const easeElastic = p => { p = clamp01(p); if (p === 0 || p === 1) return p; const c4 = (2 * Math.PI) / 3; return Math.pow(2, -10 * p) * Math.sin((p * 10 - .75) * c4) + 1; };
+/**
+ * Exact damped-harmonic spring response (mass = 1, closed form) — physical bounce.
+ * Stiffer = faster, less damping = more overshoot.
+ * @param {number} p - progress 0..1; returns 0 at p <= 0
+ * @param {number} [stiffness=170] - spring stiffness (omega-zero squared)
+ * @param {number} [damping=12] - damping coefficient; critical damping is 2 * sqrt(stiffness)
+ * @returns {number} spring position, overshoots then settles at 1
+ */
 const springy = (p, stiffness = 170, damping = 12) => {
   if (p <= 0) return 0;
   const w0 = Math.sqrt(stiffness), z = Math.min(.999, damping / (2 * w0));
@@ -27,6 +55,14 @@ const springy = (p, stiffness = 170, damping = 12) => {
 };
 
 
+/**
+ * Line-scoped reveal progress: 0 before line n, ramps 0→1 during line n, stays 1 after.
+ * Use for any element that appears at a line and must not re-animate on later lines.
+ * @param {object} o - render context (.i current line index, .lp line progress 0..1)
+ * @param {number} n - line index the reveal belongs to
+ * @param {number} [r=1.7] - ramp rate; 1 fills the whole line, higher snaps faster
+ * @returns {number} progress 0..1
+ */
 const rv = (o, n, r = 1.7) => o.i < n ? 0 : o.i === n ? Math.min(1, o.lp * r) : 1;
 
 /* Word-level reveal helpers — keyword-beat triggering: scene elements pop exactly when the
@@ -75,5 +111,71 @@ const rvw = (o, n, needle, r = 1.7) => {
   return Math.min(1, wp * r);
 };
 
-Object.assign(globalThis, { ease,easeInOut,easeBack,easeElastic,springy,rv,wordT,rvw });
+/* Impact choreography — the small vocabulary that makes a hit feel like it hit.
+ * All pure functions of t: same inputs, same offsets, chunk-safe by construction. */
+
+// decaying oscillation table — six 35 ms steps from full amplitude to rest
+const SHAKE_STEP = 0.035;
+const SHAKE_KEYS = [1, -0.8, 0.6, -0.4, 0.2, 0];
+
+/**
+ * Decaying impact shake offset in pixels — call once per frame after a hit time t0.
+ * Six stepped oscillations over ~0.21 s; direction is a deterministic srnd axis per impact
+ * time with slight per-step jitter, so repeated renders are bit-identical.
+ * @param {number} t - current time, seconds
+ * @param {number} t0 - impact time, seconds
+ * @param {number} [amp=12] - peak offset in px on each axis at the first step
+ * @returns {{x: number, y: number}} translate offset in px; {0,0} outside the shake window
+ */
+const shakeAmp = (t, t0, amp = 12) => {
+  const k = Math.floor((t - t0) / SHAKE_STEP + 1e-9);
+  if (k < 0 || k >= SHAKE_KEYS.length || !amp) return { x: 0, y: 0 };
+  const m = SHAKE_KEYS[k] * amp;
+  const axis = srnd(`shake.axis.${Math.round(t0 * 1000)}`) * Math.PI * 2;
+  const a = axis + (srnd(`shake.j.${k}`) - 0.5) * 0.8;
+  return { x: m * Math.cos(a), y: m * Math.sin(a) };
+};
+
+/**
+ * Stamp-in progress for a slam-down entrance — scale drops from ~2.3 to 1 with a hard
+ * cubic settle, alpha fades in over the first fifth, and an optional rotation decays
+ * to zero alongside. Apply as ctx.translate/rotate/scale around the stamped pivot.
+ * @param {number} t - current time, seconds
+ * @param {number} t0 - stamp impact time, seconds
+ * @param {object} [opts] - options
+ * @param {number} [opts.dur=0.22] - settle window in seconds
+ * @param {number} [opts.from=2.3] - starting scale factor
+ * @param {number} [opts.rot=0] - initial rotation in radians, decays to 0
+ * @returns {{k: number, alpha: number, rot: number}} k = scale factor, alpha = 0..1, rot = radians
+ */
+const stampIn = (t, t0, opts = {}) => {
+  const dur = opts.dur === undefined ? 0.22 : opts.dur;
+  const from = opts.from === undefined ? 2.3 : opts.from;
+  const rot0 = opts.rot || 0;
+  const p = clamp01((t - t0) / dur);
+  const settle = Math.pow(1 - p, 3);
+  return {
+    k: 1 + (from - 1) * settle,
+    alpha: clamp01(p / 0.2),
+    rot: rot0 * settle,
+  };
+};
+
+/**
+ * Idle breathing scale — a slow sine yoyo around 1 so static elements feel alive.
+ * Multiply into any scale: ctx.scale(s * breath(t), s * breath(t)).
+ * @param {number} t - current time, seconds
+ * @param {object} [opts] - options
+ * @param {number} [opts.rate=1.1] - breath period in seconds
+ * @param {number} [opts.amt=0.015] - scale amplitude (±1.5% by default)
+ * @param {number} [opts.phase=0] - phase offset in radians
+ * @returns {number} scale factor, 1 ± amt
+ */
+const breath = (t, opts = {}) => {
+  const rate = opts.rate === undefined ? 1.1 : opts.rate;
+  const amt = opts.amt === undefined ? 0.015 : opts.amt;
+  return 1 + amt * Math.sin((2 * Math.PI * t) / rate + (opts.phase || 0));
+};
+
+Object.assign(globalThis, { ease,easeInOut,easeBack,easeElastic,springy,rv,wordT,rvw,shakeAmp,stampIn,breath });
 })();

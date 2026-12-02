@@ -761,10 +761,36 @@ function mapImage(img, bbox, opts = {}) {
   g.restore();
 }
 
+/**
+ * Sequential region reveal — lights regions one after another along `keys` as
+ * p runs 0..1 (the atlas "counting districts" beat). Each region crossfades
+ * from the dim base fill to the lit fill; the region currently lighting gets
+ * the hot color. Pure function of p — draw inside the camera transform.
+ * @param {Array} keys - region keys in reveal order
+ * @param {number} p - overall progress 0..1
+ * @param {object} [opts] - {base: dim fill, lit: done fill, hot: active fill, stroke, width px, alpha}
+ * @returns {void}
+ */
+function mapRegionReveal(keys, p, opts = {}) {
+  const base = opts.base || 'rgba(55,198,239,.3)', lit = opts.lit || 'rgba(183,224,46,.5)';
+  const hot = opts.hot || 'rgba(255,225,74,.68)', stroke = opts.stroke || 'rgba(255,255,255,.82)';
+  const w = opts.width ?? 2, alpha = opts.alpha ?? 1;
+  if (alpha <= 0) return;
+  const seq = clamp01(p) * keys.length;
+  g.save(); g.globalAlpha = alpha; g.lineJoin = 'round'; g.lineCap = 'round';
+  keys.forEach((key, i) => {
+    const r = mapRegion(key);
+    const fill = i < Math.floor(seq) ? lit : (i === Math.floor(seq) && seq < keys.length ? hot : base);
+    g.fillStyle = fill; g.fill(r.path);
+    g.strokeStyle = stroke; g.lineWidth = w; g.stroke(r.path);
+  });
+  g.restore();
+}
+
 Object.assign(globalThis, {
   defineMap, mapX, mapY, focusCam, mapBase, mapGrain, mapHachures, mapRelief,
   organicBlob, flowPath, cityMark,
   mapProject, mapIslet, mapBlobPts, mapRankStyle, qbPoint, flowTaper,
-  partialPts, mapRegion, mapRoutePoint, mapRoute, mapTag, mapImage,
+  partialPts, mapRegion, mapRoutePoint, mapRoute, mapTag, mapImage, mapRegionReveal,
 });
 })();

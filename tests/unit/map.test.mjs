@@ -11,7 +11,7 @@ import { loadScripts } from '../helpers/load-script.mjs';
 const env = loadScripts(['core/base.js', 'core/motion.js', 'features/map.js'],
   ['defineMap', 'mapX', 'mapY', 'focusCam', 'mapBase', 'organicBlob', 'flowPath', 'cityMark',
    'mapProject', 'mapIslet', 'mapBlobPts', 'mapRankStyle', 'qbPoint', 'flowTaper',
-   'partialPts', 'mapRegion', 'mapRoutePoint', 'mapRoute', 'mapTag', 'mapImage']);
+   'partialPts', 'mapRegion', 'mapRoutePoint', 'mapRoute', 'mapTag', 'mapImage', 'mapRegionReveal']);
 const { defineMap, mapX, mapIslet, mapBlobPts, mapRankStyle, qbPoint, flowTaper } = env;
 
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;

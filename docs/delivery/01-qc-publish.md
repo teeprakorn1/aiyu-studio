@@ -21,9 +21,9 @@
 
 ## File versioning
 
-- Name outputs with `--out`, e.g. `final-v1.mp4, final-v2.mp4` — **never overwrite**; you'll want to roll back or compare pacing
+- Name outputs with `--out`, e.g. `final-v1.mp4, final-v2.mp4` — **never overwrite**; you'll want to roll back or compare pacing. mux enforces this: an existing `--out` is refused unless `--force` is passed, and the file appears atomically — mux writes `<out>.partial.mp4`, verifies every QC gate against it, and renames only on PASS, so a crash or a failed gate never leaves a half-written final file
 - Chunks in `out/` eat disk fast (an 8-minute film ≈ 1+ GB) — keep them until the project closes, then clean up
-- Fixing only some scenes: render the affected ranges under a NEW `--out` prefix and copy the untouched chunks (see the "Fixing one scene" section of the quickstart)
+- Fixing only some scenes: render the affected ranges under a NEW `--out` prefix and copy the untouched chunks (see the "Fixing one scene" section of the quickstart). Chunks rendered by the current engine already carry BT.709 delivery color, so mux stream-copies the video instead of re-encoding it — a mux of all-delivery chunks finishes in seconds. Mixed sets (e.g. copied chunks from before an engine upgrade) still work: mux re-encodes once, converting only the legacy inputs
 
 ## Publishing — Facebook Reels / TikTok
 

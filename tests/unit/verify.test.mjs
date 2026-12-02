@@ -3,7 +3,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateFinal } from '../../engine/lib/verify.mjs';
+import { evaluateFinal, evaluateChunk, planMuxVideoPath } from '../../engine/lib/verify.mjs';
 
 const good = () => ({
   probe: {
@@ -61,4 +61,40 @@ test('stream shape, color, faststart, and duration are still enforced', () => {
   assert.match(evaluateFinal(withProbe(s => (s.codec_type === 'video' ? { ...s, color_space: 'bt601' } : s))).failures.join('\n'), /colorspace/);
   assert.match(evaluateFinal({ ...good(), boxScan: { moovBeforeMdat: false, order: ['ftyp', 'mdat', 'moov'] } }).failures.join('\n'), /moov is not before mdat/);
   assert.match(evaluateFinal({ ...good(), targetDuration: 5 }).failures.join('\n'), /format duration/);
+});
+
+const deliveryStream = () => ({ codec_type: 'video', codec_name: 'h264', width: 1080, height: 1920, pix_fmt: 'yuv420p', color_range: 'tv', color_space: 'bt709', color_primaries: 'bt709', color_transfer: 'bt709', avg_frame_rate: '30/1', nb_frames: '60' });
+const legacyStream = () => ({ codec_type: 'video', codec_name: 'h264', width: 1080, height: 1920, pix_fmt: 'yuv420p', avg_frame_rate: '30/1', nb_frames: '60' });
+const probeOf = v => ({ streams: [v] });
+
+test('evaluateChunk accepts delivery-form chunks and explains what legacy chunks lack', () => {
+  assert.deepEqual(evaluateChunk({ probe: probeOf(deliveryStream()) }).failures, []);
+  assert.match(evaluateChunk({ probe: probeOf(legacyStream()) }).failures.join('\n'), /color_range is undefined, expected tv/);
+});
+
+test('planMuxVideoPath stream-copies when every chunk carries delivery color', () => {
+  const r = planMuxVideoPath({ chunkProbes: [probeOf(deliveryStream()), probeOf(deliveryStream())], names: ['a.mp4', 'b.mp4'] });
+  assert.equal(r.mode, 'copy');
+  assert.deepEqual(r.states.map(s => s.state), ['delivery', 'delivery']);
+});
+
+test('planMuxVideoPath re-encodes when every chunk is legacy untagged', () => {
+  const r = planMuxVideoPath({ chunkProbes: [probeOf(legacyStream()), probeOf(legacyStream())], names: ['a.mp4', 'b.mp4'] });
+  assert.equal(r.mode, 'reencode');
+});
+
+test('planMuxVideoPath re-encodes a mixed set and keeps the per-chunk color forms', () => {
+  const r = planMuxVideoPath({ chunkProbes: [probeOf(deliveryStream()), probeOf(legacyStream())], names: ['v1_0-2.mp4', 'v1_2-4.mp4'] });
+  assert.equal(r.mode, 'reencode');
+  assert.deepEqual(r.states.map(s => s.state), ['delivery', 'legacy']);
+});
+
+test('planMuxVideoPath rejects chunks with a broken core shape regardless of color', () => {
+  const narrow = { ...legacyStream(), width: 720 };
+  assert.throws(
+    () => planMuxVideoPath({ chunkProbes: [probeOf(narrow)], names: ['bad.mp4'] }),
+    /chunk bad\.mp4: video dimensions are 720x1920, expected 1080x1920 — re-render it/
+  );
+  assert.throws(() => planMuxVideoPath({ chunkProbes: [probeOf(deliveryStream()), { streams: [] }], names: ['ok.mp4', 'silent.mp4'] }), /no video stream in chunk: silent\.mp4/);
+  assert.throws(() => planMuxVideoPath({ chunkProbes: [] }), /no chunks to mux/);
 });

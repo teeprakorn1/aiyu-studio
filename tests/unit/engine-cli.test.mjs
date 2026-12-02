@@ -153,3 +153,13 @@ test('publish and render refuse to overwrite an existing rendered version', () =
   assert.notEqual(ren.status, 0);
   assert.match(ren.stderr, /already exists/);
 });
+
+test('mux refuses to overwrite an existing final version unless --force is passed', () => {
+  writeFileSync(path.join(TMP, 'final-v1.mp4'), 'final');
+  const refused = runNode([path.join(REPO, 'engine/mux.mjs'), '--concat=missing.txt', '--out=final-v1.mp4']);
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /final-v1\.mp4 already exists/);
+  const forced = runNode([path.join(REPO, 'engine/mux.mjs'), '--concat=missing.txt', '--out=final-v1.mp4', '--force']);
+  assert.notEqual(forced.status, 0);
+  assert.match(forced.stderr, /concat list not found/);
+});

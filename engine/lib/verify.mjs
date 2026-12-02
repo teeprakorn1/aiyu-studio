@@ -1,7 +1,91 @@
 /**
- * @file verify.mjs — pure evaluation of the final mux output against the publish QC gates.
+ * @file verify.mjs — pure evaluation of render chunks and the final mux output against the delivery QC gates.
  */
 import { parseRational } from './ffmpeg.mjs';
+
+/**
+ * Core shape gates: codec, dimensions, frame rate, and pixel format — without the color tags.
+ *
+ * @param {object|undefined} v - ffprobe video stream
+ * @param {number} fps - delivery frame rate in frames per second
+ * @returns {string[]} failure messages; empty when the stream has the delivery shape
+ */
+function coreShapeFailures(v, fps) {
+  const failures = [];
+  if (v?.codec_name !== 'h264') failures.push(`video codec is ${v?.codec_name}, expected h264`);
+  if (v?.width !== 1080 || v?.height !== 1920) failures.push(`video dimensions are ${v?.width}x${v?.height}, expected 1080x1920`);
+  if (Math.abs(parseRational(v?.avg_frame_rate || v?.r_frame_rate) - fps) > 0.001) failures.push(`video frame rate is ${v?.avg_frame_rate || v?.r_frame_rate}, expected ${fps}`);
+  if (v?.pix_fmt !== 'yuv420p') failures.push(`pix_fmt is ${v?.pix_fmt}, expected yuv420p`);
+  return failures;
+}
+
+/**
+ * Color gates: limited-range BT.709 container tags.
+ *
+ * @param {object|undefined} v - ffprobe video stream
+ * @returns {string[]} failure messages; empty when the stream carries the delivery color form
+ */
+function colorFailures(v) {
+  const failures = [];
+  if (v?.color_range !== 'tv') failures.push(`color_range is ${v?.color_range}, expected tv`);
+  if (v?.color_space !== 'bt709') failures.push(`colorspace is ${v?.color_space}, expected bt709`);
+  if (v?.color_primaries !== 'bt709') failures.push(`color_primaries is ${v?.color_primaries}, expected bt709`);
+  if (v?.color_transfer !== 'bt709') failures.push(`color_transfer is ${v?.color_transfer}, expected bt709`);
+  return failures;
+}
+
+/**
+ * Delivery-shape gates shared by chunks and the final file: codec, dimensions, frame rate, pixel format,
+ * and limited-range BT.709 color tags.
+ *
+ * @param {object|undefined} v - ffprobe video stream
+ * @param {number} fps - delivery frame rate in frames per second
+ * @returns {string[]} failure messages; empty when the stream matches the delivery form
+ */
+function videoFailures(v, fps) {
+  return [...coreShapeFailures(v, fps), ...colorFailures(v)];
+}
+
+/**
+ * Evaluate one silent render chunk before mux decides how to combine the chunks.
+ *
+ * @param {object} args
+ * @param {{streams: object[]}} args.probe - ffprobe JSON of the chunk
+ * @param {number} [args.fps=30] - delivery frame rate in frames per second
+ * @returns {{failures: string[]}} failure messages; empty when the chunk already carries the delivery form
+ */
+export function evaluateChunk({ probe, fps = 30 }) {
+  return { failures: videoFailures(probe.streams?.find(s => s.codec_type === 'video'), fps) };
+}
+
+/**
+ * Decide how mux may combine the video chunks. Every chunk either already carries the delivery color form
+ * (rendered with the delivery color graph) or is a legacy untagged chunk that still needs the color conversion.
+ * Copying is exact and fast, so it is used when every chunk is delivery-form. Anything else re-encodes once
+ * through the concat filter, which applies the conversion per input — legacy chunks are interpreted as
+ * full-range BT.601 while delivery chunks pass through unconverted, so mixed sets stay color-correct.
+ *
+ * @param {object} args
+ * @param {{streams: object[]}[]} args.chunkProbes - ffprobe JSON of every chunk in concat order
+ * @param {string[]} [args.names] - display names for the chunks, same order as chunkProbes
+ * @param {number} [args.fps=30] - delivery frame rate in frames per second
+ * @returns {{mode: 'copy'|'reencode', states: {name: string, state: 'delivery'|'legacy'}[]}} the video path mux must take and the per-chunk color forms driving it
+ * @throws {Error} when a chunk has no usable video shape at all
+ */
+export function planMuxVideoPath({ chunkProbes, names = [], fps = 30 }) {
+  if (!chunkProbes.length) throw new Error('no chunks to mux');
+  const states = chunkProbes.map((probe, i) => {
+    const name = names[i] || `chunk ${i + 1}`;
+    const v = probe.streams?.find(s => s.codec_type === 'video');
+    if (!v) throw new Error(`no video stream in chunk: ${name}`);
+    if (!videoFailures(v, fps).length) return { name, state: 'delivery' };
+    const core = coreShapeFailures(v, fps);
+    if (core.length) throw new Error(`chunk ${name}: ${core.join('; ')} — re-render it`);
+    return { name, state: 'legacy' };
+  });
+  const mode = states.every(s => s.state === 'delivery') ? 'copy' : 'reencode';
+  return { mode, states };
+}
 
 /**
  * Evaluate the final file. Every failed check is a hard failure; warnings do not exist.
@@ -20,14 +104,7 @@ export function evaluateFinal({ probe, boxScan, targetDuration, targetI, verifyT
   const failures = [];
   const v = probe.streams?.find(s => s.codec_type === 'video');
   const a = probe.streams?.find(s => s.codec_type === 'audio');
-  if (v?.codec_name !== 'h264') failures.push(`video codec is ${v?.codec_name}, expected h264`);
-  if (v?.width !== 1080 || v?.height !== 1920) failures.push(`video dimensions are ${v?.width}x${v?.height}, expected 1080x1920`);
-  if (Math.abs(parseRational(v?.avg_frame_rate || v?.r_frame_rate) - fps) > 0.001) failures.push(`video frame rate is ${v?.avg_frame_rate || v?.r_frame_rate}, expected ${fps}`);
-  if (v?.pix_fmt !== 'yuv420p') failures.push(`pix_fmt is ${v?.pix_fmt}, expected yuv420p`);
-  if (v?.color_range !== 'tv') failures.push(`color_range is ${v?.color_range}, expected tv`);
-  if (v?.color_space !== 'bt709') failures.push(`colorspace is ${v?.color_space}, expected bt709`);
-  if (v?.color_primaries !== 'bt709') failures.push(`color_primaries is ${v?.color_primaries}, expected bt709`);
-  if (v?.color_transfer !== 'bt709') failures.push(`color_transfer is ${v?.color_transfer}, expected bt709`);
+  failures.push(...videoFailures(v, fps));
   if (a?.codec_name !== 'aac') failures.push(`audio codec is ${a?.codec_name}, expected aac`);
   if (Number(a?.sample_rate) !== 48000) failures.push(`audio sample_rate is ${a?.sample_rate}, expected 48000`);
   if (Number(a?.channels) !== 1) failures.push(`audio channels is ${a?.channels}, expected 1`);

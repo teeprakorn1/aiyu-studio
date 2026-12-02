@@ -15,6 +15,7 @@ import { readTalk } from './lib/talk.mjs';
 import { planChunkJobs, escapeConcatPath } from './lib/chunking.mjs';
 import { validateX264 } from './lib/encoding.mjs';
 import { resolveInside } from './lib/paths.mjs';
+import { assertFreshOutputs } from './lib/outputs.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 /** project root — engine scripts always run from the project root (npm scripts guarantee it) */
@@ -102,10 +103,7 @@ async function main() {
     for (const j of jobs) console.log(`dry-run chunk ${j.index}: node ${j.args.map(a => JSON.stringify(a)).join(' ')}`);
     return;
   }
-  if (!force) {
-    const existing = jobs.filter(j => existsSync(j.output)).map(j => j.relOutput);
-    if (existing.length) throw new Error(`${existing.join(', ')} already exists — choose a new --out prefix (rendered versions are never overwritten) or pass --force`);
-  }
+  assertFreshOutputs(jobs.map(j => j.output), { root: ROOT, force });
 
   const children = new Set();
   for (const sig of ['SIGINT', 'SIGTERM']) {

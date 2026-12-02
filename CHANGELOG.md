@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.1] - 2026-12-02
+
+### Added
+
+- **Mux overwrite protection and atomic output:** `mux` refuses an existing `--out` unless `--force` is passed, matching the `render`/`publish` rule. The output is written to `<out>.partial.mp4` and renamed into place only after every QC gate passes — an interrupted or failed mux no longer leaves a half-written file that looks like a finished render.
+- **Adaptive mux video path:** chunks rendered by the current engine already carry limited-range BT.709 delivery color, so mux stream-copies the video instead of re-encoding it — no second lossy encode, and a mux of delivery-form chunks finishes in seconds. Because copying never decodes the bitstream, mux verifies the copy by decoding every frame once. Legacy untagged chunks and mixed sets (for example untouched chunks copied across an engine upgrade when fixing one scene) are re-encoded once through the concat filter, which applies the delivery color conversion per input — legacy chunks are interpreted as full-range BT.601, delivery chunks pass through unconverted — so every combination stays color-correct.
+- **Tests:** `outputs`, `encoding` (delivery color graph + concat graph), and extended `verify`/`engine-cli` suites covering chunk evaluation, video-path planning, and the mux overwrite guard.
+
+### Changed
+
+- `render` now applies the delivery color graph and BT.709 tags while encoding each chunk; the same conversion previously happened during the mux re-encode. The delivered pixels are the same conversion result, encoded once instead of twice — goldens unchanged.
+- `engine/lib/outputs.mjs` (`assertFreshOutputs`) — the overwrite guard shared by render, publish, and mux.
+- `finalAudioGraph` accepts explicit narration/bed input indices for the per-input re-encode layout; defaults unchanged.
+
 ## [0.7.0] - 2026-12-02
 
 Production-hardening release — the first `examples/active/` production (`tai-speaking-peoples`, a 2:57 atlas-style documentary) shipped on this codebase; every issue it surfaced was fixed upstream. **Breaking:** `wordtimes.json` keys must be the first line of their segment — interior keys used to silently misattribute words. Goldens unchanged: all visual changes stayed within tolerance.
@@ -224,7 +238,8 @@ First public release — extracted from the real production of `jensen-legend` (
 - `examples/jensen-legend/` reference implementation (code only)
 
 
-[Unreleased]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.4.0...v0.5.0

@@ -91,15 +91,16 @@ export function audioMixGraph({ duration, voiceLimit, bedGainDb, firstPass, duck
 }
 
 /**
- * Build the final-pass filter graph: mix + linear loudnorm correction (inputs 1=narration 2=bed).
+ * Build the final-pass filter graph: mix + linear loudnorm correction (defaults: inputs 1=narration 2=bed,
+ * matching the concat-demuxer input order; pass explicit indices when video chunks occupy the leading inputs).
  *
- * @param {{ duration: number, voiceLimit: number, bedGainDb: number, loudnorm: object }} cfg
+ * @param {{ duration: number, voiceLimit: number, bedGainDb: number, loudnorm: object, narrationInput?: number, bedInput?: number }} cfg
  * @returns {string} ffmpeg -filter_complex graph emitting [a]
  */
-export function finalAudioGraph({ duration, voiceLimit, bedGainDb, loudnorm, duck = null }) {
+export function finalAudioGraph({ duration, voiceLimit, bedGainDb, loudnorm, duck = null, narrationInput = 1, bedInput = 2 }) {
   const dur = fmtDurationValue(duration);
-  const narration = narrationChain(1, duration, voiceLimit, duck);
-  const bed = bedChain(2, duration, bedGainDb, duck);
+  const narration = narrationChain(narrationInput, duration, voiceLimit, duck);
+  const bed = bedChain(bedInput, duration, bedGainDb, duck);
   const ln = [
     `I=${loudnorm.i}`,
     `TP=${loudnorm.tp}`,

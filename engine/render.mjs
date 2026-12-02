@@ -15,10 +15,11 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs, assertKnownFlags, strFlag } from './lib/cli-args.mjs';
 import { resolvePlaywright, launchBrowser, awaitPageReady } from './lib/playwright-env.mjs';
-import { validateX264 } from './lib/encoding.mjs';
+import { validateX264, BT709_LIMITED_VF } from './lib/encoding.mjs';
 import { parseStillTimes, parseVideoRange, outputNameFor } from './lib/render-spec.mjs';
 import { resolveExecutable } from './lib/exec.mjs';
 import { resolveInside } from './lib/paths.mjs';
+import { assertFreshOutputs } from './lib/outputs.mjs';
 
 /** project root — engine scripts always run from the project root (npm scripts guarantee it) */
 const ROOT = process.cwd();
@@ -49,7 +50,8 @@ async function renderVideo(pg, { outFile, from, to, crf, preset }) {
   mkdirSync(path.join(ROOT, 'out'), { recursive: true });
   let ffmpegErr = '';
   const ff = spawn(resolveExecutable('ffmpeg'), ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
-    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', crf, '-preset', preset, '-an', outFile], { stdio: ['pipe', 'inherit', 'pipe'] });
+    '-vf', BT709_LIMITED_VF, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', crf, '-preset', preset,
+    '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-an', outFile], { stdio: ['pipe', 'inherit', 'pipe'] });
   ff.stderr.on('data', d => { ffmpegErr = (ffmpegErr + d.toString()).slice(-12000); });
   const n = Math.round((to - from) * FPS);
   let code;
@@ -91,9 +93,7 @@ async function main() {
   const stillTimes = mode === 'stills' ? parseStillTimes(arg) : null;
   const explicitRange = mode === 'video' && pos[1] !== undefined ? parseVideoRange(pos[1]) : null;
   const outFile = path.join(ROOT, 'out', outputNameFor(outName, mode === 'video' ? pos[1] : undefined));
-  if (mode === 'video' && existsSync(outFile) && flags.force === undefined) {
-    throw new Error(`${path.relative(ROOT, outFile)} already exists — choose a new --out prefix (rendered versions are never overwritten) or pass --force`);
-  }
+  if (mode === 'video') assertFreshOutputs([outFile], { root: ROOT, force: flags.force !== undefined });
   const page = strFlag(flags, 'page', process.env.PAGE || 'index.html');
   const [pageFile, query] = page.split('?');
   resolveInside(ROOT, pageFile);

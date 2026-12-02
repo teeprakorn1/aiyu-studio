@@ -10,7 +10,8 @@ import { loadScripts } from '../helpers/load-script.mjs';
 
 const env = loadScripts(['core/base.js', 'core/motion.js', 'features/map.js'],
   ['defineMap', 'mapX', 'mapY', 'focusCam', 'mapBase', 'organicBlob', 'flowPath', 'cityMark',
-   'mapProject', 'mapIslet', 'mapBlobPts', 'mapRankStyle', 'qbPoint', 'flowTaper']);
+   'mapProject', 'mapIslet', 'mapBlobPts', 'mapRankStyle', 'qbPoint', 'flowTaper',
+   'partialPts', 'mapRegion', 'mapRoutePoint', 'mapRoute', 'mapTag']);
 const { defineMap, mapX, mapIslet, mapBlobPts, mapRankStyle, qbPoint, flowTaper } = env;
 
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
@@ -123,4 +124,47 @@ test('mapX throws a clear error before defineMap', () => {
   // CUR is module-scoped; a fresh load has no map registered.
   const fresh = loadScripts(['core/base.js', 'core/motion.js', 'features/map.js'], ['mapX']);
   assert.throws(() => fresh.mapX(100), /defineMap\(\) first/);
+});
+
+// ── routes and regions (atlas toolkit) ───────────────────
+
+// Path2D is a browser API — the harness runs in node, so stub the geometry
+// container (the tests assert projection math, not path recording).
+if (typeof globalThis.Path2D !== 'function') {
+  globalThis.Path2D = class { moveTo() {} lineTo() {} closePath() {} addPath() {} };
+}
+
+test('partialPts reveals along true arc length, not point count', () => {
+  // uneven spacing: short hop then long leg — p=.5 must land mid-leg, not at a vertex
+  const pts = [[0, 0], [10, 0], [110, 0]];
+  const half = env.partialPts(pts, .5);
+  const last = half[half.length - 1];
+  assert.ok(near(last[0], 55, 1e-9), 'total length 110, half = x 55');
+  assert.deepEqual(env.partialPts(pts, 1), pts, 'p=1 returns the full line');
+  assert.deepEqual(env.partialPts(pts, 0), [[0, 0]], 'p=0 is just the start');
+});
+
+test('defineMap projects regions with center, bbox and span in px', () => {
+  env.defineMap({ proj: PROJ, data: {}, regions: [
+    { key: 'dist', ring: [[100, 12], [102, 12], [102, 14], [100, 14], [100, 12]], lon: 101, lat: 13 },
+  ] });
+  const r = env.mapRegion('dist');
+  assert.equal(r.cx, 540);
+  assert.equal(r.cy, 900);
+  const cos = Math.cos(13 * Math.PI / 180);
+  assert.ok(near(r.x1 - r.x0, 2 * 60 * cos, 1e-6), 'bbox width = 2 deg in px');
+  assert.ok(near(r.y1 - r.y0, 2 * 60, 1e-6), 'latitude is uncompressed');
+  assert.equal(r.span, Math.max(r.x1 - r.x0, r.y1 - r.y0));
+  assert.throws(() => env.mapRegion('nope'), /unknown region/);
+});
+
+test('defineMap projects routes once into px polylines', () => {
+  env.defineMap({ proj: PROJ, data: {}, routes: {
+    river: { paths: [[[101, 13], [102, 13]]], color: '#0d86b4', width: 4 },
+  } });
+  const cos = Math.cos(13 * Math.PI / 180);
+  const pt = env.mapRoutePoint('river', 101.5, 13.5);
+  assert.ok(near(pt[1], 900, 1e-9), 'route stays on its own latitude, not the query one');
+  assert.ok(pt[0] > 540 && pt[0] < 540 + 60 * cos, 'nearest point lies between the endpoints');
+  assert.throws(() => env.mapRoutePoint('nope', 101, 13), /unknown route/);
 });

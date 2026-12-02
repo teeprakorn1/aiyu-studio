@@ -187,10 +187,20 @@ function defineMap(cfg) {
     (cfg.detail.rivers || []).forEach(r => detailRiverP.push({ name: r.n, rank: r.r, paths: r.p.map(projected) }));
   }
   const riverStyle = cfg.riverStyle || Object.fromEntries(Object.keys(riverP).map(n => [n, [2, .35]]));
+  const regions = {}, routes = {};
+  (cfg.regions || []).forEach(r => {
+    const p = projected(r.ring); p.closePath();
+    const xs = r.ring.map(pt => x(pt[0])), ys = r.ring.map(pt => y(pt[1]));
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    regions[r.key] = { ...r, path: p, cx: x(r.lon), cy: y(r.lat), x0, x1, y0, y1, span: Math.max(x1 - x0, y1 - y0) };
+  });
+  Object.entries(cfg.routes || {}).forEach(([key, r]) => {
+    routes[key] = { ...r, pathsPx: r.paths.map(line => line.map(([lo, la]) => mapProject(proj, lo, la))) };
+  });
   CUR = {
     x, y, proj, pal, cities: cfg.cities || {}, riverStyle,
     ridges: cfg.ridges || [], patches: cfg.patches || [], labels: cfg.labels || [],
-    landP, coastP, landAll, riverP, bordersP, detailRiverP,
+    landP, coastP, landAll, riverP, bordersP, detailRiverP, regions, routes,
   };
   return CUR;
 }
@@ -600,9 +610,138 @@ function cityMark(where, p, opts = {}) {
   g.restore();
 }
 
+// ── Real-geometry routes and regions (atlas narrative toolkit) ─────
+
+/**
+ * Arc-length partial of a polyline: returns the first `p` fraction of the
+ * path measured along its true length, so progressive reveals move at constant
+ * speed regardless of point spacing. Pure — safe for parallel chunk rendering.
+ * @param {Array} pts - [[x, y], …] in px
+ * @param {number} p - fraction of total length 0..1
+ * @returns {Array} the partial polyline [[x, y], …] in px
+ */
+function partialPts(pts, p) {
+  if (p >= 1) return pts;
+  if (p <= 0) return [pts[0]];
+  const lens = [];
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); lens.push(l); total += l; }
+  let want = total * clamp01(p), out = [pts[0]];
+  for (let i = 0; i < lens.length; i++) {
+    const a = pts[i], b = pts[i + 1];
+    if (want >= lens[i]) { out.push(b); want -= lens[i]; continue; }
+    const q = lens[i] ? want / lens[i] : 0;
+    out.push([lerp(a[0], b[0], q), lerp(a[1], b[1], q)]);
+    break;
+  }
+  return out;
+}
+
+/**
+ * Region handle for a defineMap region: projected Path2D, center, bbox, span —
+ * the geometry stories need for highlight fills, camera poses, and route clips.
+ * @param {string} key - region key from defineMap cfg.regions
+ * @returns {object} {key, path, cx, cy, x0, x1, y0, y1, span} in px
+ */
+function mapRegion(key) {
+  const m = need('mapRegion');
+  const r = m.regions[key];
+  if (!r) throw new Error(`mapRegion: unknown region "${key}"`);
+  return r;
+}
+
+/**
+ * Nearest point on a registered route to a lon/lat — in map (world) px, for
+ * placing labels next to the feature a district or city sits on.
+ * @param {string} key - route key from defineMap cfg.routes
+ * @param {number} lon - longitude in degrees
+ * @param {number} lat - latitude in degrees
+ * @returns {Array} [x, y] nearest route point in px
+ */
+function mapRoutePoint(key, lon, lat) {
+  const m = need('mapRoutePoint');
+  const r = m.routes[key];
+  if (!r) throw new Error(`mapRoutePoint: unknown route "${key}"`);
+  const tx = m.x(lon), ty = m.y(lat);
+  let best = r.pathsPx[0][0], bd = Infinity;
+  r.pathsPx.forEach(path => {
+    for (let i = 1; i < path.length; i++) {
+      const [ax, ay] = path[i - 1], [bx, by] = path[i];
+      const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+      const q = len2 ? clamp01(((tx - ax) * dx + (ty - ay) * dy) / len2) : 0;
+      const px = ax + dx * q, py = ay + dy * q;
+      const d = Math.hypot(px - tx, py - ty);
+      if (d < bd) { bd = d; best = [px, py]; }
+    }
+  });
+  return best;
+}
+
+/**
+ * Progressive reveal of a real-geometry route registered in defineMap — rivers,
+ * highways, rail drawn from true polylines, not decorative beziers. Each path
+ * reveals along its own arc length (constant speed), with a dark underlay plus
+ * glow pass under the colored core, matching the layered base-map style.
+ * @param {string} key - route key from defineMap cfg.routes
+ * @param {number} p - reveal progress 0..1 (drive with rv(o, n))
+ * @param {object} [opts] - {alpha: overall 0..1, clip: region key to confine the stroke to, color/width/dash overrides}
+ * @returns {void}
+ */
+function mapRoute(key, p, opts = {}) {
+  if (p <= 0) return;
+  const m = need('mapRoute');
+  const r = m.routes[key];
+  if (!r) throw new Error(`mapRoute: unknown route "${key}"`);
+  const alpha = (opts.alpha ?? 1) * (r.alpha ?? .8);
+  if (alpha <= 0) return;
+  const width = opts.width ?? r.width ?? 3;
+  const color = opts.color || r.color || '#4f8fe8';
+  const glow = r.glow || hexA(color, .16);
+  const dash = opts.dash || r.dash || [];
+  const line = (pts, col, w, a) => {
+    const pp = partialPts(pts, p);
+    if (pp.length < 2) return;
+    g.globalAlpha = a; g.setLineDash(dash);
+    g.beginPath(); pp.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+    g.strokeStyle = 'rgba(3,14,18,.55)'; g.lineWidth = w + 2.6; g.stroke();
+    g.strokeStyle = col; g.lineWidth = w; g.stroke();
+  };
+  g.save();
+  if (opts.clip) g.clip(mapRegion(opts.clip).path);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  r.pathsPx.forEach(pts => {
+    line(pts, glow, width + 2.6, alpha * .8);
+    line(pts, color, width, alpha);
+  });
+  g.setLineDash([]);
+  g.restore();
+}
+
+/**
+ * Small pill label for map features — rounded paper tag with a colored dot,
+ * drawn in whatever transform is active (inside cam() = world px, outside = screen).
+ * @param {string} txt - label text
+ * @param {number} x - center x px @param {number} y - center y px
+ * @param {string} color - dot and border color '#rrggbb'
+ * @param {number} [alpha=1] - overall opacity 0..1
+ * @returns {void}
+ */
+function mapTag(txt, x, y, color, alpha = 1) {
+  if (alpha <= 0) return;
+  g.save(); g.globalAlpha = alpha; g.font = `800 24px ${FONT}`;
+  const w = Math.min(360, g.measureText(txt).width + 64), h = 42;
+  RRECT(x - w / 2, y - h / 2, w, h, 21, 'rgba(255,248,220,.96)', 0);
+  g.strokeStyle = color; g.lineWidth = 3;
+  g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 21); g.stroke();
+  CIRC(x - w / 2 + 22, y, 7, color, 0);
+  TXT(txt, x + 10, y + 8, 24, '#071821', 'center', 800);
+  g.restore();
+}
+
 Object.assign(globalThis, {
   defineMap, mapX, mapY, focusCam, mapBase, mapGrain, mapHachures, mapRelief,
   organicBlob, flowPath, cityMark,
   mapProject, mapIslet, mapBlobPts, mapRankStyle, qbPoint, flowTaper,
+  partialPts, mapRegion, mapRoutePoint, mapRoute, mapTag,
 });
 })();

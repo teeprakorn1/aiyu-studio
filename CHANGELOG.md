@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`features/map.js` atlas toolkit:** `defineMap` now accepts `regions` (named lon/lat polygons, projected once with center/bbox/span) and `routes` (real-geometry polylines with baked style). New runtime API: `mapRoute(key, p, opts)` — progressive arc-length reveal with underlay/glow/core passes and optional region clipping, `mapRoutePoint` — segment-accurate nearest point for label placement, `mapRegion` — region geometry handle, `mapTag` — paper pill label, and the pure `partialPts` arc-length helper. Ported from the sukhothai-amphoe production grammar.
+
 ## [0.7.1] - 2026-12-02
 
 ### Added

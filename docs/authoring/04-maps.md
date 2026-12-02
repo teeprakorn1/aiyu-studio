@@ -226,3 +226,44 @@ whole choreography automatically. See
   lines spider across the card.
 - **Period props** (stupas, stilt houses, boats) — domain vocabulary, kept in
   the example productions rather than upstream.
+
+## Real-geometry routes and regions
+
+When the story narrates actual geography — this river, that highway, the rail
+line — decorative beziers are not enough. Register true polylines and named
+regions in `defineMap()` and the map module animates them for you:
+
+```js
+defineMap({
+  proj, data,
+  regions: [
+    // ring: closed lon/lat polygon; lon/lat: label anchor (centroid-ish)
+    { key: 'mueang', n: 'เมืองสุโขทัย', ring: [[99.7,17.1], …], lon: 99.82, lat: 17.0 },
+  ],
+  routes: {
+    yom: {
+      paths: [[[99.6,17.5], [99.7,17.4], …]],   // real river polyline(s), lon/lat
+      color: '#0d86b4', width: 4, alpha: .8,     // style baked at registration
+      dash: [9, 7],                              // optional — rail, planned roads
+    },
+  },
+});
+```
+
+- **`mapRoute(key, p, {alpha, clip, color, width, dash})`** — progressive reveal
+  along the true arc length (constant speed no matter how uneven the source
+  points are), dark underlay + glow + core passes. `clip: '<region-key>'`
+  confines the stroke inside a region polygon — the river appears only inside
+  the district being narrated. Drive `p` with `rv(o, n)` inside the camera
+  transform so the route scales with the map.
+- **`mapRoutePoint(key, lon, lat)`** — nearest point on the route to any lon/lat
+  (segment-accurate, not just vertices). Use it to pin a label next to the
+  feature: `mapTag('แม่น้ำยม', ...mapRoutePoint('yom', d.lon, d.lat), color)`.
+- **`mapRegion(key)`** — the region handle `{path, cx, cy, x0, x1, y0, y1, span}`
+  in projected px: fill it for highlights, aim camera poses at `cx/cy`, scale
+  zoom from `span`.
+- **`mapTag(txt, x, y, color, alpha)`** — small paper pill with a colored dot,
+  drawn in whatever transform is active.
+
+Routes and regions are projected once in `defineMap` — never rebuild geometry
+per frame, and never filter raw lon/lat arrays inside a scene.

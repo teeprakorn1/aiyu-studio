@@ -179,9 +179,11 @@ grainLayer();       // film grain over everything, alpha .035, 'overlay' composi
 
 ## 6. Deterministic randomness — the hard rule
 
-```js
-const srnd = i => { const x = Math.sin(i*127.1+311.7)*43758.5453; return x - Math.floor(x); };
-```
+`srnd(seed)` is provided by `core/base.js` — never redefine it locally. It is a pure hash
+(integer arithmetic only, bit-exact in every JS engine) that accepts a number or a string key,
+with `srnd(5) === srnd('5')`. Prefer semantic dotted keys over numeric seed arithmetic —
+`srnd('motes.7.3.x')` — built with template literals in loops — documents which channel the value feeds and cannot collide
+with a sibling channel by construction.
 
 **Never `Math.random()` in scene code.** Two reasons:
 

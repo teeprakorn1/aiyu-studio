@@ -58,11 +58,11 @@ grainLayer(.035);        // last: film grain over everything — seeded internal
 
 ## Deterministic randomness — the hard rule
 
-Every scatter (stars, motes, trees, raindrops) must be seeded: `srnd(seed)` with a **constant** seed per element family — never `Math.random()`, never seed with `t`. Same seed + same `t` = same frame in every parallel chunk. `grainLayer`, `starField` & co. already follow this internally; when you compose your own scatter, copy their pattern.
+Every scatter (stars, motes, trees, raindrops) must be seeded: `srnd(seed)` with a **constant** key per channel — never `Math.random()`, never seed with `t`. Prefer dotted string keys (`srnd('stars.3.7.x')`) over numeric seed arithmetic; they cannot collide with sibling channels. Same seed + same `t` = same frame in every parallel chunk. `grainLayer`, `starField` & co. already follow this internally; when you compose your own scatter, copy their pattern.
 
 | ❌ WRONG — cinematic edition | ✅ CORRECT |
 |---|---|
-| `srnd(o.t)` — seed changes every frame: stars boil/flicker, chunks disagree | `srnd(31)` constant per family — positions frozen, only brightness/phase animates with `t` |
+| `srnd(o.t)` — seed changes every frame: stars boil/flicker, chunks disagree | `srnd('stars.3.7.x')` constant per channel — positions frozen, only brightness/phase animates with `t` |
 | animating raindrops by randomizing positions per frame | fixed drop positions from seed + falling offset `= f(t)` |
 | one detailed background drawing | ≥4 opaque, color-mixed layers — depth comes from layering, not detail |
 | frame treatments scattered through the scene | captionScrim inside the scene, then screenVig and grainLayer once, at the very end |
@@ -158,7 +158,9 @@ Real-geometry storytelling pieces ported from the sukhothai-amphoe production:
   `mapRoutePoint` finds the nearest on-route point for labels; `mapTag` draws
   the paper pill; `mapRegion` exposes center/bbox/span for camera poses;
   `mapRegionReveal(keys, p)` lights regions in sequence; `mapImage` pins
-  satellite imagery to the projection by lon/lat bbox.
+  satellite imagery to the projection by lon/lat bbox; `morphRegion(keyA, keyB, p)`
+  transforms one territory into another (empire expansion across eras) — a
+  transformation beat, not a reveal: it always draws, fade with `alpha`.
 - Camera tours: `mixPose(a, b, p)` blends `{x,y,z}` poses, `camAt(wx, wy, z, fn)`
   applies the world-anchored transform — continuous travel, no hard cuts.
 - `photoFullscreen(o, entries, t0, t1)` — fullscreen Ken Burns beats with

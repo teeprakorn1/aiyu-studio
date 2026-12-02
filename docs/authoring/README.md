@@ -6,10 +6,10 @@ scene work actually proceed **in parallel** in real productions.
 
 | File | Contents |
 |---|---|
-| [01-scenes.md](01-scenes.md) | anatomy of `style.js`, the SC table, the `o` object, `cam()` and the zoom trap, `person()`, chips, footnote, safe zones, copying code across projects |
-| [02-dialogue-audio.md](02-dialogue-audio.md) | `dialogue.txt` format, `segments.json` mapping, TTS voice generation, the `tempo` knob, two-mode (stub/real) workflow |
-| [03-cinematic.md](03-cinematic.md) | choosing a character renderer, `personTH` anatomy, the layered-background recipe, the water system, frame treatments in fixed order |
-| [04-maps.md](04-maps.md) | animated data-driven maps — Natural Earth data, projection, `mapBase`, hachure mountains, `focusCam`, migration flow paths, reveal choreography |
+| [01-scenes.md](01-scenes.md) | anatomy of `style.js`, the SC table, the `o` object, `cam()` and the zoom trap, `person()`, chips, footnote, safe zones, keyword reveals, ink strokes, transitions, impact choreography, copying code across projects |
+| [02-dialogue-audio.md](02-dialogue-audio.md) | `dialogue.txt` format, `segments.json` mapping, TTS voice generation, the `tempo` knob, two-mode (stub/real) workflow, music bed and procedural SFX |
+| [03-cinematic.md](03-cinematic.md) | choosing a character renderer, `personTH` anatomy, the layered-background recipe, the water system, frame treatments in fixed order, photographic evidence |
+| [04-maps.md](04-maps.md) | animated data-driven maps — Natural Earth data, projection, `mapBase`, hachure mountains, `focusCam`, migration flow paths, atlas routes/regions, territory morphing, raster basemaps, reveal choreography |
 | [05-parameterized.md](05-parameterized.md) | parameterized rendering — many visual variants from one project: the data-module pattern, batch workflow, what can and cannot vary |
 | [06-globe.md](06-globe.md) | the dot-matrix globe — `dotGlobe`/`globeArc`/`globeMark`, real lat/lon coordinates, spec+rotation model, compositing recipe |
 | [07-trees.md](07-trees.md) | tidy tree diagrams — `treeDiagram`/`treeLayout`, nested data format, reveal choreography, sizing rules for vertical video |

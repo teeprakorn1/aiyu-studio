@@ -37,6 +37,8 @@ Scenes are not defined in seconds — **they bind to dialogue lines**, because l
 | `o.lp` | progress within the line 0→1 | fading chips/cards with the speech |
 | `o.line` | current line {spk, txt, t0, dur} | checking who speaks |
 | `o.em` | audio envelope right now 0..1 — **0 in the gaps between lines** | used via mouthFor(); rarely touched directly |
+| `o.st` | seconds since the current scene started | scene-local timing that survives line-count edits |
+| `o.sd` | current scene duration in seconds | progress = `o.st / o.sd` when you need it |
 
 **Reveals that must not re-animate:** `rv(o, n, r)` returns 0 before line `n`, ramps 0→1 during it, and stays 1 after. Use it for anything that appears at a line — feeding `o.lp` directly restarts the animation every time the narration advances.
 
@@ -80,14 +82,17 @@ Character definitions are plain objects registered with `defineCharacters()` —
 
 `mouthFor('H', o)` returns 0 while anyone else speaks — pass `mouth: o.em` directly and **every character chews along with the narrator**, which looks wrong instantly. Always use mouthFor, and the letter must match spk in dialogue.txt.
 
-## 6. Optional feature modules
+## 6. Feature vocabulary already loaded
 
-Six optional modules ship in the template and are already loaded by `index.html`.
+`index.html` and `preview.html` load the full runtime vocabulary; nothing needs script-tag
+surgery. "Optional" means use is opt-in in story code, not that modules must be enabled.
 `atmosphere.js` and `people.js` were extracted from the real production in
 `examples/legacy/thai-origins/` — read that example's README for the full story.
 `sketch.js` (hand-drawn annotations — see §14) arrived in 0.5.0; `globe.js` and `tree.js`
 are self-contained visual systems added in 0.6.0; `map.js`
-(data-driven regional maps — see [04-maps.md](04-maps.md)) arrived in 0.7.0.
+(data-driven regional maps — see [04-maps.md](04-maps.md)) arrived in 0.7.0. The 0.8.0
+editorial layer adds `features/photo.js` and `features/transitions.js`, plus the always-loaded
+core helpers `core/ink.js` and `core/sfx.js`.
 
 **`features/atmosphere.js`** — atmosphere & nature: `skyStops()` multi-stop skies, `hillsLayer()` /
 `treeMass()` / `cloudsDusk()` / `birdsFlock()` for living horizons, `waterBody()` +
@@ -116,8 +121,23 @@ overlap-free auto layout — for lineage/succession/branching stories.
 **`features/map.js`** — `defineMap()` configures geodata, projection, palette and a
 place-name gazetteer; `mapBase()` paints the layered base (ocean → land → relief →
 rivers → borders → labels) with per-layer toggles; `focusCam()` geo-anchors the camera;
-`flowPath()` / `organicBlob()` / `cityMark()` are the moving actors. Full guide:
-[04-maps.md](04-maps.md).
+`flowPath()` / `organicBlob()` / `cityMark()` are the moving actors; atlas regions/routes,
+`morphRegion()` territory morphing, and `mapImage()` raster basemaps cover larger geographic
+narratives. Full guide: [04-maps.md](04-maps.md).
+
+**`features/photo.js`** — photographic evidence vocabulary: `photoFullscreen()` Ken Burns
+beats, `photoCard()` polaroid evidence cards, and `leaderLine()` connectors. The story owns
+image loading. Guide: [03-cinematic.md](03-cinematic.md).
+
+**`features/transitions.js`** — `defineTransitions()` full-screen cut covers (`ink` sepia
+dips and `flash` peaks) keyed to incoming scene line indexes. Guide: §16 below.
+
+**`core/ink.js`** — variable-width ink outlines and write-on strokes (`inkPts()`/`inkPath()`),
+deterministic through seeded pressure noise. Guide: §15 below.
+
+**`core/sfx.js`** — offline sound-effect declarations (`sfxCue()`/`sfxWord()`) keyed to
+dialogue lines/words; nothing plays during render. Build with `npm run sfx` before mux.
+Guide: [02-dialogue-audio.md](02-dialogue-audio.md).
 
 > Deep dives: [03-cinematic.md](03-cinematic.md) for humans/backgrounds/water/frame treatments, [04-maps.md](04-maps.md) for the animated map system, [06-globe.md](06-globe.md) for the globe, [07-trees.md](07-trees.md) for tree diagrams.
 
@@ -125,8 +145,8 @@ rivers → borders → labels) with per-layer toggles; `focusCam()` geo-anchors 
 
 - Depth comes from **color mixing toward the horizon color** (`mixHex`), never from
   lowering alpha — alpha-faded objects read as ghosts
-- Never use `Math.random()` in scenes — use `srnd()` seeds, or frames flicker and
-  chunk-parallel rendering breaks
+- Never use `Math.random()` in scenes — use `srnd()` with semantic string keys or stable seeds,
+  or frames flicker and chunk-parallel rendering breaks
 - Clouds must be wide flat overlapping strips; round shaded discs read as UFOs
 - Large text/props should be sized in explicit pixels — relative sizing surprises at scale
 
@@ -134,7 +154,7 @@ rivers → borders → labels) with per-layer toggles; `focusCam()` geo-anchors 
 
 **Drawing primitives:** `TXT RRECT CIRC LIMB LINE SHAPE PATH` · **scenery/effects:** `wall floorY win glow city stars lamp rain circuitField rim vig tint zoom cam` · **cards/props:** `nameCard newsCard emailCard quoteCard pop chip chartCard` · **systems:** `subs sourceChips footnote mouthFor shot render`
 
-**Helpers:** `srnd(seed)` seeded value in [0,1) · `noise2(x, y)` smooth field, about -1..1 · `mixHex(a, b, p)` and `hexA(hex, a)` take `#rrggbb` only and throw on anything else · `clamp01(v)` · `lerp(a, b, p)`
+**Helpers:** `srnd(seed)` seeded value in [0,1) — number or semantic dotted string key (`srnd(5) === srnd('5')`); prefer keys like `motes.${seed}.${i}.x` over seed arithmetic · `noise2(x, y)` smooth field, about -1..1 · `mixHex(a, b, p)` and `hexA(hex, a)` take `#rrggbb` only and throw on anything else · `clamp01(v)` · `lerp(a, b, p)`
 
 Special-purpose props built in production (paperSheet, wallClock, routeCurve, cargoShip, serverRack, gpuChip, photoCard, docBadge, doorLight + 12 backgrounds like bgHQ/bgOffice) — copy them from `examples/legacy/jensen-legend/style-v4.js` as needed.
 
@@ -213,6 +233,22 @@ g.save(); g.translate(x, y); g.scale(sp, sp); g.globalAlpha = ease(rv(o, 4, 2));
 g.restore();
 ```
 
+### Impact choreography — shake, stamp, breath
+
+Three small helpers give hits physical weight. All pure functions of `t`:
+
+```js
+const sh = shakeAmp(o.t, hitT, 14);          // {x,y} px — decaying 6-step shake over ~0.21 s after hitT
+// …apply as g.translate(sh.x, sh.y) inside your camera/scene transform
+
+const st = stampIn(o.t, stampT, { rot: .12 }); // {k, alpha, rot} — scale 2.3→1 slam, rot settles to 0
+// draw the stamped element at k/alpha/rot around its pivot
+
+const br = breath(o.t);                       // 1±.015 scale — idle life for static elements; opts {rate, amt, phase}
+```
+
+`hitT`/`stampT` are absolute seconds — derive them from line times (`L[n].t0`) or word times (`wordT`), never wall clock.
+
 ## 12. Name collisions when copying code
 
 Runtime files are IIFE-wrapped and expose their public API through `window`/`globalThis` (`W`, `H`, `g`, `ease`, `springy`, `personTH`, `skyStops`, `rv`, …). They do **not** create top-level lexical bindings, so copied legacy code that declares `const srnd` or `const mixHex` no longer throws a cross-script redeclaration `SyntaxError`.
@@ -249,6 +285,57 @@ Options: `rough` (1 = subtle hand shake), `bow` (line warp), `boil` (frames per 
 pure function of t, chunk-safe but costs bitrate). **Seed law:** derive from the shape's role
 (`9000 + sceneIdx*37 + shapeIdx`), never the frame — frame-derived seeds break parallel chunks.
 Technique adopted from rough.js; dense fills deliberately excluded (compression shimmer).
+
+## 15. Ink strokes — variable-width lines with write-on
+
+`core/ink.js` draws pen/brush strokes — the sibling of the pencil sketch layer. Where sketch lines are
+fixed-width with jitter, ink strokes carry **pressure**: width swells and thins along the line,
+ends taper to a point like a lifted pen, and the whole stroke can write itself on progressively.
+
+```
+inkPath(pts, p, { size: 14, color: '#3A2A1A', taperEnd: 60, seed: 9100 + sceneIdx });
+// pts: polyline [[x, y], …] in px · p: arc-length fraction drawn — drive with rv(o, n)
+```
+
+Options: `size` base diameter px (16) · `thinning` pressure influence 0..1 (.5; 0 = uniform width) ·
+`taperStart`/`taperEnd` taper distance in px (0 = round cap) · `noiseAmp`/`noiseFreq` — pressure is a
+**seeded noise field** along the running length, not input velocity: organic wobble that stays a pure
+function of geometry, so parallel chunks stitch exactly. Same seed law as sketch — derive from the shape's role.
+`inkPts(pts, opts)` returns the outline polygon itself when you need to fill/clip/compose it by hand.
+
+✅ ink annotations on archive paper (circles around evidence, struck-through lines, handwritten arrows),
+brush-style title strokes, write-on underlines beneath key phrases, pen-and-ink map marginalia
+❌ dense scribble fills, replacing the pencil sketch layer (different voice — keep both), very thick strokes
+around sharp corners (the outline self-intersects — best-guess geometry, same as the reference technique)
+
+
+## 16. Scene transitions — cut-covering dips and flashes
+
+Scenes hard-cut by default. `defineTransitions()` (features/transitions.js, always loaded)
+adds full-screen covers centered on a scene boundary — no second scene render, so they are
+cheap and stay deterministic. Declare once in style.js next to `defineScenes()`; keys are
+the **first line index of the incoming scene** (the same numbers that appear in the SC table):
+
+```js
+defineTransitions({
+  12: { type: 'ink' },               // sepia dip, .36 s window, peak alpha .92
+  30: { type: 'flash', dur: .2 },    // white peak .85 over .2 s
+});
+```
+
+| type | look | defaults |
+|---|---|---|
+| `ink` | sepia `rgb(96,74,48)` dip — aged-paper blink at the cut | dur .36 s, peak .92 |
+| `flash` | white peak | dur .25 s, peak .85 |
+
+Options per boundary: `dur` (seconds, centered on the cut), `peak` (max alpha 0..1),
+`color` (`'r,g,b'` override). The envelope is a smooth 0→peak→0 sine — zero at both window
+edges, so nothing ever looks half-covered. The overlay registers at order 90, after every
+scene overlay including subtitles; the footnote still draws on top.
+
+✅ punctuation cuts — a chapter change, a time skip, a reveal sting ❌ covering every cut
+(every boundary dipped reads as a stylistic tic — pick the moments that matter)
+
 
 ## Camera tours (world-anchored movement)
 

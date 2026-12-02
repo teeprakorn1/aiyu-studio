@@ -20,7 +20,7 @@ You are editing **story/** files only. `core/` and `features/` are the runtime �
 
 | ❌ WRONG — breaks the film | ✅ CORRECT |
 |---|---|
-| `Math.random() * 40` for scatter positions | `srnd(7)` seeded once per element family — same seed every frame |
+| `Math.random() * 40` for scatter positions | `srnd('motes.7.3.x')` — semantic dotted key, same value every frame |
 | `if (o.lp > .5)` to reveal an element | `rv(o, n)` — lp re-triggers the animation on every later line |
 | hand-editing `talk.js` numbers to fix timing | fix the input (`segments.json`/dialogue) and re-run `npm run mix` |
 | patching `features/cards.js` because a card is almost-right | compose what you need in `story/style.js` from primitives |
@@ -29,7 +29,7 @@ You are editing **story/** files only. `core/` and `features/` are the runtime �
 
 ## The two laws that break everything if violated
 
-1. **Determinism** — every visual must be a pure function of time `t` (or progress `p`/`lp`). Never `Math.random()` or `Date.now()` — use `srnd(seed)` from core. Violations corrupt parallel chunk rendering silently.
+1. **Determinism** — every visual must be a pure function of time `t` (or progress `p`/`lp`). Never `Math.random()` or `Date.now()` — use `srnd(seed)` from core (accepts a number or a semantic dotted string key; `srnd(5) === srnd('5')`). Violations corrupt parallel chunk rendering silently.
 2. **talk.js is the only timing truth** — scenes, mouths, subtitles all derive from `TALK`. Never invent a second timing source, never hand-edit talk.js. Re-time the film by re-running `npm run mix` (or `npm run stub`), never by patching numbers.
 
 ## File anatomy — story/style.js
@@ -58,6 +58,8 @@ setFootnote('My story · simulated visuals');
 | `o.i` | current dialogue line index — progressive reveals: `if (o.i >= 4)` |
 | `o.lp` | progress within the current line 0..1 |
 | `o.line` | current line object (`spk`, `txt`) |
+| `o.st` | seconds since this scene started, derived from talk.js |
+| `o.sd` | this scene's duration in seconds |
 
 ## cam() — the camera trap you must understand
 
@@ -100,9 +102,16 @@ If `mouthFor('M', o)` doesn't match the `spk` used in dialogue.txt, that charact
 
 Cards (`nameCard`/`newsCard`/`emailCard`/`quoteCard`/`chartCard`) and `pop()` already use `springy` internally — you get the bounce free.
 
+Impact helpers stay pure functions of time: `shakeAmp(o.t, hitT, 14)` gives a decaying `{x,y}` px offset
+for ~0.21 s; `stampIn(o.t, hitT, {rot: .12})` gives `{k, alpha, rot}` for a slam-down entrance;
+`breath(o.t, {rate: 1.1, amt: .015})` gives a subtle idle scale. Derive hit times from `L[n].t0`
+or `wordT(L[n], keyword)`, never a second hand-authored timeline.
+
 ## Runtime API quick reference (all global)
 
-- **Primitives**: `RRECT(x,y,w,h,r,fill)` · `TXT(txt,x,y,size,color,align,weight)` · `fitTXT(txt,x,y,maxW,size,color,align,weight)` (shrinks the font until it fits `maxW` — use it for variable strings) · `LINE/CIRC/LIMB/PATH/SHAPE` · `g` (the ctx) · `W=1080 H=1920` · `srnd(seed)` · `noise2(x,y)` (smooth field, about -1..1) · `mixHex(a,b,p)` / `hexA(hex,a)` (`#rrggbb` only, throws otherwise) · `clamp01/lerp`
+- **Primitives**: `RRECT(x,y,w,h,r,fill)` · `TXT(txt,x,y,size,color,align,weight)` · `fitTXT(txt,x,y,maxW,size,color,align,weight)` (shrinks the font until it fits `maxW` — use it for variable strings) · `LINE/CIRC/LIMB/PATH/SHAPE` · `g` (the ctx) · `W=1080 H=1920` · `srnd(seed)` (number or dotted string key) · `noise2(x,y)` (smooth field, about -1..1) · `morphPts(fromPts, toPts)` (shape morph — build once at setup, call per frame) · `inkPath(pts, p, {size, color, seed, taperStart, taperEnd})` (variable-width ink, p = write-on arc fraction) · `sfxCue(name,line,opts)` / `sfxWord(name,line,word,opts)` (offline sound cues; build via `npm run sfx`) · `mixHex(a,b,p)` / `hexA(hex,a)` (`#rrggbb` only, throws otherwise) · `clamp01/lerp`
+- **Transitions**: `defineTransitions({ [boundaryLine]: {type:'ink'|'flash', dur, peak} })` — optional covers at incoming-scene line indices
+- **Choreography**: `shakeAmp(t,t0,amp)` · `stampIn(t,t0,opts)` · `breath(t,opts)` — pure impact/idle helpers
 - **Environment**: `wall(top,bottom)` `floorY(y,color)` `city(x,y,w,h,n,color)` `stars(n)` `rain(alpha,n,t)` `glow(x,y,r,rgb,a)` `rim(x,y,s,side,col)` `vig()` `tint(rgb,a)` `lamp(x,y,s)` `win(x,y,w,h,sky,div)` `circuitField(alpha,col)`
 - **Character (chibi)**: `person(id, opts)` — opts: x y scale t flip look blink mood mouth back young ghost bw glasses lashes earring; `hs` hairstyles: `jensen|swoop|bob|blonde|longF|pony|none`; clothing flags in CH: `jacket/suit/tie/blazer/dress/floral`
 - **Cards**: `pop(txt,x,y,color,p,size)` `chip(txt,x,y,color,size)` `quoteCard(lines,p,y)` `chartCard(x,y,w,h,pts,col,label)`
@@ -160,3 +169,8 @@ bitrate: use sparingly, never on dense diagrams.
 
 ✅ emphasis circles on numbers, underlines on keywords, arrows, sketchy map routes, hand-drawn bar edges
 ❌ whole-scene sketching (readability), hachure-style dense fills (compression shimmer), tiny text sketches
+
+**Ink is the sibling, not the pencil:** `core/ink.js` gives `inkPath(pts, p, {size, thinning, seed, taperStart, taperEnd, color, alpha})` —
+variable-width pressure strokes (pen/brush, not pencil) with a write-on reveal: `p` is the arc-length fraction,
+drive it with `rv(o, n)`. `inkPts(pts, opts)` is the pure outline builder when you need the polygon itself.
+Same seed law; tapered ends come to a point, untapered ends get round caps.

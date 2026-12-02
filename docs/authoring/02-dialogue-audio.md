@@ -105,10 +105,40 @@ When `story/wordtimes.json` exists (rename the tts-gen draft, or write your own 
 
 ## 7. Music bed — the second mux input
 
-- `npm run mux -- --bed-duck` auto-ducks the bed under speech and lets it rise in pauses (ffmpeg sidechaincompress) — opt-in; static mixing stays the default. See [qc-publish.md](../delivery/01-qc-publish.md) for how the QC semantics change.
+- `npm run mux -- --concat=out/v1concat.txt --bed-duck` auto-ducks the bed under speech and lets it rise in pauses (ffmpeg sidechaincompress) — opt-in; static mixing stays the default. See [qc-publish.md](../delivery/01-qc-publish.md) for how the QC semantics change.
 
 `mux.mjs` mixes the narration with a looped music bed (`bed.wav` in the project folder by default, +3 dB before mixing). The bed is a **required** input — the template does not ship one, so create or copy it before muxing.
 
 - Keep it quiet: the target is 20–24 dB below speech (measured in the mux verification — see [qc-publish.md](../delivery/01-qc-publish.md))
-- The narration is never truncated: mux refuses to run if the narration is longer than the rendered video, so render the full timeline (`npm run publish` reads and ceils talk.js `dur` automatically)
+- The narration is never truncated: mux refuses to run if the narration is longer than the rendered video, so render the full timeline (`npm run publish` reads talk.js `dur` and extends it to the 30 fps frame grid automatically — at most one frame of tail, never a cut)
 - Voice limiting: narration peaks are limited before mixing (`--voice-limit`, default 0.35) because raw TTS peaks sit above 0 dBTP
+
+## 8. Sound effects — procedural cues mixed into the final audio
+
+`core/sfx.js` lets scenes declare sound cues as **data** — nothing plays during render
+(the pure-function-of-t law), the declarations are extracted offline and synthesized into
+`sfx.wav`, which `mux.mjs` mixes as a third input alongside narration and bed.
+
+Declare in `story/style.js` next to `defineScenes()` — cues anchor to dialogue lines or
+spoken words, with an optional offset from line start, so they inherit talk.js timing:
+
+```js
+sfxCue('stamp', 12);                    // stamp lands as line 12 starts
+sfxCue('paper', 14, { offset: .3 });    // 0.3 s into line 14
+sfxCue('thud', 20, { gain: .6 });      // quieter hit
+sfxWord('tick', 9, 'สำคัญ');             // exactly when that word is spoken (needs word timing)
+```
+
+Then build and mux:
+
+```
+npm run sfx     # extracts cues -> sfx-cues.json, synthesizes -> sfx.wav (deterministic, stdlib+ffmpeg)
+npm run mux -- --concat=out/v1concat.txt   # auto-detects sfx.wav; --sfx=path / --sfx-gain-db=N to override
+```
+
+Built-in cue names: `paper`, `pencil`, `stamp`, `stampsoft`, `thud`, `pop`, `tick`, `snap`, `shh`, `flick`, `blip`, `whoosh`, `whoosh-low`.
+
+- Cue names resolve against the recipe vocabulary in `engine/lib/sfx.py` — unknown names warn and fall back to `pop`; declaration errors (bad line index, unmatched word) fail the build loudly
+- `sfx.wav` is generated and gitignored like `talk.js` — rebuild with `npm run sfx`, never hand-edit
+- If you skip `npm run sfx` and no `sfx.wav` exists, mux runs its normal 2-input mix; running the build with zero cues writes a silent track, which is harmless but still uses the 3-input graph
+- Keep cues sparse: they sit ~2 dB over the bed under the voice limiter — a cue per visual hit, not per frame

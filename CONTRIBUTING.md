@@ -19,7 +19,7 @@ For manual exploration, scaffold a scratch project outside the repo:
 
 ```bash
 python new-project.py ../my-test      # python on Windows, python3 on macOS/Linux
-cd /tmp/my-test
+cd ../my-test
 npm ci                               # uses the committed package-lock.json
 npm run stub
 npm run stills -- 1,3,5
@@ -111,6 +111,9 @@ Open an issue with:
 - OS plus Node/Python/ffmpeg/browser versions
 - render-related output stills or screenshots when available
 
+For security vulnerabilities, do not open a public issue; follow the private
+reporting process in [SECURITY.md](SECURITY.md).
+
 ## License and conduct
 
 By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE). All participants are expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
@@ -122,8 +125,9 @@ See **AGENTS.md** — it defines the dependency-direction law, the five developm
 ## Release checklist
 
 1. Bump the version with `npm version X.Y.Z --no-git-tag-version` in the repo root (updates `package.json` and the lockfile).
-2. Add the CHANGELOG entry for the version, with the reason for every golden rewrite.
-3. `npm test` and `npm run test:e2e` pass locally (`PYTHON=python` on Windows).
-4. Golden stills change only through `AIYU_WRITE_GOLDENS=1`, and the new images are reviewed by eye.
-5. `npm audit --omit=dev` is clean in `template/`.
-6. CI is green on Linux and Windows before tagging.
+2. Sync the version badges in `README.md` and `README.th.md` — `tests/unit/version-sync.test.mjs` fails the gate when any surface drifts.
+3. Add the CHANGELOG entry for the version, with the reason for every golden rewrite.
+4. `npm test` and `npm run test:e2e` pass locally. If Python auto-detection selects the wrong interpreter, set `PYTHON` using your shell's environment-variable syntax.
+5. Golden stills change only through `AIYU_WRITE_GOLDENS=1`, and the new images are reviewed by eye.
+6. `npm audit --omit=dev` is clean in `template/`.
+7. CI is green on Linux and Windows before tagging.

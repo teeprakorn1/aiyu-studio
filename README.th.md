@@ -5,7 +5,7 @@
 **Video-as-code สำหรับสารคดีแนวตั้ง** — เขียนฉากด้วย JavaScript พากย์ด้วย TTS แล้วเรนเดอร์วิดีโอ 1080×1920 พร้อมลง Reels & TikTok โดยไม่ต้องเปิดโปรแกรมตัดต่อ ไม่ต้องไล่ไทม์ไลน์ ไม่ต้องซิงก์ซับมือ
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.8.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=for-the-badge)](#ความต้องการระบบ)
 
 <table>
@@ -39,6 +39,7 @@
 - **ระบบ safe zone** — ขอบกันตายในตัวกันข้อความโดน UI ของ Reels/TikTok บัง ตรวจสดใน preview แล้วยืนยันด้วยภาพนิ่งก่อนเรนเดอร์จริงทุกครั้ง
 - **เรนเดอร์ขนานหลายโปรเซส** — headless browser หลายตัวเรนเดอร์ช่วงเวลาที่ไม่ซ้ำกันพร้อมกัน
 - **เสียงมาตรฐาน broadcast** — loudnorm สองผ่านไปที่ −15.5 LUFS พร้อม true-peak limiting ตรวจยืนยันด้วย ffprobe หลัง mux มี `--bed-duck` แบบเลือกได้ ดันดนตรีพื้นหลังลงอัตโนมัติใต้เสียงพูดแล้วดีดกลับช่วงเว้นวรรค
+- **เครื่องมือภาพและแผนที่สำหรับงานเล่าเรื่อง (0.8.0)** — SFX แบบ deterministic, เส้นหมึก, transition ปิดรอยตัด, choreography ตอนกระแทก, semantic random keys, route/region/morph บนแผนที่ และภาพถ่ายประกอบ; เปิดใช้ SFX ด้วย `npm run sfx` ได้ตามต้องการ
 - **โมดูล cinematic** — `features/atmosphere.js` (ท้องฟ้าหลายชั้น มุมมองลึกด้วยสี น้ำมีชีวิต อากาศ/ฟิล์มเกรน) และ `features/people.js` (ตัวละครมนุษย์สัดส่วนจริงเดินได้) แยกมาจากโปรดักชัน `thai-origins` ใน [examples/legacy/](examples/legacy/thai-origins/) — เพิ่ม `features/globe.js` (โลกจุด lat/lon จริง เส้นโค้ง great-circle) และ `features/tree.js` (แผนผังต้นไม้) สำหรับเรื่องที่ครอบคลุมทั้งโลกหรือสายสืบ — รวม `features/map.js` (`defineMap`/`mapBase`/`focusCam`/`flowPath`) สำหรับแผนที่ภูมิภาคจากข้อมูล
 - **Chrome หรือ Chromium ก็ได้** — engine เลือกเบราว์เซอร์ให้อัตโนมัติ ไม่จำเป็นต้องมี Chrome
 - **มีเทส** — pyramid ทั้ง unit + end-to-end โดยไม่เพิ่ม dependency เลย determinism ถูกบังคับด้วย hash ไม่ใช่ความหวัง
@@ -51,7 +52,7 @@
 
 ## 🏗️ การทำงาน
 
-![Pipeline diagram](docs/images/pipeline-diagram.jpg)
+![ขั้นตอน aiyu-studio: เขียนเรื่อง สร้าง timing ตรวจภาพ render เป็น chunks แล้ว mux และตรวจไฟล์](docs/images/pipeline-diagram.svg)
 
 <details>
 <summary>🔍 <strong>ดู ASCII pipeline diagram</strong></summary>
@@ -63,7 +64,7 @@
   [1] อินพุต ......................................... ส่วนที่คุณเขียน
           story/dialogue.txt ... บทพูด บรรทัดละ cue พร้อมรหัสผู้พูด
           story/segments.json .. กลุ่ม ไฟล์เสียง → ช่วงบรรทัด + tempo รวม
-          story/style.js ....... ฉากเป็นโค้ด canvas บน core/ + features/
+          story/style.js ....... ฉาก + SFX cues แบบเลือกใช้ เป็นโค้ด canvas บน core/ + features/
           vo/*.wav + bed.wav ... เสียงพากย์ + เพลงประกอบ อยู่ที่ root โปรเจกต์
           |
           v
@@ -81,10 +82,11 @@
           |
           v
   [5] MUX + ตรวจยืนยัน ..................... npm run mux
-          concat + loudnorm 2 ผ่าน -> -15.5 LUFS ตรวจด้วย ffprobe
+          เลือกได้: npm run sfx -> sfx.wav
+          chunks + narration + bed [+ SFX] -> loudnorm 2 ผ่าน ตรวจด้วย ffprobe
           |
           v
-      final-v1.mp4  (1080x1920, faststart)  =>  Reels / TikTok / YouTube
+      final.mp4     (1080x1920, faststart)  =>  Reels / TikTok / YouTube
 ```
 
 </details>
@@ -101,7 +103,7 @@ npm run stub                             # timing ประมาณการ �
 npm run stills -- 1,5,10                 # แล้วเปิด stills/sheet.jpg
 ```
 
-> **คำสั่ง Python:** ใช้ `py` บน Windows หรือ `python3` บน macOS/Linux ถ้า `python` ไม่พบ
+> **คำสั่ง Python:** ใช้ `python` บน Windows, `python3` บน macOS/Linux — pipeline จะลอง `python` จาก PATH ก่อน แล้วจึง `python3` และ `py` ตามลำดับ ถ้า `python` ดันเปิด Microsoft Store ให้ปิด App Execution Alias หรือตั้ง `PYTHON=<path เต็มของ python.exe>`
 
 ถ้า sheet มีตัวละครกับซับแสดง pipeline ทำงานแล้ว — หรือเปิด `preview.html` ลากดู demo สดได้เลย ต่อด้วย **[คู่มือ quickstart](docs/getting-started/01-quickstart.md)** เพื่อผลิตวิดีโอเต็มเรื่องแรก
 
@@ -117,10 +119,10 @@ npm run stills -- 1,5,10                 # แล้วเปิด stills/sheet
 |---|---|
 | [docs/README.md](docs/README.md) | ศูนย์รวมเอกสาร + ลำดับการอ่าน |
 | [docs/getting-started/01-quickstart.md](docs/getting-started/01-quickstart.md) | ศูนย์ถึงวิดีโอแรก ทีละขั้น |
-| [docs/authoring/01-scenes.md](docs/authoring/01-scenes.md) | เขียนฉาก, API ของ runtime, safe zone, หลุม cam() zoom |
-| [docs/authoring/02-dialogue-audio.md](docs/authoring/02-dialogue-audio.md) | ฟอร์แมตบท, segments.json, เสียง TTS, ตาราง tempo |
-| [docs/authoring/03-cinematic.md](docs/authoring/03-cinematic.md) | ตัวละครมนุษย์สมจริง ฉากหลังหลายชั้น ระบบน้ำ และ frame treatment |
-| [docs/authoring/04-maps.md](docs/authoring/04-maps.md) | แผนที่แอนิเมชันจากข้อมูลจริง: projection, flow path, ภูเขาแบบ hachure, จุดเมือง |
+| [docs/authoring/01-scenes.md](docs/authoring/01-scenes.md) | เขียนฉาก, API ของ runtime, safe zone, keyword reveal, หมึก, transition และ impact motion |
+| [docs/authoring/02-dialogue-audio.md](docs/authoring/02-dialogue-audio.md) | ฟอร์แมตบท, segments.json, เสียง TTS, tempo, เพลงพื้นหลัง และ SFX |
+| [docs/authoring/03-cinematic.md](docs/authoring/03-cinematic.md) | ตัวละครมนุษย์สมจริง ฉากหลังหลายชั้น ระบบน้ำ frame treatment และภาพถ่ายประกอบ |
+| [docs/authoring/04-maps.md](docs/authoring/04-maps.md) | แผนที่แอนิเมชัน: projection, routes/regions, morphing, raster basemaps และ flow paths |
 | [docs/authoring/05-parameterized.md](docs/authoring/05-parameterized.md) | parameterized rendering — วิดีโอหลาย variant จากโปรเจกต์เดียว |
 | [docs/delivery/01-qc-publish.md](docs/delivery/01-qc-publish.md) | QC 7 ข้อ, สเปก Reels/TikTok, กฎเปิดเผยเนื้อหา AI |
 | [docs/testing/README.md](docs/testing/README.md) | test pyramid — กลยุทธ์, unit, e2e, CI |
@@ -130,6 +132,8 @@ npm run stills -- 1,5,10                 # แล้วเปิด stills/sheet
 | [examples/legacy/thai-origins/](examples/legacy/thai-origins/) | ตัวอย่างสไตล์ cinematic: แผนที่แอนิเมชัน ตัวละครสมจริง บรรยากาศ (เฉพาะโค้ด) |
 | [CODEBASE.md](CODEBASE.md) | แผนที่ repo ฉบับ 5 นาที |
 | [AGENTS.md](AGENTS.md) | กฎ 5 ข้อของการพัฒนา — อ่านก่อน contribute |
+| [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | ขั้นตอนร่วมพัฒนาและแนวปฏิบัติชุมชน |
+| [SECURITY.md](SECURITY.md) | วิธีรายงานช่องโหว่แบบส่วนตัวและขอบเขตความปลอดภัย |
 | [CHANGELOG.md](CHANGELOG.md) | ประวัติเวอร์ชัน |
 
 ## 🧭 หลักการหลัก
@@ -145,8 +149,8 @@ npm run stills -- 1,5,10                 # แล้วเปิด stills/sheet
 ├── new-project.py            # scaffold โปรเจกต์คำสั่งเดียว
 ├── engine/                   # สคริปต์ pipeline (thin shells) + lib/ (logic รวมทั้งหมด)
 ├── template/                 # โครงเรื่องที่ผู้ใช้ได้รับ
-│   ├── core/                 #   runtime kernel — primitives, registry, motion, camera (ห้ามแก้)
-│   ├── features/             #   character/subtitles/environment/cards + optional atmosphere/people/sketch/globe/tree/map (ห้ามแก้)
+│   ├── core/                 #   runtime kernel — primitives, registry, motion, camera, ink, SFX (ห้ามแก้)
+│   ├── features/             #   character/subtitles/environment/cards/transitions + optional atmosphere/people/sketch/globe/tree/map/photo (ห้ามแก้)
 │   ├── story/                #   ส่วนที่เขียนเอง: style.js, dialogue.txt, segments.json, srchips.js
 │   ├── preview.html          #   live scrubber — ไม่ต้องมี server
 │   ├── skills/               #   agent skills: aiyu-authoring / aiyu-pipeline / aiyu-cinematic
@@ -163,10 +167,7 @@ npm run stills -- 1,5,10                 # แล้วเปิด stills/sheet
 
 ## 🗺️ Roadmap
 
-- [ ] การ์ดและ transition เพิ่มใน runtime
 - [ ] โปรไฟล์เอาต์พุตแนวนอน (16:9)
-- [x] ~~เชื่อม TTS generation คำสั่งเดียว~~ — ออกแล้วใน `tools/tts-gen`
-- [ ] ตัวอย่างการเรนเดอร์วิดีโอบน CI
 
 มีไอเดียหรือ feedback ยินดีครับ — เปิด issue ได้เลย
 

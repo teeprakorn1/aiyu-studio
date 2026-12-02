@@ -85,7 +85,9 @@ test('skills and authoring docs never teach retired or wrong forms', () => {
 });
 
 const API = [
-  ['template/core/base.js', ['TXT', 'fitTXT', 'srnd', 'noise2', 'mixHex', 'hexA', 'RRECT', 'CIRC', 'LINE', 'LIMB', 'PATH', 'SHAPE']],
+  ['template/core/base.js', ['TXT', 'fitTXT', 'srnd', 'noise2', 'morphPts', 'mixHex', 'hexA', 'RRECT', 'CIRC', 'LINE', 'LIMB', 'PATH', 'SHAPE']],
+  ['template/core/ink.js', ['inkPts', 'inkPath']],
+  ['template/core/sfx.js', ['sfxCue', 'sfxWord', 'sfxCues']],
   ['template/features/cards.js', ['pop', 'chip', 'quoteCard', 'chartCard']],
   ['template/features/environment.js', ['rain', 'wall', 'floorY', 'city', 'stars', 'glow', 'win', 'lamp', 'rim', 'circuitField', 'tint', 'vig']],
   ['template/features/globe.js', ['dotGlobe', 'globeArc', 'globeMark']],
@@ -108,6 +110,20 @@ test('documented call signatures use the runtime parameter names, in order', () 
           if (!ok) problems.push(`${path.relative(ROOT, doc)}: ${name}(${args}) — runtime is ${name}(${decl.params.join(', ')})`);
         }
       }
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
+test('every mux command example carries the required --concat flag', () => {
+  const problems = [];
+  for (const file of TEACHING) {
+    const rel = path.relative(ROOT, file).replaceAll('\\', '/');
+    for (const [ln, line] of readNorm(file).split('\n').entries()) {
+      // an invocation with flags but no --concat is a broken copy-paste (mux hard-fails without it)
+      if (/npm run mux --/.test(line) && !line.includes('--concat')) problems.push(`${rel}:${ln + 1}: mux flags without --concat — ${line.trim().slice(0, 90)}`);
+      // inside the skills pack even a bare mention is copy-paste bait — agents follow skills literally
+      if (rel.includes('template/skills') && line.includes('npm run mux') && !line.includes('--concat')) problems.push(`${rel}:${ln + 1}: skills must never show mux without --concat — ${line.trim().slice(0, 90)}`);
     }
   }
   assert.deepEqual(problems, []);

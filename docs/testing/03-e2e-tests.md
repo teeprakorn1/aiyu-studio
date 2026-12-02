@@ -21,6 +21,7 @@ then walks the real user journey through the public npm interface:
 | invalid render input | reversed/invalid video ranges fail loudly and never print a success message |
 | output protection | `render` and `publish` refuse to overwrite existing versions without `--force` |
 | `npm run mux` | the full mux pipeline self-verifies: loudness, faststart moov-before-mdat, output shape per ffprobe, frame count = fps x duration, every hard gate |
+| `npm run sfx` | declared cues extract to `sfx-cues.json`, synthesize to `sfx.wav`, and mux detects/mixes the SFX track as a third input; WAV determinism is covered by unit tests |
 
 ### `determinism.test.mjs` — the law with teeth
 
@@ -34,6 +35,13 @@ Includes the inverse sanity check: two **different** timestamps must render diff
 content — otherwise "identical" proves nothing.
 It also checks render-order independence, optional-module determinism, and visual goldens.
 
+The **parallel-chunk seam proof** renders the same one second of video three ways — one serial
+`0,1` render and the two half-range chunks `0,0.5` + `0.5,1` — then asserts the chunk frame
+counts sum exactly to the serial count (no frame lost or duplicated at the boundary) and the
+first frame of the second chunk is pixel-aligned with the same timestamp inside the serial
+render. This is the end-to-end form of the publish invariant: parallel rendering must not
+shift time.
+
 ### `preview.test.mjs` — the browser harness
 
 Opens `preview.html` in a real browser and tests the transport like a user:
@@ -41,7 +49,7 @@ Opens `preview.html` in a real browser and tests the transport like a user:
 - page loads without errors
 - seek updates the time display and current line
 - the video canvas paints non-black content
-- optional atmosphere/people/globe/tree modules execute real drawing paths rather than merely loading
+- atmosphere/people and map modules execute real drawing paths rather than merely loading
 - the waveform layer is painted on the timeline
 - clicking at 75% of the timeline seeks to ~75% of duration
 - A-B loop marks appear in the transport and playback wraps back to A instead of running past B

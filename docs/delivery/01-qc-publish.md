@@ -17,6 +17,8 @@
 - **The bed check is opt-in.** Without `--pause` and `--speech`, mux prints a skip note. Pick a region that is really silent in your narration (e.g. between two scenes). A window inside speech gives a meaningless reading.
 - **True-peak ceiling:** AAC encoding adds roughly 0.1–0.3 dB of overshoot. `--loudness-tp` is the desired post-encode ceiling (default −1.5 dBTP); mux subtracts `--tp-headroom` (default 0.3 dB) internally so loudnorm targets −1.8 dBTP and the encoded file still verifies at −1.5 dBTP. Set `--verify-tp` only when a platform requires a different post-encode ceiling — do not solve overshoot by making the ceiling stricter.
 - **Auto-ducking (`--bed-duck`)** changes bed semantics by design: the bed dips under speech and rises in pauses, so the static-mode 20–24 dB pause-vs-speech window no longer applies — read the printed values as information, and judge the balance by ear in a real pause. Ducking is driven by the narration energy itself (ffmpeg `sidechaincompress`), so it works equally for recorded and synthesized voices.
+- **Generated SFX is part of the measured mix.** If `sfx.wav` exists, mux auto-detects it as a third input and loudness is normalized after narration + bed + SFX are combined. Rebuild it with `npm run sfx` when cues change; remove it deliberately if the production should return to the 2-input mix.
+- The optional pause-vs-speech RMS check measures the **final mixed audio**, not the bed in isolation. Choose regions without SFX hits or they can raise the pause reading and skew the result.
 - **A chunk boundary coinciding with a scene cut** always measures high frame difference because the picture genuinely changes — it's not a broken seam; verify continuity of audio/props within the scene instead
 
 ## File versioning

@@ -10,9 +10,9 @@ with something stronger than good intentions.
 
 ```
         ┌───────────────┐
-        │   e2e  (3)    │  minutes — real scaffold, real ffmpeg renders, real browser
+        │   e2e  (4)    │  minutes — real scaffold, real ffmpeg renders, real browser
         ├───────────────┤
-        │  unit (~140+) │  seconds — pure logic, no browser, no renders
+        │  unit (~280)  │  seconds — pure logic, no browser, no renders
         └───────────────┘
 ```
 
@@ -29,9 +29,10 @@ named failure mode — not because coverage metrics demand it.
 
 ## The architectural enablers (why these tests are even possible)
 
-1. **Pure logic was extracted into `engine/lib/`** during the v0.3.0 restructure —
-   `cli-args`, `loudness`, `ffmpeg`, `mp4-verify`, `chunking` are importable modules.
-   Before that, the logic lived inside executable scripts and could not be imported at all.
+1. **Pure logic lives in importable `engine/lib/` modules** — the v0.3.0 restructure extracted
+   the first set (`cli-args`, `loudness`, `ffmpeg`, `mp4-verify`, `chunking`), and later releases
+   added `delivery`, `render-page`, `frame-renderer`, and `python`. Logic left inside executable
+   scripts cannot be imported at all.
 2. **Motion curves are pure functions** — `ease`/`springy` never touch the DOM, so they
    run in plain Node through the load-script harness.
 3. **Classic scripts share global scope the same way script tags do** —

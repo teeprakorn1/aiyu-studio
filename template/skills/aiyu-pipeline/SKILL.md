@@ -33,7 +33,8 @@ story/dialogue.txt + story/segments.json + vo/*.wav
   → npm run stub / npm run mix     talk.js + narration.wav  (the only timing truth)
   → preview.html + npm run stills  layout QC — BEFORE any render
   → npm run publish -- --chunks=N  parallel render → out/v1_*.mp4
-  → npm run mux                    loudness-normalized final-v1.mp4 (ffprobe-verified;
+  → npm run sfx                      optional: extract story cues + synthesize sfx.wav
+  → npm run mux -- --concat=out/v1concat.txt   loudness-normalized final-v1.mp4 (ffprobe-verified;
                                    video stream-copied when chunks carry delivery color, otherwise re-encoded once)
 ```
 
@@ -86,6 +87,7 @@ Recommended order: write dialogue → stub → finish scenes → generate voices
 - **Never overwrite older versions** — `--out` is `v1` by default; increment: `--out=v2`, `--out=v3` (publish chunks → `out/v2_*.mp4`, mux `--out=final-v2.mp4`). `render`, `publish`, and `mux` all refuse to overwrite an existing output unless `--force` is passed. mux writes `<out>.partial.mp4` and renames it into place only after every QC gate passes — an interrupted mux leaves no misleading final file.
 - **Never commit media** — `vo/*.wav`, `out/`, `*.mp4` are gitignored
 - `bed.wav` (music bed) is a **required** mux input — create/copy it into the project root before muxing; keep it quiet
+- `sfx.wav` is optional — declare line/word-keyed cues with `sfxCue()`/`sfxWord()` in `story/style.js`, then run `npm run sfx` before mux. When present it becomes the third audio input; when absent the existing narration+bed mix is unchanged.
 
 | ❌ WRONG | ✅ CORRECT |
 |---|---|
@@ -118,7 +120,7 @@ Recommended order: write dialogue → stub → finish scenes → generate voices
 - `npm run publish -- --chunks=4` — parallel chunk count (default usually fine; more chunks = more browser processes)
 - `--crf` / `--preset` — encoding quality/speed, validated and forwarded to every chunk
 - `npm run render -- video 0,10 --out=<new-prefix>` — single-range test render; the range is a positional `from,to` in seconds (see `--help`)
-- `npm run mux -- --loudness-tp=-1.5 --tp-headroom=0.3` — desired post-encode true-peak ceiling plus AAC overshoot headroom; `--verify-tp` overrides the delivery ceiling only when needed
+- `npm run mux -- --concat=out/v1concat.txt --loudness-tp=-1.5 --tp-headroom=0.3` — desired post-encode true-peak ceiling plus AAC overshoot headroom; `--verify-tp` overrides the delivery ceiling only when needed
 - mux video is adaptive: chunks rendered by the current engine already carry BT.709 delivery color and are stream-copied (mux finishes in seconds, no second lossy encode); legacy untagged chunks — or any mix of the two forms — are re-encoded once with per-input conversion, so copying untouched chunks across an engine upgrade stays color-correct
 
 ## Word timing sources (karaoke + rvw)

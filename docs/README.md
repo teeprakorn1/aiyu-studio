@@ -11,10 +11,10 @@ docs/
 │   └── 01-quickstart.md          zero to first video, step by step + scaffolded structure
 ├── authoring/
 │   ├── README.md                 authoring guide index
-│   ├── 01-scenes.md              scenes in style.js · runtime API · safe zones
-│   ├── 02-dialogue-audio.md      dialogue · segments.json · TTS · tempo
-│   ├── 03-cinematic.md           realistic humans · layered backgrounds · water · frame treatments
-│   ├── 04-maps.md                animated data-driven maps · flow paths · hachure mountains
+│   ├── 01-scenes.md              scenes in style.js · runtime API · safe zones · ink · transitions · impact motion
+│   ├── 02-dialogue-audio.md      dialogue · segments.json · TTS · tempo · music bed · SFX
+│   ├── 03-cinematic.md           realistic humans · layered backgrounds · water · frame treatments · photo evidence
+│   ├── 04-maps.md                animated data-driven maps · routes/regions · morphing · raster basemaps
 │   ├── 05-parameterized.md       data-driven variants · batch rendering
 │   ├── 06-globe.md               dot-matrix globe · great-circle arcs · markers
 │   └── 07-trees.md               tidy tree diagrams · lineage/succession stories
@@ -32,7 +32,7 @@ docs/
 │   ├── 02-unit-tests.md          unit suite · load-script harness · adding tests
 │   ├── 03-e2e-tests.md           pipeline · determinism · preview · golden stills · platform traps
 │   └── 04-ci.md                  workflow anatomy · reproducing CI locally
-└── images/                       shared screenshots + pipeline diagram used by the repo READMEs
+└── images/                       shared screenshots + SVG pipeline diagram used by the repo READMEs
 ```
 
 ## Recommended path

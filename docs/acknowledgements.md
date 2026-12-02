@@ -153,6 +153,32 @@ v3.1.3 — layout algorithms for hierarchical data: node-link tree diagrams, tre
 
 Public-domain vector map data at 1:10m / 1:50m / 1:110m scales — the source of every `mapdata*.js` dataset that drives `features/map.js`: land rings, coastlines, scaleranked rivers, and borders including the dashed "disputed" class. Story-level tools simplify the GeoJSON into compact `MAPDATA`/`MAPDATA_DETAIL` objects; the downloads themselves are never committed. The rendering technique on top of it (hachure relief, coastal shelf glow, tiny-islet rejection, geo-anchored camera, tapered flow paths) is internal — proven in `thai-origins` and ported upstream in this release.
 
+### [dicebear/dicebear](https://github.com/dicebear/dicebear) (MIT) — studied for the srnd upgrade (v0.8.0)
+
+The procedural avatar library whose seven language ports produce byte-identical output.
+
+**Adopted as technique, not dependency** (no code copied as-is — the constants are the published FNV-1a/Mulberry32 reference values): seeded randomness addressed by string keys, and the central insight that deterministic hashing must be integer arithmetic only (`Math.imul`+XOR) — transcendental functions are not bit-exact across JS engines, so any hash built on `Math.sin` amplifies sub-ulp engine differences into wholly different random streams. Our `srnd` implementation was rewritten on that basis; the semantic dotted-key idiom (`motes.7.3.x`) replaces numeric seed arithmetic in the template.
+
+**Rejected:** the library itself (zero-runtime-deps rule; avatars are SVG, the engine is canvas-only); the variant/component system for now — noted as a design reference for a future declarative variation feature.
+
+### [veltman/flubber](https://github.com/veltman/flubber) (MIT) — studied for shape morphing (v0.8.0)
+
+The shape-interpolation library behind countless morphing data-visualization animations.
+
+**Adopted as technique, not dependency** (reimplemented from the published approach — no code copied): the central insight that **point correspondence is the real problem of morphing**, and the pipeline that solves it — winding normalization via signed area, resampling so no edge dominates the sampling, arc-length point insertion so added vertices carry geometric meaning, and brute-force rotation alignment minimizing total squared error. Once correspondence is established the interpolation itself is trivial; flubber's enduring contribution is recognizing where the difficulty lives. Our `morphPts` differs in one detail: bisection produces evenly spaced subdivisions rather than repeated midpoint halving.
+
+**Rejected:** the library itself (unmaintained since 2017, and the template stays zero-runtime-deps); `separate`/`combine` one-to-many morphing (needs earcut triangulation plus topojson arc merging — two heavy dependencies solving a problem documentary storytelling does not have); SVG path-string parsing (the engine is canvas-only); `fromCircle`/`fromRect` primitive reveals (no use case yet — noted as a future idea).
+
+### [steveruizok/perfect-freehand](https://github.com/steveruizok/perfect-freehand) (MIT) — studied for ink strokes (v0.8.0)
+
+The pressure-sensitive freehand stroke library behind tldraw's ink.
+
+**Adopted as technique, not dependency** (reimplemented from the published approach — no code copied): the central insight that **a variable-width stroke is one polygon, not many segments** — project each polyline point perpendicular to the path by a pressure-scaled radius, then close the two sides with caps, yielding continuous edges in a single fill instead of ~100 stepped stroke operations. Also adopted: the radius formula coupling pressure and thinning, independent start/end tapering with per-end easings (fast-in quadratic at the start, cubic falloff at the end), direction-vector blending weighted by segment alignment so corners bisect instead of folding, and round fans for turns sharper than 90°.
+
+**Diverged deliberately:** perfect-freehand simulates pressure from input velocity because it serves live drawing. The template has no input device, so pressure is a seeded noise field sampled along the running length — organic wobble that stays a pure function of geometry, preserving bit-exact parallel chunk rendering. This adaptation has no counterpart in the original.
+
+**Rejected:** the library itself (the template stays zero-runtime-deps); streamline input smoothing (there is no noisy input to smooth); stylus pressure input plumbing; flat caps (round caps fit the parchment/ink register); the end-noise trimming heuristic (authored polylines carry no hand tremor).
+
 ## The production crucible
 
 The pipeline was hardened through real production: `jensen-legend` v3–v7 (tempo scaling, safe-zone discipline for Reels/TikTok, parallel chunk rendering, loudness-standardized muxing — see [examples/v010-jensen-legend/01-jensen-pipeline.md](examples/v010-jensen-legend/01-jensen-pipeline.md)), `thai-origins` (the cinematic techniques that became the feature modules), and `tai-speaking-peoples` (grouped narration, 4-row subtitles, true-peak headroom, deterministic rasterization — see [examples/v070-tai-speaking-peoples/](examples/v070-tai-speaking-peoples/)). Lessons paid for with actual published iterations — the kind of knowledge no amount of reading other people's code provides.

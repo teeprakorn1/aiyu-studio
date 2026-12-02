@@ -20,9 +20,9 @@ You get:
 
 ```
 my-story/
-├── engine/         the pipeline machinery — never edit (mix/render/publish/mux/measure + lib/)
+├── engine/         the pipeline machinery — never edit (mix/render/publish/mux/measure/sfx + lib/)
 ├── core/           runtime kernel — never edit
-├── features/       characters, subtitles, cards, environment + optional atmosphere/people/globe/tree/sketch/map — never edit
+├── features/       characters, subtitles, cards, environment + optional atmosphere/people/globe/tree/sketch/map/photo/transitions — never edit
 ├── story/          ← everything you write lives here: style.js, srchips.js, dialogue.txt, segments.json
 ├── preview.html    live scrubber — open in a browser, no server needed
 ├── skills/         agent skills — point your coding agent here before it touches story/
@@ -85,6 +85,7 @@ npm run mux -- --concat=out/v1concat.txt --out=final-v1.mp4   # narration.wav/be
 ```
 
 - `bed.wav` is **required** — the template does not ship a music bed. Put any audio file at `bed.wav` (quiet music or silence; it is looped under the narration). See [02-dialogue-audio.md](../authoring/02-dialogue-audio.md).
+- Optional sound effects: if scenes declare `sfxCue()`/`sfxWord()`, run `npm run sfx` before mux; `sfx.wav` is then auto-detected as a third mux input.
 - `--out` defaults to `final.mp4` in the project folder.
 - Mux normalizes to −15.5 LUFS, applies faststart, and runs ffprobe verification automatically.
 - The bed-vs-speech check runs only if you pass `--pause=a-b --speech=c-d` at real regions of your film — see [qc-publish.md](../delivery/01-qc-publish.md).

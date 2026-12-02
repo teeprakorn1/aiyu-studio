@@ -268,6 +268,31 @@ defineMap({
 Routes and regions are projected once in `defineMap` — never rebuild geometry
 per frame, and never filter raw lon/lat arrays inside a scene.
 
+## Territory morphing — `morphRegion(keyA, keyB, p, opts)`
+
+The transformation beat: one named region turning into another — empire expansion,
+shifting control zones, borders changing across eras. `p = 0` draws region A exactly,
+`p = 1` draws region B exactly, and the shapes interpolate smoothly in between
+(vertex correspondence is computed once with the flubber-style pipeline: consistent
+winding, arc-length resampling, rotation alignment — see `morphPts` in core).
+
+```js
+// inside focusCam — the morph lives in world space and zooms with the map
+morphRegion('sukhothai-1350', 'sukhothai-1430', rv(o, 5, 2), {
+  fill: 'rgba(199,155,74,.35)', stroke: 'rgba(255,244,220,.85)', width: 2.5,
+});
+```
+
+Unlike the reveal vocabulary this is **not** an entrance — it always draws.
+Control visibility with `opts.alpha` (or your own fade), never with `p`. The
+interpolator is memoized per region pair; never try to rebuild it per frame.
+
+**Best-guess morphing:** very dissimilar shapes can self-intersect mid-transition.
+Eyeball the beat at several `p` values like any other visual. Regions must be
+simple polygons without holes. For shapes outside the map vocabulary, the same
+engine is exported as `morphPts(fromPts, toPts)` in core — feed it any two
+`[[x, y], …]` rings and draw the result with `PATH`/`SHAPE`.
+
 ## Raster basemaps (satellite imagery)
 
 `mapImage(img, bbox, {alpha, filter})` pins an already-loaded image to the

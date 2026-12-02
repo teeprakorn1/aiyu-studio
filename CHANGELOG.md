@@ -4,16 +4,38 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.8.0] - 2026-12-02
+
+Feature and correctness release — deterministic integer randomness, richer map/vector vocabulary, and an opt-in editorial layer (SFX, transitions, impact motion). **Breaking:** `srnd` now uses integer arithmetic; composition and timing are unchanged, but decorative scatter/jitter/grain patterns land differently. Goldens were rewritten for this reason.
 
 ### Added
 
-- **`defineMap` accepts `regions` and `routes`:** named lon/lat polygons (projected once, with center/bbox/span) and real-geometry polylines with baked style — the data layer for atlas narratives. Ported from the sukhothai-amphoe production grammar.
-- **`features/map.js` route runtime:** `mapRoute(key, p, opts)` — progressive reveal along the true arc length with underlay/glow/core passes and optional region clipping; `mapRoutePoint` — segment-accurate nearest point for label placement; `mapTag` — paper pill label; `partialPts` — the pure arc-length helper.
-- **`mapRegion` and `mapRegionReveal`:** region geometry handles for highlights and camera poses, plus sequential district lighting driven by a single progress value.
-- **`mapImage`:** geo-rectified raster (satellite) basemap layers pinned by lon/lat bbox, composited inside the camera transform.
-- **`core/camera.js` tour primitives:** `camAt` (world-anchored transform) and `mixPose` (pure pose blending) for continuous camera travel without hard cuts.
-- **`features/photo.js` (new optional module):** `photoFullscreen` — multi-photo Ken Burns beats with per-photo focus points; `photoCard` — polaroid evidence cards; `leaderLine` — screen-space connectors; `photoBeatAt` — the pure timing helper.
+- **Runtime editorial layer:** `core/sfx.js` line/word-keyed SFX declarations (`sfxCue`/`sfxWord`) resolved offline against talk.js, built with `npm run sfx`, and mixed as an optional third mux input; opt-in `defineTransitions()` (`ink`/`flash`) with scene-local `st`/`sd`; deterministic `shakeAmp`/`stampIn`/`breath` motion helpers.
+- **Runtime randomness:** `srnd` accepts semantic string keys (`srnd('motes.7.3.x')`) while numeric seeds remain compatible.
+- **Runtime maps:** `defineMap` regions/routes; `mapRoute`, `mapRoutePoint`, `mapTag`, `mapRegion`, `mapRegionReveal`, and `mapImage` for atlas narratives, region lighting, and geo-rectified raster basemaps.
+- **Runtime vector vocabulary:** `core/ink.js` variable-width ink outlines and write-on strokes; `morphPts`/`morphRegion` closed-shape morphing; `camAt`/`mixPose` camera tours; optional `features/photo.js` for Ken Burns beats, evidence cards, and leader lines. Techniques adopted from perfect-freehand and flubber — see docs/acknowledgements.md.
+- **Engine:** shared frame-grid duration policy (`engine/lib/delivery.mjs`), extracted render-page/frame-loop modules, and shared Python interpreter resolution (`engine/lib/python.mjs`).
+- **Tests:** new deterministic coverage for srnd, morphing, ink, SFX, transitions, choreography, delivery, rendering, Python resolution, version sync, and parallel-chunk seams.
+- **CI:** weekly Dependabot PRs for npm, pip tooling, and GitHub Actions.
+
+### Changed
+
+- **Breaking:** `srnd` reimplemented as integer arithmetic (FNV-1a + Mulberry32), replacing the non-bit-exact sine hash; see Upgrading for the visual compatibility impact.
+- **Examples:** `examples/active/tai-speaking-peoples` modernized onto upstream `features/map.js`, with film-specific vocabulary kept local.
+- **Engine:** `publish` duration overrides and talk.js-derived duration follow the 30 fps frame grid instead of padding to whole seconds.
+- **Tests/docs:** JSDoc enforcement expanded to all core/features/engine-lib exports; unit tests are glob-discovered; mux examples carry `--concat`; Python/PATH guidance corrected.
+- **Docs/skills:** synced for SFX, transitions, scene-local timing, choreography, `srnd`, morphing, ink, and the new modules.
+
+### Fixed
+
+- `render.mjs` initial viewport matches the vertical canvas instead of transposing width/height.
+- `render` fails fast with ffmpeg diagnostics when the encoder dies mid-render instead of hanging or crashing on EPIPE.
+
+### Upgrading from 0.7.1
+
+- Re-rendered output differs in decorative scatter/grain/jitter patterns. Pin the previous engine if byte-similar output matters; otherwise re-tune visually tuned seeds by eye.
+- Numeric seeds still work. When touching scatter code, prefer dotted string keys for self-documenting, collision-resistant channels.
+- Delete copy-pasted local `srnd` definitions in `story/style.js`; they shadow the fixed primitive with the retired sine hash.
 
 ## [0.7.1] - 2026-12-02
 
@@ -249,7 +271,8 @@ First public release — extracted from the real production of `jensen-legend` (
 - `examples/jensen-legend/` reference implementation (code only)
 
 
-[Unreleased]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.5.0...v0.6.0

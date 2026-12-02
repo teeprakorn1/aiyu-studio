@@ -5,7 +5,7 @@
 **Video-as-code for vertical documentaries.** Write scenes in JavaScript, narrate with TTS, and render publish-ready 1080×1920 videos for Reels & TikTok — no video editor, no timeline scrubbing, no manual subtitle sync.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.8.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=for-the-badge)](#requirements)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge)](#contributing)
 
@@ -40,6 +40,7 @@ Vertical documentaries are repetitive to produce: sync subtitles by hand, resize
 - **Safe-zone discipline** — built-in margins keep text clear of Reels/TikTok UI overlays; QC live in the preview, then with stills before committing to a full render
 - **Parallel chunked rendering** — multiple headless browser processes render disjoint timeline segments simultaneously
 - **Broadcast loudness** — two-pass loudnorm to −15.5 LUFS with true-peak limiting, verified by ffprobe after muxing; optional `--bed-duck` sidechain compression ducks the music bed under speech and lets it rise in pauses
+- **Editorial and atlas vocabulary (0.8.0)** — deterministic SFX cues, ink strokes, cut-covering transitions, impact choreography, semantic random keys, map routes/regions/morphs, and photographic evidence; SFX is opt-in via `npm run sfx`
 - **Cinematic feature modules** — optional `features/atmosphere.js` (multi-stop skies, atmospheric depth, living water, weather, film grain) and `features/people.js` (realistic walk-cycle humans), extracted from the `thai-origins` production in [examples/legacy/](examples/legacy/thai-origins/) — plus `features/globe.js` (dot-matrix globe with real lat/lon, great-circle arcs) and `features/tree.js` (tidy tree diagrams) for stories spanning the world or a lineage — and `features/map.js` (`defineMap`/`mapBase`/`focusCam`/`flowPath`) for data-driven regional maps
 - **Chrome or Chromium** — automatic browser fallback chain; no Chrome license required
 - **Tested** — unit + end-to-end pyramid with zero added dependencies; determinism enforced by hash, not by hope
@@ -52,7 +53,7 @@ Vertical documentaries are repetitive to produce: sync subtitles by hand, resize
 
 ## 🏗️ How it works
 
-![Pipeline diagram](docs/images/pipeline-diagram.jpg)
+![Aiyu Studio pipeline: author, generate timing, review, render chunks, then mux and verify](docs/images/pipeline-diagram.svg)
 
 <details>
 <summary>🔍 <strong>View ASCII pipeline diagram</strong></summary>
@@ -64,7 +65,7 @@ Vertical documentaries are repetitive to produce: sync subtitles by hand, resize
   [1] INPUTS .................................. you write this
           story/dialogue.txt ... script, one cue per line, with speaker ids
           story/segments.json .. voice file -> line range groups + global tempo
-          story/style.js ....... scenes as canvas code over core/ + features/
+          story/style.js ....... scenes + optional SFX cues as canvas code over core/ + features/
           vo/*.wav + bed.wav ... voice takes + music bed, at project root
           |
           v
@@ -82,10 +83,11 @@ Vertical documentaries are repetitive to produce: sync subtitles by hand, resize
           |
           v
   [5] MUX + VERIFY ......................... npm run mux
-          concat chunks + 2-pass loudnorm -> -15.5 LUFS, ffprobe verified
+          optional: npm run sfx -> sfx.wav
+          chunks + narration + bed [+ SFX] -> 2-pass loudnorm, ffprobe verified
           |
           v
-      final-v1.mp4  (1080x1920, faststart)  =>  Reels / TikTok / YouTube
+      final.mp4     (1080x1920, faststart)  =>  Reels / TikTok / YouTube
 ```
 
 </details>
@@ -102,7 +104,7 @@ npm run stub                             # estimated timing — no audio needed 
 npm run stills -- 1,5,10                 # then open stills/sheet.jpg
 ```
 
-> **Python command:** use `py` on Windows, `python3` on macOS/Linux if `python` is not found.
+> **Python command:** use `python` on Windows, `python3` on macOS/Linux. On Windows the pipeline prefers `python` from PATH, then `python3`, then the `py` launcher — if `python` opens the Microsoft Store instead, disable that App Execution Alias or set `PYTHON=<full path to python.exe>`.
 
 If the sheet shows characters and subtitles, the pipeline works — or open `preview.html` and scrub the demo live. Continue with the **[quickstart guide](docs/getting-started/01-quickstart.md)** to produce your first full video.
 
@@ -118,10 +120,10 @@ If the sheet shows characters and subtitles, the pipeline works — or open `pre
 |---|---|
 | [docs/README.md](docs/README.md) | Documentation hub + reading order |
 | [docs/getting-started/01-quickstart.md](docs/getting-started/01-quickstart.md) | Zero to first video, step by step |
-| [docs/authoring/01-scenes.md](docs/authoring/01-scenes.md) | Scene writing, the runtime API, safe zones, the cam() zoom trap |
-| [docs/authoring/02-dialogue-audio.md](docs/authoring/02-dialogue-audio.md) | Dialogue format, segments.json, TTS voices, tempo table |
-| [docs/authoring/03-cinematic.md](docs/authoring/03-cinematic.md) | Realistic humans, layered backgrounds, water systems, frame treatments |
-| [docs/authoring/04-maps.md](docs/authoring/04-maps.md) | Animated data-driven maps: projection, flow paths, hachure mountains, city markers |
+| [docs/authoring/01-scenes.md](docs/authoring/01-scenes.md) | Scene writing, runtime API, safe zones, keyword reveals, ink, transitions, impact motion |
+| [docs/authoring/02-dialogue-audio.md](docs/authoring/02-dialogue-audio.md) | Dialogue format, segments.json, TTS voices, tempo, music bed, procedural SFX |
+| [docs/authoring/03-cinematic.md](docs/authoring/03-cinematic.md) | Realistic humans, layered backgrounds, water systems, frame treatments, photo evidence |
+| [docs/authoring/04-maps.md](docs/authoring/04-maps.md) | Animated maps: projection, routes/regions, morphing, raster basemaps, flow paths |
 | [docs/authoring/05-parameterized.md](docs/authoring/05-parameterized.md) | Parameterized rendering — many visual variants from one project |
 | [docs/delivery/01-qc-publish.md](docs/delivery/01-qc-publish.md) | 7-point QC, Reels/TikTok specs, AI-content disclosure |
 | [docs/testing/README.md](docs/testing/README.md) | The test pyramid — strategy, unit, e2e, CI |
@@ -131,6 +133,8 @@ If the sheet shows characters and subtitles, the pipeline works — or open `pre
 | [examples/legacy/thai-origins/](examples/legacy/thai-origins/) | Cinematic reference: animated map, realistic humans, atmosphere (code only) |
 | [CODEBASE.md](CODEBASE.md) | Five-minute map of this repository |
 | [AGENTS.md](AGENTS.md) | The five development laws — read before contributing |
+| [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Contribution workflow and community standards |
+| [SECURITY.md](SECURITY.md) | Private vulnerability reporting and security scope |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 
 ## 🧭 Core principles
@@ -146,8 +150,8 @@ If the sheet shows characters and subtitles, the pipeline works — or open `pre
 ├── new-project.py            # one-command project scaffolding
 ├── engine/                   # pipeline scripts (thin shells) + lib/ (all shared logic)
 ├── template/                 # the project skeleton users receive
-│   ├── core/                 #   runtime kernel — primitives, registry, motion, camera (never edit)
-│   ├── features/             #   character/subtitles/environment/cards + optional atmosphere/people/sketch/globe/tree/map (never edit)
+│   ├── core/                 #   runtime kernel — primitives, registry, motion, camera, ink, SFX (never edit)
+│   ├── features/             #   character/subtitles/environment/cards/transitions + optional atmosphere/people/sketch/globe/tree/map/photo (never edit)
 │   ├── story/                #   author inputs: style.js, dialogue.txt, segments.json, srchips.js
 │   ├── preview.html          #   live scrubber — no server needed
 │   ├── skills/               #   agent skills: aiyu-authoring / aiyu-pipeline / aiyu-cinematic
@@ -164,10 +168,7 @@ If the sheet shows characters and subtitles, the pipeline works — or open `pre
 
 ## 🗺️ Roadmap
 
-- [ ] More card types and transitions in the runtime
 - [ ] Landscape (16:9) output profile
-- [x] ~~One-command TTS generation integration~~ — shipped as `tools/tts-gen`
-- [ ] CI-based video rendering example
 
 Ideas and feedback welcome — open an issue.
 

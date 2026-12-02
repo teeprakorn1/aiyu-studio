@@ -1,6 +1,6 @@
 # template/ — project skeleton
 
-This folder is the starting point of every production (copied by `py new-project.py <dir>`, which copies both engine and template).
+This folder is the starting point of every production (copied by `python new-project.py <dir>` on Windows or `python3 new-project.py <dir>` on macOS/Linux; the scaffolder copies both engine and template).
 
 ## Files you edit per project
 
@@ -20,14 +20,24 @@ This folder is the starting point of every production (copied by `py new-project
 
 Condensed operational knowledge for coding agents — `skills/aiyu-authoring` (scene writing), `skills/aiyu-pipeline` (production commands/QC), `skills/aiyu-cinematic` (atmosphere/people/maps/globe/trees). Point your agent at them before asking it to touch `story/` — see `skills/README.md`.
 
-## Optional modules (loaded by index.html)
+## Runtime modules (loaded by index.html)
+
+All modules are included and loaded by both `index.html` and `preview.html`; optional means
+the feature is opt-in in story code.
 
 - `features/atmosphere.js` — skies, haze, hills, trees, clouds, birds, water, smoke, grain, vignette, caption scrim, label plates. Call them bare from style.js (`skyStops(...)`, `waterBody(...)`, `grainLayer()`)
 - `features/people.js` — `personTH(id, o)` realistic humans; project-specific appearances are registered with `definePeople()` in `story/style.js`
 - `features/sketch.js` — hand-drawn annotations: `sketchLine/sketchRect/sketchCircle/sketchArrow/sketchUnderline(x…, {seed, rough, boil, t})` — seed from the shape's ROLE never the frame; details `docs/authoring/01-scenes.md`
+- `core/base.js` (always loaded) — `srnd()` accepts numeric or semantic string keys; `morphPts()` interpolates closed polygon rings; details `docs/authoring/01-scenes.md` and `04-maps.md`
+- `core/motion.js` (always loaded) — deterministic `shakeAmp()`, `stampIn()`, and `breath()` choreography helpers; details `docs/authoring/01-scenes.md`
+- `core/camera.js` (always loaded) — `camAt()` and `mixPose()` for pure, world-anchored camera tours
+- `core/ink.js` (always loaded) — variable-width ink strokes: `inkPath(pts, p, {size, seed, taperStart, taperEnd})` reveals pen/brush lines progressively (p = arc fraction), `inkPts()` is the pure outline builder; details `docs/authoring/01-scenes.md`
+- `core/sfx.js` (always loaded) — declare offline sound cues with `sfxCue(name,line,opts)` / `sfxWord(name,line,word,opts)`; run `npm run sfx` before mux to synthesize the optional `sfx.wav`
+- `features/transitions.js` — optional cut-covering `ink` (sepia dip) / `flash` scene transitions via `defineTransitions()`; keys are the incoming scene's first dialogue-line index
+- `features/photo.js` — optional photographic evidence: `photoFullscreen()` Ken Burns beats, `photoCard()` evidence cards, and `leaderLine()` connectors; story code loads the images; details `docs/authoring/03-cinematic.md`
 - `features/globe.js` — `dotGlobe()` dot-matrix globe with real lat/lon, `globeArc()` great-circle arcs, `globeMark()` silhouette-culled markers; guide `docs/authoring/06-globe.md` in the aiyu-studio repository
 - `features/tree.js` — `treeDiagram()` tidy tree diagrams with overlap-free auto layout; guide `docs/authoring/07-trees.md` in the aiyu-studio repository
-- `features/map.js` — `defineMap()` + `mapBase()` layered regional maps (relief/rivers/borders/labels), `focusCam()` geo-anchored camera, `flowPath()`/`organicBlob()`/`cityMark()`; guide `docs/authoring/04-maps.md` in the aiyu-studio repository
+- `features/map.js` — `defineMap()` + `mapBase()` layered regional maps (relief/rivers/borders/labels), `focusCam()` geo-anchored camera, `flowPath()`/`organicBlob()`/`cityMark()`, atlas routes/regions (`mapRoute()`/`mapRoutePoint()`/`mapRegion()`/`mapRegionReveal()`/`mapTag()`), `mapImage()` raster basemaps, and `morphRegion()` territory morphing; guide `docs/authoring/04-maps.md` in the aiyu-studio repository
 
 All are IIFE-wrapped and export through `window`/`globalThis`. Copied legacy helper declarations can shadow them inside `story/style.js`, so remove duplicate helpers unless an override is intentional. Details: `docs/authoring/03-cinematic.md` and `docs/authoring/01-scenes.md` §6 + §12.
 

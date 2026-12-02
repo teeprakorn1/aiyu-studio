@@ -4,22 +4,14 @@
  * .cmd spawning is restricted; this avoids both ENOENT and DEP0190 argument concatenation.
  * ffmpeg and ffprobe resolve from PATH only, never from the current directory.
  */
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { resolveExecutable } from '../../engine/lib/exec.mjs';
+import { pythonCandidates, resolvePython } from '../../engine/lib/python.mjs';
 
-function resolvePython() {
-  if (process.env.PYTHON) return process.env.PYTHON;
-  const candidates = process.platform === 'win32' ? ['py', 'python', 'python3'] : ['python3', 'python', 'py'];
-  for (const cmd of candidates) {
-    let exe;
-    try { exe = resolveExecutable(cmd); } catch { continue; }
-    const r = spawnSync(exe, ['--version'], { stdio: 'ignore' });
-    if (!r.error && r.status === 0) return exe;
-  }
-  return candidates[0];
-}
-
-export const PY = resolvePython();
+// tests must exercise the exact resolution order production uses (engine/run-py.mjs) —
+// a divergent order would hide the Microsoft-Store-stub failure mode users actually hit.
+// fallback to the first candidate keeps a missing interpreter a downstream failure, as before.
+export const PY = resolvePython() || pythonCandidates()[0];
 
 const toolPath = cmd => (cmd === 'ffmpeg' || cmd === 'ffprobe' ? resolveExecutable(cmd) : cmd);
 

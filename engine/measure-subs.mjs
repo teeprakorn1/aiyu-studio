@@ -7,9 +7,9 @@
  *   node engine/measure-subs.mjs [--page=index.html] [--browser=path]
  */
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { parseArgs, assertKnownFlags, strFlag } from './lib/cli-args.mjs';
-import { resolvePlaywright, launchBrowser, awaitPageReady } from './lib/playwright-env.mjs';
+import { resolvePlaywright, launchBrowser } from './lib/playwright-env.mjs';
+import { openRenderPage } from './lib/render-page.mjs';
 import { resolveInside } from './lib/paths.mjs';
 
 /** project root — engine scripts always run from the project root (npm scripts guarantee it) */
@@ -25,12 +25,7 @@ async function main() {
   const pageFile = resolveInside(ROOT, strFlag(flags, 'page', pos[0] ?? 'index.html'));
   const browser = await launchBrowser(resolvePlaywright(ROOT), strFlag(flags, 'browser', process.env.CHROME_PATH));
   try {
-    const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
-    let pageError = '';
-    page.on('pageerror', e => { pageError = e.message; console.error('PAGE ERROR', e.message); });
-    await page.goto(pathToFileURL(pageFile).href);
-    await awaitPageReady(page);
-    if (pageError) throw new Error(`page script error: ${pageError}`);
+    const page = await openRenderPage(browser, { pageFile });
     const rows = await page.evaluate(() => TALK.lines.map(line => {
       const lay = layoutSubs(line.txt);
       return {

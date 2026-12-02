@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @file publish.mjs — parallel chunk render driver.
- * Splits the timeline into contiguous whole-second chunks and renders them
+ * Splits the timeline into contiguous chunks on whole-second boundaries and renders them
  * concurrently through render.mjs, then writes the ffmpeg concat list.
  */
 
@@ -16,6 +16,8 @@ import { planChunkJobs, escapeConcatPath } from './lib/chunking.mjs';
 import { validateX264 } from './lib/encoding.mjs';
 import { resolveInside } from './lib/paths.mjs';
 import { assertFreshOutputs } from './lib/outputs.mjs';
+import { deliveryEnd } from './lib/delivery.mjs';
+import { fmtTime } from './lib/render-spec.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 /** project root — engine scripts always run from the project root (npm scripts guarantee it) */
@@ -25,7 +27,7 @@ function usage() {
   console.log(`Usage: node publish.mjs [options]
 
 Options:
-  --duration=<sec>        Timeline end override in seconds (default: ceil(TALK.dur); ceiled to whole seconds)
+  --duration=<sec>        Timeline end override in seconds (default: talk.js dur, ceiled to the 30 fps frame grid)
   --chunks=6              Number of parallel chunks/renderer processes (integer 1..64)
   --page=index.html       Page passed through to render.mjs
   --browser=path          Chrome/Chromium binary passed through to render.mjs (env CHROME_PATH also propagates to all chunks)
@@ -75,7 +77,7 @@ async function main() {
   }
 
   const durationArg = flags.duration === undefined ? readTalk(path.join(ROOT, 'talk.js')).dur : numFlag(flags, 'duration', 0, { min: 0.001, max: 3600 });
-  const end = Math.ceil(durationArg);
+  const end = deliveryEnd(durationArg);
   const chunks = numFlag(flags, 'chunks', 6, { min: 1, max: 64, integer: true });
   const page = strFlag(flags, 'page', 'index.html');
   const outPrefix = strFlag(flags, 'out', 'v1');
@@ -95,7 +97,7 @@ async function main() {
   const encoding = validateX264(strFlag(flags, 'crf', '20'), strFlag(flags, 'preset', 'medium'));
   const jobs = planChunkJobs({ end, chunks, outPrefix, root: ROOT, page, browser: strFlag(flags, 'browser', undefined), crf: encoding.crf, preset: encoding.preset, force, renderScript });
 
-  console.log(`publish: ${chunks} parallel chunks, 0-${end}s, page=${page}, out=${outPrefix}`);
+  console.log(`publish: ${chunks} parallel chunks, 0-${fmtTime(end)}s, page=${page}, out=${outPrefix}`);
   console.log(`publish: machine reports ${os.cpus().length} logical CPUs; PW_PKG=${pwPkg}`);
   console.log(`publish: chunks: ${jobs.map(j => `[${j.from}-${j.to}]`).join(' ')}`);
 

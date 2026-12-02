@@ -34,19 +34,19 @@ test('readTalk parses generated payload without eval', () => {
   assert.equal(readTalk(path.join(TMP, 'talk-escaped.js')).lines[0].txt, 'x</script>');
 });
 
-test('publish dry-run derives ceil duration from talk.js and forwards encoding flags', () => {
+test('publish dry-run derives frame-grid duration from talk.js and forwards encoding flags', () => {
   const r = runNode([path.join(REPO, 'engine/publish.mjs'), '--chunks=2', '--out=x', '--crf=28', '--preset=fast', '--dry-run']);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /0-4s/);
+  assert.match(r.stdout, /0-3.2s/);
   assert.match(r.stdout, /--crf=28/);
   assert.match(r.stdout, /--preset=fast/);
 });
 
-test('publish duration override is ceiled rather than rounded down', () => {
-  const r = runNode([path.join(REPO, 'engine/publish.mjs'), '--duration=2.2', '--chunks=3', '--out=x', '--dry-run']);
+test('publish duration override is ceiled to the frame grid, never the whole second', () => {
+  const r = runNode([path.join(REPO, 'engine/publish.mjs'), '--duration=5.5', '--chunks=3', '--out=x', '--dry-run']);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /0-3s/);
-  assert.match(r.stdout, /\[0-1\] \[1-2\] \[2-3\]/);
+  assert.match(r.stdout, /0-5.5s/);
+  assert.match(r.stdout, /\[0-2\] \[2-4\] \[4-5.5\]/);
 });
 
 test('publish rejects unknown flags loudly', () => {

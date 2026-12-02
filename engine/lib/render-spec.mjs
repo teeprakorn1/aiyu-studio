@@ -39,3 +39,15 @@ export function parseVideoRange(raw) {
 export function outputNameFor(prefix, clip) {
   return clip ? `${prefix}_${clip.replace(',', '-')}.mp4` : `${prefix}.mp4`;
 }
+
+/**
+ * Format a seconds value for range strings and file names — 3 decimal places, trailing zeros trimmed.
+ * Frame-aligned ends at 30 fps are repeating decimals (157.8333...); ms rounding keeps names readable
+ * while staying within half a millisecond of the true frame time (0.015 frames — inside every rounding tolerance).
+ *
+ * @param {number} t - time in seconds
+ * @returns {string|number} number when integral, otherwise a 3-decimal string without trailing zeros
+ */
+export function fmtTime(t) {
+  return Number(t.toFixed(3));
+}

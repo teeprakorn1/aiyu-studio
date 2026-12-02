@@ -25,12 +25,12 @@ async function compareJpegPair(fileA, fileB) {
   try {
     const page = await browser.newPage();
     const a = readFileSync(fileA).toString('base64'), b = readFileSync(fileB).toString('base64');
-    return await page.evaluate(async ({ a, b }) => {
+    return await page.evaluate(async ({ a, b, kind }) => {
       const load = data => new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => resolve(img);
         img.onerror = reject;
-        img.src = 'data:image/jpeg;base64,' + data;
+        img.src = 'data:image/' + kind + ';base64,' + data;
       });
       const [ia, ib] = await Promise.all([load(a), load(b)]);
       if (ia.width !== ib.width || ia.height !== ib.height) return { meanDiff: 999, changedFrac: 1, widthA: ia.width, widthB: ib.width };
@@ -49,7 +49,7 @@ async function compareJpegPair(fileA, fileB) {
         if (d > 8) changed++;
       }
       return { meanDiff: sum / count, changedFrac: changed / count };
-    }, { a, b });
+    }, { a, b, kind: fileA.endsWith('.png') ? 'png' : 'jpeg' });
   } finally {
     await browser.close();
   }
@@ -159,4 +159,29 @@ test('optional modules, sketch annotations, and karaoke render identically acros
   assert.equal(sha(still(3.5)), first.b, 'karaoke frame differs across processes');
   render('stills', '3.5');
   assert.equal(sha(still(3.5)), first.b, 'frame differs when rendered alone');
+});
+
+test('parallel chunk frames are pixel-aligned with one serial render across the seam', () => {
+  // the seam invariant end-to-end: the first frame of chunk B must be the same pixels as the
+  // same timestamp inside one continuous serial render — parallel rendering must not shift time.
+  render('video', '0,1', '--out=seam-serial');
+  render('video', '0,0.5', '--out=seam-a');
+  render('video', '0.5,1', '--out=seam-b');
+  const probeFrames = f => Number(run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=nb_frames', '-of', 'csv=p=0', f], PROJ).trim());
+  const serial = path.join(PROJ, 'out', 'seam-serial_0-1.mp4');
+  const chunkA = path.join(PROJ, 'out', 'seam-a_0-0.5.mp4');
+  const chunkB = path.join(PROJ, 'out', 'seam-b_0.5-1.mp4');
+  assert.equal(probeFrames(serial), 30, 'serial 1s render must hold 30 frames');
+  assert.equal(probeFrames(chunkA) + probeFrames(chunkB), 30, 'chunk frames must sum to the serial count — no frame lost or duplicated at the seam');
+  const grab = (video, n, out) => run('ffmpeg', ['-y', '-loglevel', 'error', '-i', video, '-vf', "select='eq(n," + n + ")'", '-vframes', '1', out], PROJ);
+  const serialFrame = path.join(PROJ, 'seam-serial-f15.png');
+  const chunkFrame = path.join(PROJ, 'seam-chunk-f0.png');
+  grab(serial, 15, serialFrame);   // t = 0.5 inside the serial render
+  grab(chunkB, 0, chunkFrame);     // t = 0.5 as the first frame of the second chunk
+  return compareJpegPair(serialFrame, chunkFrame).then(metric => {
+    assert.ok(
+      metric.meanDiff <= 8 && metric.changedFrac <= 0.15,
+      `seam frame drift mean=${metric.meanDiff.toFixed(2)} changed=${(metric.changedFrac * 100).toFixed(1)}% — chunk rendering does not align with serial rendering at t=0.5`
+    );
+  });
 });

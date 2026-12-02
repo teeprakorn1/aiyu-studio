@@ -1,6 +1,7 @@
 /**
  * @file verify.mjs — pure evaluation of render chunks and the final mux output against the delivery QC gates.
  */
+import { DELIVERY_FPS } from './delivery.mjs';
 import { parseRational } from './ffmpeg.mjs';
 
 /**
@@ -54,7 +55,7 @@ function videoFailures(v, fps) {
  * @param {number} [args.fps=30] - delivery frame rate in frames per second
  * @returns {{failures: string[]}} failure messages; empty when the chunk already carries the delivery form
  */
-export function evaluateChunk({ probe, fps = 30 }) {
+export function evaluateChunk({ probe, fps = DELIVERY_FPS }) {
   return { failures: videoFailures(probe.streams?.find(s => s.codec_type === 'video'), fps) };
 }
 
@@ -72,7 +73,7 @@ export function evaluateChunk({ probe, fps = 30 }) {
  * @returns {{mode: 'copy'|'reencode', states: {name: string, state: 'delivery'|'legacy'}[]}} the video path mux must take and the per-chunk color forms driving it
  * @throws {Error} when a chunk has no usable video shape at all
  */
-export function planMuxVideoPath({ chunkProbes, names = [], fps = 30 }) {
+export function planMuxVideoPath({ chunkProbes, names = [], fps = DELIVERY_FPS }) {
   if (!chunkProbes.length) throw new Error('no chunks to mux');
   const states = chunkProbes.map((probe, i) => {
     const name = names[i] || `chunk ${i + 1}`;
@@ -100,7 +101,7 @@ export function planMuxVideoPath({ chunkProbes, names = [], fps = 30 }) {
  * @param {number} [args.fps=30] - delivery frame rate in frames per second
  * @returns {{failures: string[]}} failure messages; empty when the file passes every gate
  */
-export function evaluateFinal({ probe, boxScan, targetDuration, targetI, verifyTP, audio = null, fps = 30 }) {
+export function evaluateFinal({ probe, boxScan, targetDuration, targetI, verifyTP, audio = null, fps = DELIVERY_FPS }) {
   const failures = [];
   const v = probe.streams?.find(s => s.codec_type === 'video');
   const a = probe.streams?.find(s => s.codec_type === 'audio');

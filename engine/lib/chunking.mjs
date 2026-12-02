@@ -1,14 +1,17 @@
 /**
  * @file chunking.mjs — parallel-render chunk boundaries and chunk job planning (pure logic, unit-tested).
  */
+import { DELIVERY_FPS } from './delivery.mjs';
 import path from 'node:path';
-import { outputNameFor } from './render-spec.mjs';
+import { outputNameFor, fmtTime } from './render-spec.mjs';
 
 /**
- * Compute contiguous whole-second chunk boundaries covering [0, end].
+ * Compute contiguous chunk boundaries covering [0, end].
+ * Interior boundaries snap to whole seconds (chunk counts stay human-readable); the final
+ * boundary is exactly end — frame-aligned when end comes from deliveryEnd().
  * Guarantees: first is 0, last is end, strictly increasing by at least 1 second.
  *
- * @param {number} end - timeline end in whole seconds
+ * @param {number} end - timeline end in seconds (frame-aligned when derived from deliveryEnd)
  * @param {number} chunks - number of chunks
  * @returns {number[]} boundaries array of length chunks+1
  * @example
@@ -35,7 +38,7 @@ export function escapeConcatPath(p) {
  * Plan one render command per chunk of a publish run.
  *
  * @param {object} opts
- * @param {number} opts.end - timeline end in whole seconds
+ * @param {number} opts.end - timeline end in seconds (frame-aligned when derived from deliveryEnd)
  * @param {number} opts.chunks - number of parallel chunks
  * @param {string} opts.outPrefix - output file prefix
  * @param {string} opts.root - project root that holds out/
@@ -48,12 +51,12 @@ export function escapeConcatPath(p) {
  * @param {number} [opts.fps=30] - frames per second
  * @returns {object[]} jobs with index, from, to, range, output, relOutput, frames, args
  */
-export function planChunkJobs({ end, chunks, outPrefix, root, page, browser, crf, preset, force, renderScript, fps = 30 }) {
+export function planChunkJobs({ end, chunks, outPrefix, root, page, browser, crf, preset, force, renderScript, fps = DELIVERY_FPS }) {
   const bounds = makeBoundaries(end, chunks);
   return Array.from({ length: chunks }, (_, k) => {
     const from = bounds[k];
     const to = bounds[k + 1];
-    const range = `${from},${to}`;
+    const range = `${fmtTime(from)},${fmtTime(to)}`;
     const output = path.join(root, 'out', outputNameFor(outPrefix, range));
     const args = [renderScript, 'video', range, `--page=${page}`, `--out=${outPrefix}`, `--crf=${crf}`, `--preset=${preset}`];
     if (browser) args.push(`--browser=${browser}`);

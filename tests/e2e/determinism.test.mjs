@@ -106,6 +106,7 @@ before(function () {
   run(PY, [path.join(REPO, 'new-project.py'), PROJ], REPO);
   npmInstall(PROJ);
   npmRun('stub', [], PROJ);
+  writeFixture();  // every render in this file uses the fixture — goldens must cover the karaoke/Thai/optional-module paths, not the English stub
 });
 
 after(() => { if (!process.env.AIYU_KEEP_WORKSPACES) rmSync(PROJ, { recursive: true, force: true }); });
@@ -135,10 +136,10 @@ test('golden stills stay within tolerant pixel drift (visual regression smoke)',
   if (!have && !write) {
     assert.fail(`no golden stills in ${path.relative(REPO, GOLDENS)} — restore them from git, or run with AIYU_WRITE_GOLDENS=1 to write them after an intentional visual change`);
   }
-  render('stills', '2,5,8');
+  render('stills', '0.5,2,5,8');  // t=0.5: mid-word highlight on สวัสดีครับ — the only golden covering active Thai karaoke
   mkdirSync(GOLDENS, { recursive: true });
   if (write) {
-    for (const f of ['t2.000.jpg', 't5.000.jpg', 't8.000.jpg']) copyFileSync(path.join(PROJ, 'stills', f), path.join(GOLDENS, f));
+    for (const f of ['t0.500.jpg', 't2.000.jpg', 't5.000.jpg', 't8.000.jpg']) copyFileSync(path.join(PROJ, 'stills', f), path.join(GOLDENS, f));
     return;
   }
   for (const g of readdirSync(GOLDENS)) {
@@ -151,7 +152,6 @@ test('golden stills stay within tolerant pixel drift (visual regression smoke)',
 });
 
 test('optional modules, sketch annotations, and karaoke render identically across processes and frame sets', () => {
-  writeFixture();
   render('stills', '1.5,3.5');
   const first = { a: sha(still(1.5)), b: sha(still(3.5)) };
   render('stills', '1.5,3.5');

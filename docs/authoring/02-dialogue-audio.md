@@ -81,6 +81,16 @@ Recommended: write dialogue → stub → finish scenes → generate voices → r
 
 If you prefer recording **one long take per speaker** over generating per-segment files, the optional `tools/auto-segment/` tool (in the aiyu-studio repo, not scaffolded) uses whisper transcription to fuzzy-align your lines, slice the audio into `vo/`, and draft `segments.json` for you. It is a draft generator, not auto-magic — expect to review low-confidence boundaries by hand. It also emits `wordtimes.auto.json` (fuzzy-grade word timing) alongside the segments draft — see §6b. The manual workflow in this guide remains the fully supported first-class path. See `tools/auto-segment/README.md`.
 
+## 5c. Optional: tightening pauses inside voice clips
+
+Long-recorded voice clips carry dead air inside them. Opt in per production in segments.json:
+
+```json
+"settings": { "tighten": { "gap": 0.17, "long": 0.30, "longIf": 0.6, "minSilence": 0.15 } }
+```
+
+Every silence run of at least `minSilence` seconds inside a clip is shortened to `gap` seconds — except runs that were at least `longIf` seconds in the source, which keep `long` seconds so chapter breaks still breathe. An empty object `{}` takes the defaults shown. Karaoke word timings warp through the same piecewise remap, so word highlighting stays aligned; envelope buckets come from the compressed audio automatically. Off by default — without `tighten` the mix is byte-identical to before. Tightening applies before tempo, inside each clip; the `gap` setting between segments is unaffected and still applies on top.
+
 ## 6. After mixing
 
 - The log prints `dur` — compare against your length target
@@ -136,7 +146,9 @@ npm run sfx     # extracts cues -> sfx-cues.json, synthesizes -> sfx.wav (determ
 npm run mux -- --concat=out/v1concat.txt   # auto-detects sfx.wav; --sfx=path / --sfx-gain-db=N to override
 ```
 
-Built-in cue names: `paper`, `pencil`, `stamp`, `stampsoft`, `thud`, `pop`, `tick`, `snap`, `shh`, `flick`, `blip`, `whoosh`, `whoosh-low`.
+Built-in cue names: `paper`, `pencil`, `stamp`, `stampsoft`, `thud`, `pop`, `tick`, `snap`, `shh`, `flick`, `blip`, `whoosh`, `whoosh-low`, `knock`, `tapestop`, `click`, `slap`, `sparkle`, `bell`, `wind`, `crickets`, `birds`, `rain`, `water`.
+
+The papercraft additions: `knock` is a fast wood hit for hammering/tapping beats, `bell` rings a small chime with inharmonic partials for reveal/notification beats, `wind` is one multi-second gust — place two or three overlapping cues a few seconds apart for a sustained storm bed, since every cue is a one-shot by design. The editorial additions: `tapestop` bends pitch down to a halt for interruption/twist beats, `click` is a short UI transient, `slap` a fast impact burst, and `sparkle` a shimmer of staggered high partials for reveal/positive beats. The ambient beds: `crickets` (night texture), `birds` (scattered chirps), `rain`, and `water` run 4-5 s each — overlap cues 2-4 s apart for a continuous bed under a scene; they are deliberately exempt from spam dedup concerns since the dedup table only names blip/whoosh.
 
 - Cue names resolve against the recipe vocabulary in `engine/lib/sfx.py` — unknown names warn and fall back to `pop`; declaration errors (bad line index, unmatched word) fail the build loudly
 - `sfx.wav` is generated and gitignored like `talk.js` — rebuild with `npm run sfx`, never hand-edit

@@ -99,6 +99,35 @@ focusCam(o, 100.6, 16.5, 540, 880, 1.12, 1.22, () => {
 - Reveals: drive every blob/path/marker with `rv(o, lineN)` so elements appear on the narration beat and re-time automatically.
 - The examples still work as reference material — `examples/active/tai-speaking-peoples` shows a full production on this API's predecessor (its `atlasBase` is the same recipe, hand-rolled).
 
+## Editorial pacing and devices
+
+- ~24 scenes/minute; a micro-change (word, tag, highlight, zoom) every 0.5-1 s inside scenes; start scenes ~0.08 s before their phrase.
+- One accent color per frame; neutral grey maps with red reserved for the action.
+- Hook lines: `typeBold` grapheme-typed headlines; key phrases: `selHL` selection sweep; keyword captions `kw()` instead of full subs for fast news-style edits.
+- Old-screen finish: `scanlines`/`halftone`/`liftedBlacks` after scene content (outside cam), `fringe` on the one hero element only.
+- Fast delivery: `settings.tighten` in segments.json compresses dead air inside voice clips — karaoke stays aligned automatically.
+
+## Multiplane depth (features/depth.js)
+
+- Compose wide scenes as depth layers: far Z>10, characters at Z0=10, near Z<10 — camera z-push makes near layers sweep. One camera state per scene via `planeKeys(keys, lt, shake)`.
+- Bake still backgrounds once with `bakeLayer` (haze + blur at bake time); only truly static content — movement stays dynamic.
+- Ambient audio beds: overlap `rain`/`water`/`crickets` cues 2-4 s apart under whole scenes.
+
+## Papercraft props and surfaces (features/props.js + core/paper.js)
+
+Handmade paper-diorama dressing — all pure functions of t, chunk-safe:
+
+```js
+puff(300, 700, 40, { t: o.t, seed: 12 });            // chimney smoke / steam cluster
+bulbs(120, 500, 960, 460, 9, { sag: 55, t: o.t });   // sagging string lights, gentle twinkle
+fenceRun(140, 1500, 12, { scale: 1.2 });                // picket fence run
+parcel(760, 1420, 130, 100, { color: '#8fb8d9' });   // ribboned package
+```
+
+- Compose with grain/stitch for the full treatment: fill flat, overlay `paperTex('felt')` (guard with `if (tex)`), seam with `stitchPath(pts, {inset: 12})`.
+- Stop-motion feel: evaluate poses at `stepT(o.t)` (10 poses/s) while the camera uses raw `o.t`; keyed jitter via `srnd('jitter.' + stepFrame(o.t))` — never += accumulated state.
+- Seasonal dressing (snowmen, wreaths) is story-level by design, not engine vocabulary.
+
 ## The dot-matrix globe (features/globe.js)
 
 A rotating Earth of dots for globalization/"X to Y" stories — the modern counterpart to the parchment map. Real `[lat, lon]` coordinates throughout:

@@ -62,7 +62,7 @@ word timing, tempo adjustment, and narration duration.
 
 ## Fixtures and golden stills
 
-Audio inputs are generated with ffmpeg inside each test and never committed. `tests/e2e/fixtures/golden/` holds the reference stills for the visual smoke test.
+Audio inputs are generated with ffmpeg inside each test and never committed. `tests/e2e/fixtures/golden/` holds the reference stills for the visual smoke test. The stills render the determinism fixture — karaoke-enabled Thai content exercising the optional modules (globe, tree, sketch, people) — and the set includes t=0.5, a frame with an active karaoke highlight on a word carrying combining marks, so Thai text shaping is part of what the goldens protect.
 
 **Golden semantics — read this before the first run:**
 

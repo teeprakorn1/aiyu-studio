@@ -12,7 +12,7 @@ with something stronger than good intentions.
         ┌───────────────┐
         │   e2e  (4)    │  minutes — real scaffold, real ffmpeg renders, real browser
         ├───────────────┤
-        │  unit (~280)  │  seconds — pure logic, no browser, no renders
+        │  unit (~440)  │  seconds — pure logic, no browser, no renders
         └───────────────┘
 ```
 

@@ -277,3 +277,17 @@ no asset ownership, the story passes loaded `Image` objects:
 Timing rule of thumb from the sukhothai production: let small cards finish
 their run first, then start the fullscreen beat ~1.5s later, and hold the last
 photo until the district's narration pair ends.
+
+## Editorial pacing numbers (validated in production)
+
+- **~24 scenes per minute** — a new scene every 1.5-3.5 s, with a micro-change (word, tag, highlight, zoom) every 0.5-1 s inside scenes.
+- **Scenes start slightly before their audio** — about 0.08 s ahead of the phrase start reads as tight; starting exactly on the audio reads as late.
+- **One accent color per frame** — black/white/neutral base plus a single meaningful color (the red arrow, the blue tag). Two accents in one frame fight each other.
+- **Neutral maps** — keep geography grey and let red mark only the action; colored terrain reads as a political claim.
+
+## Multiplane depth — making flat 2D read as space
+
+- **Parallax is the cheapest dimension** — a slow dolly with 3+ depth layers (far/mid/near) reads as a world even when every layer is flat art. Near layers should sweep, far layers barely drift.
+- **Depth of field belongs on stills** — blur far or foreground layers once at bake time, never per frame; heavy blur tolerates half-resolution bakes (q .5) with no visible cost.
+- **Haze is vertical** — distant layers tint toward the fog color more at the horizon than at their tops; a flat tint on a whole layer reads as foggy glass, not depth.
+- **Handheld is a spice** — small continuous wobble (.5-1 amount) sells documentary presence; lock off entirely for diagrams and maps.

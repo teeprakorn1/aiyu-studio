@@ -14,8 +14,8 @@ This is a **template repository**: video authors scaffold independent projects w
 aiyu-studio/  (repo: github.com/teeprakorn1/aiyu-studio)
 ├── new-project.py        scaffolder — copies template/ + engine/ into a new project folder
 ├── template/             what users receive — the render runtime + author workspace
-│   ├── core/             LAYER 1 kernel: canvas primitives, explicit registry, motion, camera, ink, SFX declarations, composition root
-│   ├── features/         LAYER 2 domain: character, subtitles, environment, cards, transitions + optional atmosphere, people, sketch, globe, tree, map, photo
+│   ├── core/             LAYER 1 kernel: canvas primitives, explicit registry, motion, camera, ink, paper (grain/stitch), SFX declarations, composition root
+│   ├── features/         LAYER 2 domain: character, subtitles, environment, cards, transitions + optional atmosphere, people, sketch, globe, tree, map, photo, props, editorial, depth
 │   ├── story/            LAYER 3 author inputs: style.js, srchips.js, dialogue.txt, segments.json
 │   ├── assets/fonts/     bundled Kanit fonts (SIL OFL 1.1)
 │   ├── package.json + package-lock.json   npm scripts (the user interface) + locked playwright-core

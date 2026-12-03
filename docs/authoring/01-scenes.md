@@ -76,7 +76,7 @@ person('host', { x: 540, y: 1600, scale: 1, t: o.t,
 rim(540, 1600, 1, 1, 'rgba(118,185,0,.4)');   // rim light — separates character from dark backgrounds
 ```
 
-Character definitions are plain objects registered with `defineCharacters()` — key fields: `hs` hairstyle (`jensen|swoop|bob|blonde|longF|pony|none`), clothing `jacket|suit+tie|blazer|dress+floral`, extras `glasses lashes earring ghost bw young`
+Character definitions are plain objects registered with `defineCharacters()` — key fields: `hs` hairstyle (`jensen|swoop|bob|blonde|longF|pony|none`), clothing `jacket|suit+tie|blazer|dress+floral`, extras `glasses lashes earring ghost bw young` — plus opt-in craft details `blush` (cheek color hex, or `true` for default pink) and `glint` (eye highlight in all moods, not just shocked); both also work in `definePeople()` for `personTH()`
 
 ### The lip sync lesson (paid for in production)
 
@@ -92,7 +92,9 @@ surgery. "Optional" means use is opt-in in story code, not that modules must be 
 are self-contained visual systems added in 0.6.0; `map.js`
 (data-driven regional maps — see [04-maps.md](04-maps.md)) arrived in 0.7.0. The 0.8.0
 editorial layer adds `features/photo.js` and `features/transitions.js`, plus the always-loaded
-core helpers `core/ink.js` and `core/sfx.js`.
+core helpers `core/ink.js` and `core/sfx.js`. 0.9.0 adds the papercraft/editorial/depth layer:
+`core/paper.js` (§15b), `features/props.js` (§15b), `features/editorial.js` (§15c), and
+`features/depth.js` (§15d).
 
 **`features/atmosphere.js`** — atmosphere & nature: `skyStops()` multi-stop skies, `hillsLayer()` /
 `treeMass()` / `cloudsDusk()` / `birdsFlock()` for living horizons, `waterBody()` +
@@ -138,6 +140,15 @@ deterministic through seeded pressure noise. Guide: §15 below.
 **`core/sfx.js`** — offline sound-effect declarations (`sfxCue()`/`sfxWord()`) keyed to
 dialogue lines/words; nothing plays during render. Build with `npm run sfx` before mux.
 Guide: [02-dialogue-audio.md](02-dialogue-audio.md).
+
+**`core/paper.js`** — papercraft grain textures and stitch seams; **`features/props.js`** —
+paper-cutout props (`puff`/`bulbs`/`fenceRun`/`parcel`). Guide: §15b below.
+
+**`features/editorial.js`** — type-in headlines and selection-highlight sweeps.
+Guide: §15c below.
+
+**`features/depth.js`** — multiplane parallax layers, baked stills with haze/depth-of-field.
+Guide: §15d below.
 
 > Deep dives: [03-cinematic.md](03-cinematic.md) for humans/backgrounds/water/frame treatments, [04-maps.md](04-maps.md) for the animated map system, [06-globe.md](06-globe.md) for the globe, [07-trees.md](07-trees.md) for tree diagrams.
 
@@ -308,6 +319,91 @@ brush-style title strokes, write-on underlines beneath key phrases, pen-and-ink 
 ❌ dense scribble fills, replacing the pencil sketch layer (different voice — keep both), very thick strokes
 around sharp corners (the outline self-intersects — best-guess geometry, same as the reference technique)
 
+
+## 15b. Papercraft surfaces — grain, stitches, and stop-motion (core/paper.js)
+
+Three pieces make the handmade paper-diorama look.
+
+**Fiber grain** — bake once, overlay everywhere:
+
+```js
+SHAPE(pts, '#c4d1f5');              // flat color first
+const tex = paperTex('felt');           // or 'paper' — subtler
+if (tex) { PATH(pts); g.fillStyle = tex; g.fill(); }   // grain overlay
+```
+
+The pattern is null without a DOM (unit tests) — always guard with `if (tex)`. Bake is deterministic and chunk-safe; do not re-bake per frame (`paperTex` caches per kind, call it freely).
+
+**Stitched seams** — dashed thread inset along any polygon:
+
+```js
+stitchPath(pts, { inset: 12, color: '#eef3ff', dash: 11, gap: 9, w: 2.5 });
+```
+
+`stitchPts(pts, {inset})` is the pure geometry if you need the seam polyline itself. Miter is clamped so sharp corners cannot spike; open polylines pass `close: false` and offset to the left of travel.
+
+**Stepped stop-motion** — poses snap on a grid, camera stays smooth:
+
+```js
+const tq = stepT(o.t);                       // default 10 poses/s
+puppetTilt = Math.sin(tq * 2) * .05;         // absolute pose in tq — never += state
+const jf = stepFrame(o.t);                   // integer grid index
+tilt += (srnd('jitter.' + jf) - .5) * .04;   // keyed per-step jitter, chunk-safe
+```
+
+Everything except the camera evaluates at the quantized time; the camera alone uses raw `o.t`. Poses must be absolute functions of tq — accumulated `+=` drift breaks parallel chunks.
+
+## 15c. Old-screen frame treatments + editorial devices
+
+**Frame treatments** (`features/atmosphere.js` — draw outside `cam()`, after scene content, before/with grain):
+
+```js
+scanlines(.1);      // horizontal CRT-style darkening bands
+halftone(.28);      // 45-degree dot screen multiplied over the frame
+liftedBlacks(.07);  // screen-blended wash so black never reaches zero (film-print feel)
+```
+
+`fringe(draw, dx, alpha)` adds RGB chromatic fringe around ONE object — the draw callback runs three times and receives `'red'`, `'cyan'`, or `null`; tint with the channel color when set. Use sparingly on headlines or hero props — it triples the object's draw cost:
+
+```js
+fringe(ch => { g.fillStyle = ch === 'red' ? '#F02828' : ch === 'cyan' ? '#00BEFF' : ink; TXT('พาดหัว', x, y, 120, g.fillStyle); });
+```
+
+**Editorial devices** (`features/editorial.js`) — hook lines and key-phrase emphasis, both pure functions of a progress you derive from `t`:
+
+```js
+typeBold('เมื่อไรสงครามเริ่ม', W/2, 700, clamp01((t - sc.t0) / .9), { size: 150 });  // typed grapheme by grapheme, Thai-safe
+selHL('24 กุมภาพันธ์ 2022', W/2, 900, clamp01((t - sc.t0 - .4) / .5));              // selection-box sweep with handles
+```
+
+**Keyword captions** — `kw(t, lineIdx, picks, o)` shows only 1-3 keywords of a line instead of full subtitles; each pops in when actually spoken (word-timing driven, even-spacing fallback). Upper-middle zone by default (`y: 520`). Never run full subtitles and keyword captions for the same line.
+
+## 15d. Multiplane depth — parallax layers, baked stills, and depth of field (features/depth.js)
+
+Flat 2D reads cinematic when layers at different depths move differently. Author every layer in reference-camera screen pixels, assign each a depth Z (Z0 = 10 is the character plane — smaller Z is closer), and drive one camera state per scene:
+
+```js
+const cs = planeKeys([[0, 0, 0, 0, 0], [4, 0, -30, 2.2, 0]], st, .8);  // keys [lt, x, y, z, rot] + handheld .8
+plane(cs, 16, () => farHills());      // far: barely moves
+plane(cs, 10, () => hero());          // character plane
+plane(cs, 6,  () => nearBranches());  // near: sweeps past on a dolly
+```
+
+- Push `z` up over time for a dolly-in; `planePt(cs, x, y, Z)` projects authored points to screen for pinned overlays.
+- `handheld(lt, amt)` returns `{dx, dy, dr}` offsets — add into any camera pose, not just depth scenes.
+
+**Bake static layers** — complex still backgrounds cost once per process, not per frame:
+
+```js
+const bg = bakeLayer('ep1.s3.hills', () => { skyStops(...); hillsLayer(...); SHAPE(pts, '#2A1E16'); }, { m: 150, blur: 3, haze: ['#8899aa', .25] });
+// per frame: plane(cs, 16, () => drawBaked(bg));
+```
+
+The bake callback runs inside `withCtx()` — every core primitive (`SHAPE`/`TXT`/`CIRC`/...) and feature helper targets the bake canvas automatically, exactly as if painting the main canvas. Use the passed-in context argument only for raw state operations (`save`/`translate`/`clip`).
+
+`haze` tints only drawn pixels toward the fog color (flat alpha or vertical stops) — atmospheric depth as a mechanic, matching the color-mixing rule. `blur` is depth of field, paid once at bake. Memory is real (4-17 MB per layer depending on `q`/`m`) — bake only truly static content, keep anything moving in dynamic draws, and never close over `t` in the bake callback.
+
+**IK posing** — `ikSolve(ox, oy, tx, ty, l1, l2, bend)` returns `{a1, a2, reach}`: pin a hand to a cup or a foot to the ground, then read the joint angles back. Angles are radians from the +y (down) axis; `bend` ±1 picks the elbow/knee side.
 
 ## 16. Scene transitions — cut-covering dips and flashes
 

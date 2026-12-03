@@ -6,8 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadScripts } from '../helpers/load-script.mjs';
 
-const { ease, easeInOut, easeBack, easeElastic, springy, clamp01, lerp, rv, wordT, rvw } =
-  loadScripts(['core/base.js', 'core/motion.js'], ['ease', 'easeInOut', 'easeBack', 'easeElastic', 'springy', 'clamp01', 'lerp', 'rv', 'wordT', 'rvw']);
+const { ease, easeInOut, easeBack, easeElastic, springy, clamp01, lerp, rv, wordT, rvw, stepT, stepFrame } =
+  loadScripts(['core/base.js', 'core/motion.js'], ['ease', 'easeInOut', 'easeBack', 'easeElastic', 'springy', 'clamp01', 'lerp', 'rv', 'wordT', 'rvw', 'stepT', 'stepFrame']);
 
 const STEPS = Array.from({ length: 101 }, (_, i) => i / 100);
 
@@ -182,4 +182,32 @@ test('breath oscillates around 1 with the configured period and amplitude', () =
   assert.ok(Math.abs(trough - 0.985) < 1e-9);
   const custom = breath(0.5, { rate: 2, amt: 0.1 });
   assert.ok(Math.abs(custom - (1 + 0.1 * Math.sin(Math.PI * 0.5))) < 1e-9);
+});
+
+test('stepT quantizes down to the pose grid and never up', () => {
+  assert.equal(stepT(0), 0);
+  assert.equal(stepT(0.099), 0);
+  assert.ok(Math.abs(stepT(0.1) - 0.1) < 1e-9);
+  assert.ok(Math.abs(stepT(0.35) - 0.3) < 1e-9);
+  assert.ok(Math.abs(stepT(1.0, 0.25) - 1.0) < 1e-9);
+  for (const t of [0.07, 0.5, 2.33, 9.99]) assert.ok(stepT(t) <= t, 'never rounds up');
+});
+
+test('stepT is monotone and constant within a step', () => {
+  assert.equal(stepT(0.101), stepT(0.199));
+  assert.notEqual(stepT(0.199), stepT(0.201));
+  let prev = -1;
+  for (let t = 0; t < 3; t += 0.013) {
+    const q = stepT(t);
+    assert.ok(q >= prev, 'monotone non-decreasing');
+    prev = q;
+  }
+});
+
+test('stepFrame returns integer grid indexes for srnd keys', () => {
+  assert.equal(stepFrame(0), 0);
+  assert.equal(stepFrame(0.099), 0);
+  assert.equal(stepFrame(0.1), 1);
+  assert.equal(stepFrame(2.35), 23);
+  assert.ok(Number.isInteger(stepFrame(5.678, 0.125)));
 });

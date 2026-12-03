@@ -1,5 +1,5 @@
 """Timeline planning for mix-studio: dialogue lines onto talk.js time, narration assembly, karaoke word merge."""
-from .mix_audio import envelope_from_pcm
+from .mix_audio import envelope_from_pcm, remap_time
 
 TAIL_SEC = 0.8
 STUB_CHARS_PER_SEC = 12.5
@@ -16,8 +16,8 @@ def plan_timeline(lines, segments, settings, clips=None):
     @param {list[dict]} lines - parsed dialogue rows (i, spk, txt)
     @param {list[tuple]} segments - validated (file, firstLine, lastLine) rows
     @param {dict} settings - validated mix settings (gap seconds, lineGap weight)
-    @param {list[tuple[bytes, float]]|None} clips - per segment: (s16le/24kHz mono PCM after trim and tempo, source-time lead in seconds removed by the trim); None selects stub timing estimated from character counts
-    @returns {dict} talk_lines (talk.js line records), windows [(first, last, startSec, leadSec)], narration (PCM bytes, None in stub mode), t_end (seconds where the last line ends)
+    @param {list[tuple[bytes, float]]|None} clips - per segment: (s16le/24kHz mono PCM after trim/tighten/tempo, source-time lead in seconds removed by the trim, tighten remap anchors or None); None selects stub timing estimated from character counts
+    @returns {dict} talk_lines (talk.js line records), windows [(first, last, startSec, leadSec, remap)], narration (PCM bytes, None in stub mode), t_end (seconds where the last line ends)
     """
     gap, line_gap = settings['gap'], settings['lineGap']
     stub = clips is None
@@ -29,10 +29,10 @@ def plan_timeline(lines, segments, settings, clips=None):
             raw, lead = None, 0.0
             gdur = sum(len(l['txt']) for l in grp) / STUB_CHARS_PER_SEC / settings['tempo']
         else:
-            raw, lead = clips[k]
+            raw, lead, remap = clips[k]
             gdur = len(raw) / BYTES_PER_SEC
         wsum = sum(len(l['txt']) for l in grp) + line_gap * 40 * (len(grp) - 1)
-        windows.append((a, b, t, lead))
+        windows.append((a, b, t, lead, remap if not stub else None))
         cur = t
         for n_line, l in enumerate(grp):
             dur = gdur * (len(l['txt']) + (line_gap * 40 if n_line else 0)) / wsum
@@ -82,9 +82,11 @@ def apply_wordtimes(talk_lines, windows, wordtimes, tempo):
             )
         segment_rows[first] = _word_rows(key, rows)
     abs_words = []
-    for a, _, start, lead in windows:
+    for a, _, start, lead, remap in windows:
         for word, ws, we in segment_rows.get(a, []):
-            abs_words.append((word, start + max(0.0, (ws - lead) / tempo), start + max(0.0, (we - lead) / tempo)))
+            ws_dst = remap_time(remap, max(0.0, ws - lead)) / tempo
+            we_dst = remap_time(remap, max(0.0, we - lead)) / tempo
+            abs_words.append((word, start + ws_dst, start + we_dst))
     merged = 0
     for tl in talk_lines:
         lo, hi = tl['t0'], tl['t0'] + tl['dur']

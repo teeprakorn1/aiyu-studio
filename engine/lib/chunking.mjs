@@ -10,6 +10,7 @@ import { outputNameFor, fmtTime } from './render-spec.mjs';
  * Interior boundaries snap to whole seconds (chunk counts stay human-readable); the final
  * boundary is exactly end — frame-aligned when end comes from deliveryEnd().
  * Guarantees: first is 0, last is end, strictly increasing by at least 1 second.
+ * Throws when chunks > end — the guarantees cannot hold (publish.mjs rejects the same input).
  *
  * @param {number} end - timeline end in seconds (frame-aligned when derived from deliveryEnd)
  * @param {number} chunks - number of chunks
@@ -18,6 +19,7 @@ import { outputNameFor, fmtTime } from './render-spec.mjs';
  * makeBoundaries(10, 3) // [0, 3, 7, 10] — each chunk at least 1s, no overlaps, no gaps
  */
 export function makeBoundaries(end, chunks) {
+  if (chunks > end) throw new Error(`makeBoundaries: need at least one whole second per chunk (end=${end}, chunks=${chunks})`);
   const bounds = [0];
   for (let k = 1; k < chunks; k++) bounds.push(Math.round((end * k) / chunks));
   bounds.push(end);

@@ -12,7 +12,7 @@ import argparse, json, os, subprocess, sys, wave
 from lib.exec_path import find_executable
 from lib.mix_audio import (
     parse_dialogue_text, validate_segments, validate_settings,
-    trim_edges_with_lead, wave_peaks, talk_js_payload,
+    trim_edges_with_lead, wave_peaks, talk_js_payload, compress_pauses,
 )
 from lib.timeline import TAIL_SEC, apply_wordtimes, plan_timeline
 
@@ -36,9 +36,12 @@ def atempo_pcm(raw, tempo):
                           input=raw, capture_output=True, check=True).stdout
 
 
-def tempo_clip(path, trim_thresh, tempo):
+def tempo_clip(path, trim_thresh, tempo, tighten=None):
     trimmed, lead = trim_edges_with_lead(pcm_of(path), trim_thresh)
-    return atempo_pcm(trimmed, tempo), lead
+    remap = None
+    if tighten:
+        trimmed, remap = compress_pauses(trimmed, tighten['gap'], tighten['long'], tighten['longIf'], tighten['minSilence'], trim_thresh)
+    return atempo_pcm(trimmed, tempo), lead, remap
 
 
 def resolve_input(path):
@@ -65,7 +68,7 @@ def build(args):
         missing = [name for (name, _, _), p in zip(segments, have) if not p]
         print(f'stub mode (missing {len(missing)} files: {missing[:8]}{"..." if len(missing) > 8 else ""})')
 
-    clips = None if stub else [tempo_clip(p, settings['trimThresh'], settings['tempo']) for p in have]
+    clips = None if stub else [tempo_clip(p, settings['trimThresh'], settings['tempo'], settings['tighten']) for p in have]
     plan = plan_timeline(lines, segments, settings, clips)
     talk_lines = plan['talk_lines']
 

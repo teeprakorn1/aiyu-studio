@@ -38,3 +38,14 @@ test('output names follow the chunk convention', () => {
 test('concat paths escape single quotes', () => {
   assert.equal(escapeConcatPath("it's.mp4"), "it'\\''s.mp4");
 });
+
+test('makeBoundaries throws when chunks exceed whole seconds of timeline', () => {
+  assert.throws(() => makeBoundaries(2.5, 3), /one whole second per chunk/);
+});
+
+test('makeBoundaries: final boundary is exactly end even at the tightest packing', () => {
+  const b = makeBoundaries(4, 4);
+  assert.equal(b[b.length - 1], 4);
+  assert.equal(b[0], 0);
+  for (let i = 1; i < b.length; i++) assert.ok(b[i] > b[i - 1], 'strictly increasing');
+});

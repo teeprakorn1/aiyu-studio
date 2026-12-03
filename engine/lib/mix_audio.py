@@ -72,12 +72,126 @@ def validate_settings(settings):
         settings = {}
     if not isinstance(settings, dict):
         raise ValueError('segments.json: settings must be an object')
+    tighten = settings.get('tighten')
+    if tighten is not None:
+        if not isinstance(tighten, dict):
+            raise ValueError('segments.json: settings.tighten must be an object')
+        tighten = {
+            'gap': finite_number(tighten, 'gap', 0.17, 0.05, 2),
+            'long': finite_number(tighten, 'long', 0.30, 0.05, 3),
+            'longIf': finite_number(tighten, 'longIf', 0.6, 0.1, 5),
+            'minSilence': finite_number(tighten, 'minSilence', 0.15, 0.05, 2),
+        }
+        if tighten['long'] < tighten['gap']:
+            raise ValueError('segments.json: settings.tighten.long must be >= gap')
     return {
         'gap': finite_number(settings, 'gap', 0.15, 0, 5),
         'tempo': finite_number(settings, 'tempo', 1.15, 0.5, 2.0),
         'trimThresh': finite_number(settings, 'trimThresh', 500, 1, 32768),
         'lineGap': finite_number(settings, 'lineGap', 0.06, 0, 1),
+        'tighten': tighten,
     }
+
+
+def compress_pauses(raw, gap=0.17, long=0.30, long_if=0.6, min_silence=0.15, thresh=500):
+    """Compress silence runs inside an s16le/24kHz/mono PCM clip.
+
+    Runs of at least min_silence seconds below thresh are shortened to gap seconds;
+    runs that were long in the source (>= long_if) keep long seconds so chapter
+    breaks still breathe. Splices land inside near-silent audio, with 1.5 ms edge
+    ramps as click insurance. Pure stdlib signal math — deterministic.
+
+    @param {bytes} raw - s16le/24kHz/mono PCM
+    @param {float} gap - target seconds for ordinary pauses
+    @param {float} long - target seconds for originally-long pauses
+    @param {float} long_if - source run length in seconds that counts as a chapter break
+    @param {float} min_silence - shortest run in seconds treated as a pause at all
+    @param {float} thresh - absolute sample amplitude below which audio counts as silence
+    @returns {tuple[bytes, list[tuple[float, float]]]} compressed PCM and remap anchors
+        (src seconds, dst seconds) piecewise-linear, starting at (0, 0)
+    """
+    sr = 24000
+    x = array.array('h')
+    x.frombytes(raw)
+    n = len(x)
+    if n < sr // 10:
+        return raw, [(0.0, 0.0)]
+    # silence run detection
+    runs = []
+    run_start = None
+    for i in range(n):
+        if -thresh < x[i] < thresh:
+            if run_start is None:
+                run_start = i
+        elif run_start is not None:
+            runs.append((run_start, i))
+            run_start = None
+    if run_start is not None:
+        runs.append((run_start, n))
+    min_len = int(min_silence * sr)
+    pieces = []  # (src_a, src_b) sample ranges copied into the output
+    cur = 0
+    for a, b in runs:
+        ln = b - a
+        if ln < min_len:
+            continue
+        sec = ln / sr
+        tgt = long if sec >= long_if else gap
+        if sec <= tgt + 0.01:
+            continue
+        keep = int(tgt * sr)
+        half = keep // 2
+        if a > cur:
+            pieces.append((cur, a + half))
+        cur = b - (keep - half)
+    if cur < n:
+        pieces.append((cur, n))
+    if not pieces or len(pieces) == 1 and pieces[0] == (0, n):
+        return raw, [(0.0, 0.0)]
+    # assemble with 1.5 ms edge ramps on pieces long enough to carry them.
+    # Anchors mark BOTH ends of every piece: inside a piece the slope is exactly 1,
+    # and the removed spans collapse between a piece end and the next piece start —
+    # marking starts only would skew speech times earlier the further they sit into a piece.
+    ramp = int(0.0015 * sr)
+    out = array.array('h')
+    remap = [(0.0, 0.0)]
+    for a, b in pieces:
+        seg = x[a:b]
+        if len(seg) > 4 * ramp:
+            for k in range(ramp):
+                seg[k] = int(seg[k] * (k + 1) / ramp)
+                seg[-1 - k] = int(seg[-1 - k] * (k + 1) / ramp)
+        remap.append((a / sr, len(out) / sr))
+        out.extend(seg)
+        remap.append((b / sr, len(out) / sr))
+    remap.append((n / sr, len(out) / sr))
+    deduped = [remap[0]]
+    for pt in remap[1:]:
+        if pt != deduped[-1]:
+            deduped.append(pt)
+    return out.tobytes(), deduped
+
+
+def remap_time(remap, t):
+    """Piecewise-linear lookup over (src, dst) anchors — monotone by construction.
+
+    @param {list[tuple[float, float]]} remap - anchors from compress_pauses, or None
+    @param {float} t - source-time seconds
+    @returns {float} destination-time seconds
+    """
+    if not remap:
+        return t
+    if t <= remap[0][0]:
+        return remap[0][1] + (t - remap[0][0])
+    for k in range(1, len(remap)):
+        s0, d0 = remap[k - 1]
+        s1, d1 = remap[k]
+        if t <= s1:
+            if s1 - s0 < 1e-9:
+                return d1
+            return d0 + (d1 - d0) * (t - s0) / (s1 - s0)
+    s0, d0 = remap[-1]
+    return d0 + (t - s0)
 
 
 def validate_voice_name(name):

@@ -14,9 +14,9 @@ const ctx = {
   },
 };
 globalThis.document = { getElementById: () => ({ getContext: () => ctx }) };
-const env = loadScripts(['core/base.js', 'core/registry.js', 'core/motion.js', 'features/subtitles.js'], ['karaokeMap', 'karaokeActiveIdx', 'layoutSubs']);
+const env = loadScripts(['core/base.js', 'core/registry.js', 'core/motion.js', 'features/subtitles.js'], ['karaokeMap', 'karaokeActiveIdx', 'karaokeSlices', 'layoutSubs']);
 delete globalThis.document;
-const { karaokeMap, karaokeActiveIdx, layoutSubs } = env;
+const { karaokeMap, karaokeActiveIdx, karaokeSlices, layoutSubs } = env;
 
 const WORDS = [
   { w: 'This', t0: 0.1, dur: 0.3 },
@@ -72,4 +72,30 @@ test('layoutSubs flags text that still cannot fit in four rows', () => {
   const lay = layoutSubs(text);
   assert.equal(lay.overflow, true);
   assert.ok(lay.rows.length > 4 || lay.maxWidth > 788);
+});
+
+test('karaokeSlices: nothing spoken before the first word or below index zero', () => {
+  assert.equal(karaokeSlices([0, 0, -1, 1, 1], -1), null);
+  assert.equal(karaokeSlices([-1, -1, -1], 2), null, 'unmapped row never highlights');
+});
+
+test('karaokeSlices: prefix and active word bounds track the spoken region', () => {
+  // row chars: [w0 w0 - w1 w1 w1 - w2 w2] with word 1 active
+  const ks = karaokeSlices([0, 0, -1, 1, 1, 1, -1, 2, 2], 1);
+  assert.equal(ks.hiEnd, 6, 'spoken region ends after the last active-word char');
+  assert.equal(ks.actStart, 3);
+  assert.equal(ks.actEnd, 6);
+});
+
+test('karaokeSlices: active word in another row leaves a flat prefix only', () => {
+  const ks = karaokeSlices([0, 0, 0, -1], 2);
+  assert.equal(ks.hiEnd, 3);
+  assert.equal(ks.actStart, null);
+  assert.equal(ks.actEnd, null);
+});
+
+test('karaokeSlices: unmatched holes inside the spoken region stay inside the prefix', () => {
+  const ks = karaokeSlices([0, -1, 0, 1], 1);
+  assert.equal(ks.actStart, 3);
+  assert.equal(ks.hiEnd, 4);
 });

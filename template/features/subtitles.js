@@ -103,7 +103,7 @@ function layoutSubs(txt) {
  * Pure function — Thai caveat: TTS/whisper tokens are subword-ish and may not cover
  * every character; unmatched chars map to -1 and simply follow the base styling.
  * @param {string} txt - the full subtitle line text
- * @param {Array<{w: string, t0: number, t1: number}>} words - word timings from talk.js
+ * @param {Array<{w: string, t0: number, dur: number}>} words - word timings from talk.js
  * @returns {number[]} per-character word indexes, -1 where unmatched
  */
 function karaokeMap(txt, words) {
@@ -121,7 +121,7 @@ function karaokeMap(txt, words) {
 }
 /**
  * Index of the word being spoken at a time inside the line.
- * @param {Array<{w: string, t0: number, t1: number}>} words - word timings from talk.js (absolute seconds)
+ * @param {Array<{w: string, t0: number, dur: number}>} words - word timings from talk.js (absolute seconds)
  * @param {number} lineT0 - line start in seconds
  * @param {number} tline - time since line start in seconds
  * @returns {number} index into words, -1 before the first word (with a small intentional lead)
@@ -133,6 +133,28 @@ function karaokeActiveIdx(words, lineT0, tline) {
     else break;
   }
   return idx;
+}
+/**
+ * Compute the highlight slice bounds of one subtitle row — pure logic, no drawing.
+ * Word indexes along a row are non-decreasing (karaokeMap is sequential), so the spoken
+ * region is one contiguous prefix and the active word one contiguous slice inside it.
+ * @param {number[]} kmapRow - per-character word indexes for this row (-1 = unmatched)
+ * @param {number} activeIdx - currently spoken word index (-1 before the first word)
+ * @returns {{hiEnd: number, actStart: number|null, actEnd: number|null}|null} char bounds
+ *   (slice semantics) or null when nothing in the row is spoken yet — actStart/actEnd are
+ *   null when the active word lives in a different row
+ */
+function karaokeSlices(kmapRow, activeIdx) {
+  if (activeIdx < 0) return null;
+  let hiEnd = 0, actStart = -1, actEnd = -1;
+  for (let ci = 0; ci < kmapRow.length; ci++) {
+    const wi = kmapRow[ci];
+    if (wi === -1 || wi > activeIdx) continue;
+    hiEnd = ci + 1;
+    if (wi === activeIdx) { if (actStart === -1) actStart = ci; actEnd = ci + 1; }
+  }
+  if (!hiEnd) return null;
+  return { hiEnd, actStart: actStart === -1 ? null : actStart, actEnd: actStart === -1 ? null : actEnd };
 }
 /**
  * Draw the subtitle block for the current line: balanced rows on dark pills with a springy
@@ -170,30 +192,40 @@ function subs(o) {
     g.lineWidth = SUB_STROKE; g.strokeStyle = '#000'; g.strokeText(row, W / 2, baseline);
     g.fillStyle = '#f4f1ea'; g.fillText(row, W / 2, baseline);
     if (!karaokeOn) return;
-    // highlight pass: redraw spoken prefix chars left-to-right; active word pops slightly
+    // highlight pass: redraw the spoken prefix and the active word as whole strings —
+    // never per character, because Thai vowels/tone marks are zero-width combining
+    // marks that only shape correctly inside a continuous string
     const found = ln.txt.indexOf(row, rowSearchPos);
     const rowStart = found !== -1 ? found : rowSearchPos;
     rowSearchPos = rowStart + row.length;
+    const kmapRow = Array.from({ length: row.length }, (_, ci) => kmap[rowStart + ci] ?? -1);
+    const ks = karaokeSlices(kmapRow, activeIdx);
+    if (!ks) return;
     const x0 = W / 2 - lay.widths[i] / 2;
     g.textAlign = 'left';
-    for (let ci = 0; ci < row.length; ci++) {
-      const wi = kmap[rowStart + ci] ?? -1;
-      const ch = row[ci];
-      const cw = g.measureText(ch).width;
-      const x = x0 + g.measureText(row.slice(0, ci)).width;
-      if (wi !== -1 && wi <= activeIdx) {
-        const isActive = wi === activeIdx;
-        if (isActive) {
-          const pop = 1.12;
-          g.save();
-          g.translate(x + cw / 2, baseline - size * 0.35);
-          g.scale(pop, pop);
-          g.translate(-(x + cw / 2), -(baseline - size * 0.35));
-        }
-        g.lineWidth = SUB_STROKE; g.strokeStyle = '#000'; g.strokeText(ch, x, baseline);
-        g.fillStyle = HI; g.fillText(ch, x, baseline);
-        if (isActive) g.restore();
-      }
+    const preEnd = ks.actStart != null ? ks.actStart : ks.hiEnd;
+    const pre = row.slice(0, preEnd);
+    if (pre) {
+      g.lineWidth = SUB_STROKE; g.strokeStyle = '#000'; g.strokeText(pre, x0, baseline);
+      g.fillStyle = HI; g.fillText(pre, x0, baseline);
+    }
+    if (ks.actStart != null) {
+      // active word pops in scale and rises a few px with an ease-out settle —
+      // the papercraft caption feel; pure function of word timing, chunk-safe
+      const wStart = ln.words[activeIdx].t0 - ln.t0;
+      const since = (o.lp * ln.dur) - wStart;
+      const rise = (1 - ease(clamp01(since / 0.15))) * 6;
+      const aw = row.slice(ks.actStart, ks.actEnd);
+      const ax = x0 + g.measureText(row.slice(0, ks.actStart)).width;
+      const aww = g.measureText(aw).width;
+      const pop = 1.12;
+      g.save();
+      g.translate(ax + aww / 2, baseline - size * 0.35);
+      g.scale(pop, pop);
+      g.translate(-(ax + aww / 2), -(baseline - size * 0.35));
+      g.lineWidth = SUB_STROKE; g.strokeStyle = '#000'; g.strokeText(aw, ax, baseline + rise);
+      g.fillStyle = HI; g.fillText(aw, ax, baseline + rise);
+      g.restore();
     }
     g.textAlign = 'center';
   });
@@ -203,6 +235,79 @@ function subs(o) {
  *  Use for any element that appears at a line and must NOT re-animate on later lines —
  *  feeding o.lp directly re-triggers the animation every time the narration advances. */
 
+
+/**
+ * Resolve on-screen times for keyword caption picks — pure logic, no drawing.
+ * Matches each pick against the line's word timings (exact first, then substring);
+ * picks without a match fall back to even spacing across the line.
+ * @param {object} ln - talk.js line record (.t0/.dur seconds, optional .words)
+ * @param {string[]} picks - keyword strings to feature, in display order
+ * @returns {Array<{txt: string, at: number}>} keyword + seconds-since-line-start rows
+ */
+function kwTimes(ln, picks) {
+  const out = [], used = new Set();
+  if (ln.words && ln.words.length) {
+    picks.forEach((pick, pi) => {
+      let hit = ln.words.findIndex((w, wi) => !used.has(wi) && w.w === pick);
+      if (hit === -1) hit = ln.words.findIndex((w, wi) => !used.has(wi) && w.w && (w.w.includes(pick) || pick.includes(w.w)));
+      if (hit !== -1) {
+        used.add(hit);
+        out.push({ txt: pick, at: ln.words[hit].t0 - ln.t0, pi });
+      }
+    });
+  }
+  const missing = picks.map((pick, pi) => ({ pick, pi })).filter(m => !out.some(r => r.pi === m.pi));
+  missing.forEach((m, mi) => {
+    out.push({ txt: m.pick, at: ln.dur * (mi + 1) / (missing.length + 1), pi: m.pi });
+  });
+  return out.sort((a, b) => a.pi - b.pi).map(({ txt, at }) => ({ txt, at }));
+}
+/**
+ * Keyword caption: only the picked words of a line appear, each popping in when spoken.
+ * Small italic-style editorial captions for the upper-middle zone — an alternative to
+ * full-line subtitles, never both at once for the same line. Pure function of t.
+ * @param {number} t - timeline seconds
+ * @param {number} lineIdx - talk.js line index the keywords belong to
+ * @param {string[]} picks - 1-3 keyword strings in display order
+ * @param {object} [o] - options
+ * @param {number} [o.y=520] - baseline y in px (upper-middle zone, clear of the subtitle block)
+ * @param {number} [o.size=68] - font size in px
+ * @param {string} [o.color=#1D1C1A] - ink color
+ * @param {number} [o.gap=70] - horizontal gap between keywords in px
+ * @returns {void}
+ * @example
+ *   kw(t, 3, ['สงคราม', 'ยูเครน'], { y: 480 });
+ */
+function kw(t, lineIdx, picks, o = {}) {
+  const ln = L[lineIdx];
+  if (!ln) return;
+  const tl = t - ln.t0;
+  if (tl < 0 || tl > ln.dur) return;
+  const { y = 520, size = 68, color = '#1D1C1A', gap = 70 } = o;
+  const rows = kwTimes(ln, picks);
+  g.save();
+  g.font = `500 ${size}px ${FONT}`;
+  g.textAlign = 'center';
+  const widths = rows.map(r => g.measureText(r.txt).width);
+  const total = widths.reduce((a, b) => a + b, 0) + gap * (rows.length - 1);
+  let cx = W / 2 - total / 2;
+  rows.forEach((r, i) => {
+    const since = tl - r.at + 0.04;
+    if (since > 0) {
+      const pop = 1 + .18 * (1 - ease(clamp01(since / .18)));
+      const x = cx + widths[i] / 2;
+      g.save();
+      g.translate(x, y - size * .35);
+      g.scale(pop, pop);
+      g.fillStyle = color;
+      g.fillText(r.txt, 0, size * .35);
+      g.restore();
+    }
+    cx += widths[i] + gap;
+  });
+  g.restore();
+}
+
 registerOverlay(20, subs);
-Object.assign(globalThis, { layoutSubs, subs, karaokeMap, karaokeActiveIdx });
+Object.assign(globalThis, { layoutSubs, subs, karaokeMap, karaokeActiveIdx, karaokeSlices, kw, kwTimes });
 })();

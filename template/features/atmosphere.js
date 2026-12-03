@@ -442,8 +442,97 @@ function smokeColumn(x, y, t, seed = 0) {
   g.restore();
 }
 
+
+// --- frame treatments: old-screen overlays (baked once, all deterministic) ---
+// scanline tile: dark band in the top rows of a 4x6 cell, repeated over the frame
+const SCAN_TILE = (() => {
+  const c = document.createElement('canvas');
+  c.width = 4; c.height = 6;
+  const cx = c.getContext('2d');
+  cx.fillStyle = '#000';
+  cx.fillRect(0, 0, 4, 2);
+  return c;
+})();
+/**
+ * Horizontal scanlines over the whole frame, old-screen style.
+ * Draw outside cam(), after the scene content.
+ * @param {number} [alpha=.1] - line darkness 0..1
+ * @returns {void}
+ */
+function scanlines(alpha = .1) {
+  g.save();
+  g.globalAlpha = alpha;
+  g.fillStyle = g.createPattern(SCAN_TILE, 'repeat');
+  g.fillRect(0, 0, W, H);
+  g.restore();
+}
+// halftone dot screen at 45 degrees, baked once at full frame size — a rotated
+// lattice cannot tile seamlessly in integer pixels, so the bake is the frame itself
+const HT_TILE = (() => {
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const cx = c.getContext('2d');
+  const pitch = 7, dy = pitch / Math.SQRT2, dx = pitch * Math.SQRT2, r = pitch * .28;
+  cx.fillStyle = '#000';
+  for (let row = 0; row * dy < H + pitch; row++) {
+    const off = (row % 2) * dx / 2;
+    for (let x = -dx + off; x < W + dx; x += dx) {
+      cx.beginPath();
+      cx.arc(x, row * dy, r, 0, 7);
+      cx.fill();
+    }
+  }
+  return c;
+})();
+/**
+ * Halftone dot screen multiplied over the whole frame — print/CRT texture.
+ * Draw outside cam(), after the scene content.
+ * @param {number} [alpha=.28] - dot strength 0..1
+ * @returns {void}
+ */
+function halftone(alpha = .28) {
+  g.save();
+  g.globalAlpha = alpha;
+  g.globalCompositeOperation = 'multiply';
+  g.drawImage(HT_TILE, 0, 0);
+  g.restore();
+}
+/**
+ * Lifted blacks — a faint screen-blended wash so black never reaches zero, film-print feel.
+ * @param {number} [v=.07] - lift amount 0..1
+ * @returns {void}
+ */
+function liftedBlacks(v = .07) {
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  g.fillStyle = `rgba(232,232,226,${v})`;
+  g.fillRect(0, 0, W, H);
+  g.restore();
+}
+/**
+ * RGB fringe (chromatic aberration) around one object — draws it three times:
+ * red copy shifted +dx, cyan copy shifted -dx, then the object itself.
+ * The draw callback receives the channel name and must use it as its ink color.
+ * Use sparingly on headlines or hero props; it triples the draw cost of the object.
+ * @param {(channel: 'red'|'cyan'|null) => void} draw - object painter; tint with the channel color when set
+ * @param {number} [dx=2.5] - horizontal fringe offset in px
+ * @param {number} [alpha=.45] - fringe copy opacity 0..1
+ * @returns {void}
+ * @example
+ *   fringe(ch => { g.fillStyle = ch === 'red' ? '#F02828' : ch === 'cyan' ? '#00BEFF' : ink; TXT(txt, x, y); });
+ */
+function fringe(draw, dx = 2.5, alpha = .45) {
+  g.save();
+  g.globalAlpha = alpha;
+  g.save(); g.translate(dx, 0); draw('red'); g.restore();
+  g.save(); g.translate(-dx, 0); draw('cyan'); g.restore();
+  g.restore();
+  draw(null);
+}
+
 Object.assign(globalThis, {
   skyStops, hazeBand, starField, grainLayer, screenVig, captionScrim, focusGlow,
+  scanlines, halftone, liftedBlacks, fringe,
   TXTW, labelPlate,
   hillsLayer, treeMass, cloudsDusk, birdsFlock,
   waterBody, ripples, lightReflection,

@@ -117,6 +117,10 @@ function thFace(c, o, detail) {
       g.fillStyle = '#fff'; g.fill();
     }
   }
+  if (c.blush) for (const sd of [-1, 1]) {
+    g.beginPath(); g.ellipse(sd * 34, 14, 11, 7, 0, 0, Math.PI * 2);
+    g.fillStyle = hexA(typeof c.blush === 'string' ? c.blush : '#f58f8f', .4); g.fill();
+  }
   // nose: single small stroke
   g.beginPath();
   g.moveTo(2, 2); g.quadraticCurveTo(8, 12, -1, 16);

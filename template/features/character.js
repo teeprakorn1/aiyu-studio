@@ -105,7 +105,7 @@ function face(c, o) {
       g.fillStyle = mood === 'shocked' ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.10)'; g.fill();
       g.lineWidth = 10; g.strokeStyle = OL; g.stroke();
       CIRC(s * ex + lk * 5, ey + (mood === 'shocked' ? 2 : 4), mood === 'shocked' ? 7 : 9, OL, 0);
-      if (mood === 'shocked') CIRC(s * ex + lk * 5 - 3, ey - 1, 2.5, '#f4f1ea', 0);
+      if (mood === 'shocked' || c.glint) CIRC(s * ex + lk * 5 - 3, ey - 1, 2.5, '#f4f1ea', 0);
       if (mood === 'tense' || mood === 'resolute') LINE([[s * ex - 26, ey - 12], [s * ex + 26, ey - 15]], 5);
     }
     LINE([[-6, ey - 4], [6, ey - 4]], 8);
@@ -121,12 +121,16 @@ function face(c, o) {
     else {
       g.beginPath(); g.ellipse(X, ey, 19, slim, 0, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 6; g.strokeStyle = OL; g.stroke();
       CIRC(X + lk * 7, ey + 2, mood === 'shocked' ? 7 : 9, OL, 0);
-      if (mood === 'shocked') CIRC(X + lk * 7 - 3, ey - 2, 2.5, '#f4f1ea', 0);
+      if (mood === 'shocked' || c.glint) CIRC(X + lk * 7 - 3, ey - 2, 2.5, '#f4f1ea', 0);
       if (mood === 'tense' || mood === 'resolute') LINE([[X - 17, ey - slim + 3], [X + 17, ey - slim + 1]], 5);
       if (c.lashes) { LINE([[X + s * 14, ey - 12], [X + s * 24, ey - 20]], 5); LINE([[X + s * 6, ey - 15], [X + s * 14, ey - 26]], 5); }
     }
   }
   g.beginPath(); g.moveTo(0, 14); g.quadraticCurveTo(10, 30, -4, 34); g.lineWidth = 5; g.strokeStyle = OL; g.stroke();
+  if (c.blush) for (const s of [-1, 1]) {
+    g.beginPath(); g.ellipse(s * 64, 40, 16, 10, 0, 0, 7);
+    g.fillStyle = hexA(typeof c.blush === 'string' ? c.blush : '#f58f8f', .45); g.fill();
+  }
   const my = 62, m = o.mouth || 0;
   if (mood === 'shocked') {
     g.beginPath(); g.ellipse(0, my + 2, 16, 22, 0, 0, 7); g.fillStyle = '#4a1e1e'; g.fill(); g.lineWidth = 5; g.strokeStyle = OL; g.stroke();

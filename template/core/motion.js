@@ -177,5 +177,45 @@ const breath = (t, opts = {}) => {
   return 1 + amt * Math.sin((2 * Math.PI * t) / rate + (opts.phase || 0));
 };
 
-Object.assign(globalThis, { ease,easeInOut,easeBack,easeElastic,springy,rv,wordT,rvw,shakeAmp,stampIn,breath });
+/**
+ * Stepped (stop-motion) time — quantize t down to a fixed pose grid so puppets/props
+ * update only `step` times per second while the camera keeps gliding on raw t.
+ * Pattern: evaluate the scene twice per frame — camera with smooth t, poses with
+ * `tq = stepT(t)` — every pose must remain an absolute function of tq (never += state),
+ * so parallel chunks stay bit-identical.
+ * @param {number} t - current time, seconds
+ * @param {number} [step=0.1] - pose grid size in seconds (0.1 = 10 poses/s paper stop-motion)
+ * @returns {number} largest multiple of step <= t, seconds
+ * @example
+ * const tq = stepT(o.t); puppet.rotation.z = Math.sin(tq * 2) * .05;
+ */
+const stepT = (t, step = 0.1) => Math.floor(t / step + 1e-9) * step;
+
+/**
+ * Integer pose-grid frame index for use inside srnd keys — deterministic per-step jitter
+ * without any accumulated state. Combine with stepT: poses absolute in tq, jitter keyed
+ * by the quantized frame, e.g. tilt = (srnd(KEY) - .5) * .04 where KEY = `jitter.` + stepFrame(t).
+ * @param {number} t - current time, seconds
+ * @param {number} [step=0.1] - pose grid size in seconds
+ * @returns {number} integer frame index of the current step
+ */
+const stepFrame = (t, step = 0.1) => Math.floor(t / step + 1e-9);
+
+
+/**
+ * Handheld camera shake — layered sine wobble at incommensurate frequencies.
+ * Pure function of time; add the offsets into any camera pose.
+ * @param {number} lt - time in seconds
+ * @param {number} [amt=1] - shake amount multiplier (1 = subtle handheld)
+ * @returns {{dx: number, dy: number, dr: number}} pan offsets in px and rotation in radians
+ */
+function handheld(lt, amt = 1) {
+  return {
+    dx: amt * (Math.sin(lt * 1.7) * 4 + Math.sin(lt * 3.3 + 1) * 1.6),
+    dy: amt * (Math.sin(lt * 1.3 + 2) * 3.5 + Math.sin(lt * 2.9) * 1.4),
+    dr: amt * Math.sin(lt * .8) * .0015,
+  };
+}
+
+Object.assign(globalThis, {handheld, ease,easeInOut,easeBack,easeElastic,springy,rv,wordT,rvw,shakeAmp,stampIn,breath,stepT,stepFrame });
 })();

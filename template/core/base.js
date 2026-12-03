@@ -26,6 +26,41 @@ const clamp01 = v => Math.min(1, Math.max(0, v));
 const lerp = (a, b, p) => a + (b - a) * p;
 const SEG_WORD = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
 const SEG_GRAPH = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'grapheme' }) : null;
+/**
+ * Split text into grapheme clusters so Thai vowels and tone marks never separate from their base consonant.
+ * @param {string} txt - text to split
+ * @returns {string[]} grapheme clusters in order
+ */
+
+const splitGraphemes = txt => SEG_GRAPH ? Array.from(SEG_GRAPH.segment(txt), s => s.segment) : Array.from(txt);
+
+/**
+ * Two-bone IK solver — pin a hand/foot at a target and get the joint angles back.
+ * Pure math: law of cosines with the reach clamped inside [|l1-l2|, l1+l2].
+ * Convention: angles in radians, measured from the +y (down) axis, positive toward +x —
+ * a1 rotates the root limb at (ox, oy), a2 is the interior angle at the middle joint
+ * (pi = straight). Use bend +1/-1 to pick the elbow/knee side.
+ * @param {number} ox - root joint x in px @param {number} oy - root joint y in px
+ * @param {number} tx - target x in px @param {number} ty - target y in px
+ * @param {number} l1 - first bone length in px @param {number} l2 - second bone length in px
+ * @param {number} [bend=1] - joint bend direction, +1 or -1
+ * @returns {{a1: number, a2: number, reach: number}} angles in radians and the clamped reach in px
+ * @example
+ *   const { a1, a2 } = ikSolve(hx, hy, cupX, cupY, 90, 88);  // pose an arm to a held cup
+ */
+const ikSolve = (ox, oy, tx, ty, l1, l2, bend = 1) => {
+  for (const [n, v] of [['ox', ox], ['oy', oy], ['tx', tx], ['ty', ty], ['l1', l1], ['l2', l2]]) {
+    if (!Number.isFinite(v)) throw new TypeError(`ikSolve: ${n} must be finite, got ${v}`);
+  }
+  if (l1 <= 0 || l2 <= 0) throw new TypeError('ikSolve: bone lengths must be positive');
+  const dx = tx - ox, dy = ty - oy;
+  const d = Math.min(l1 + l2 - 1e-6, Math.max(Math.abs(l1 - l2) + 1e-6, Math.hypot(dx, dy)));
+  const aim = Math.atan2(dx, dy);
+  const al = Math.acos(Math.min(1, Math.max(-1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))));
+  const a2 = Math.PI - Math.acos(Math.min(1, Math.max(-1, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2))));
+  return { a1: aim - bend * al, a2, reach: d };
+};
+
 
 /* Drawing primitives — the vocabulary every scene is built from:
  * PATH(pts) polygon path · SHAPE(pts,fill) filled+outlined polygon · CIRC(x,y,r,fill,lw)
@@ -38,14 +73,14 @@ const SEG_GRAPH = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segme
  * @param {Array<[number, number]>} pts - vertices in px
  * @returns {void}
  */
-const PATH = pts => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+const PATH = pts => { const g = globalThis.g; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
 /**
  * Fill a polygon and outline it.
  * @param {Array<[number, number]>} pts - vertices in px
  * @param {string} fill - CSS fill color
  * @returns {void}
  */
-const SHAPE = (pts, fill) => { PATH(pts); g.fillStyle = fill; g.fill(); g.lineWidth = OW; g.strokeStyle = OL; g.lineJoin = 'round'; g.stroke(); };
+const SHAPE = (pts, fill) => { const g = globalThis.g; PATH(pts); g.fillStyle = fill; g.fill(); g.lineWidth = OW; g.strokeStyle = OL; g.lineJoin = 'round'; g.stroke(); };
 /**
  * Fill a circle with an optional outline.
  * @param {number} x - center x in px
@@ -55,7 +90,7 @@ const SHAPE = (pts, fill) => { PATH(pts); g.fillStyle = fill; g.fill(); g.lineWi
  * @param {number} [lw=OW] - outline width in px; 0 disables the outline
  * @returns {void}
  */
-const CIRC = (x, y, r, fill, lw = OW) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = fill; g.fill(); if (lw) { g.lineWidth = lw; g.strokeStyle = OL; g.stroke(); } };
+const CIRC = (x, y, r, fill, lw = OW) => { const g = globalThis.g; g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = fill; g.fill(); if (lw) { g.lineWidth = lw; g.strokeStyle = OL; g.stroke(); } };
 /**
  * Draw an outlined round-cap segment, used for limbs.
  * @param {number} x1 - start x in px
@@ -66,14 +101,14 @@ const CIRC = (x, y, r, fill, lw = OW) => { g.beginPath(); g.arc(x, y, r, 0, 7); 
  * @param {string} fill - CSS color of the segment body
  * @returns {void}
  */
-const LIMB = (x1, y1, x2, y2, w, fill) => { g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.strokeStyle = OL; g.lineWidth = w + OW * 2; g.stroke(); g.strokeStyle = fill; g.lineWidth = w; g.stroke(); };
+const LIMB = (x1, y1, x2, y2, w, fill) => { const g = globalThis.g; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.strokeStyle = OL; g.lineWidth = w + OW * 2; g.stroke(); g.strokeStyle = fill; g.lineWidth = w; g.stroke(); };
 /**
  * Stroke an open polyline with round caps.
  * @param {Array<[number, number]>} pts - vertices in px
  * @param {number} w - stroke width in px
  * @returns {void}
  */
-const LINE = (pts, w) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.lineCap = 'round'; g.lineWidth = w; g.strokeStyle = OL; g.stroke(); };
+const LINE = (pts, w) => { const g = globalThis.g; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.lineCap = 'round'; g.lineWidth = w; g.strokeStyle = OL; g.stroke(); };
 /**
  * Fill a rounded rectangle with an optional outline.
  * @param {number} x - left edge in px
@@ -85,7 +120,7 @@ const LINE = (pts, w) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineT
  * @param {number} [lw=OW] - outline width in px; 0 disables the outline
  * @returns {void}
  */
-const RRECT = (x, y, w, h, r, fill, lw = OW) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); if (lw) { g.lineWidth = lw; g.strokeStyle = OL; g.stroke(); } };
+const RRECT = (x, y, w, h, r, fill, lw = OW) => { const g = globalThis.g; g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); if (lw) { g.lineWidth = lw; g.strokeStyle = OL; g.stroke(); } };
 /**
  * Draw one line of text in the brand font.
  * @param {string} txt - text to draw
@@ -97,7 +132,7 @@ const RRECT = (x, y, w, h, r, fill, lw = OW) => { g.beginPath(); g.roundRect(x, 
  * @param {number} [weight=700] - font weight 100..900
  * @returns {void}
  */
-const TXT = (txt, x, y, size, color, align = 'center', weight = 700) => { g.font = `${weight} ${size}px ${FONT}`; g.textAlign = align; g.fillStyle = color; g.fillText(txt, x, y); };
+const TXT = (txt, x, y, size, color, align = 'center', weight = 700) => { const g = globalThis.g; g.font = `${weight} ${size}px ${FONT}`; g.textAlign = align; g.fillStyle = color; g.fillText(txt, x, y); };
 /**
  * Draw text, shrinking the font in 2 px steps until it fits maxW (never below 24 px).
  * @param {string} txt - text to draw
@@ -111,6 +146,7 @@ const TXT = (txt, x, y, size, color, align = 'center', weight = 700) => { g.font
  * @returns {number} font size actually used in px
  */
 const fitTXT = (txt, x, y, maxW, size, color, align = 'center', weight = 700) => {
+  const g = globalThis.g;
   let sz = size;
   g.font = `${weight} ${sz}px ${FONT}`;
   while (g.measureText(txt).width > maxW && sz > 24) { sz -= 2; g.font = `${weight} ${sz}px ${FONT}`; }
@@ -354,5 +390,22 @@ function hexA(hex, a) {
   return `rgba(${cr},${cg},${cb},${clamp01(finiteArg(a, 'hexA alpha'))})`;
 }
 
-Object.assign(globalThis, { W,H,OL,OW,g,L,FONT,clamp01,lerp,SEG_WORD,SEG_GRAPH,PATH,SHAPE,CIRC,LIMB,LINE,RRECT,TXT,fitTXT,srnd,noise2,morphPts,mixHex,hexA });
+/**
+ * Run fn with every drawing primitive and feature helper targeting cx instead of the
+ * main canvas context. Story/feature code resolves the context through globalThis.g at
+ * call time, so rebinding it swaps the draw target system-wide for the synchronous
+ * duration of fn — restored in finally even when fn throws. Synchronous use only.
+ * @param {CanvasRenderingContext2D} cx - draw target for the duration of fn
+ * @param {function} fn - synchronous drawing callback
+ * @returns {*} fn's return value
+ * @example
+ *   withCtx(offscreenCtx, () => { SHAPE(hillPts, '#2A1E16'); TXT('ฝาแฝด', 100, 200, 40, '#fff'); });
+ */
+const withCtx = (cx, fn) => {
+  const prev = globalThis.g;
+  globalThis.g = cx;
+  try { return fn(); } finally { globalThis.g = prev; }
+};
+
+Object.assign(globalThis, { W,H,OL,OW,g,L,FONT,clamp01,lerp,SEG_WORD,SEG_GRAPH,splitGraphemes,ikSolve,withCtx,PATH,SHAPE,CIRC,LIMB,LINE,RRECT,TXT,fitTXT,srnd,noise2,morphPts,mixHex,hexA });
 })();

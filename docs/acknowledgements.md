@@ -179,9 +179,20 @@ The pressure-sensitive freehand stroke library behind tldraw's ink.
 
 **Rejected:** the library itself (the template stays zero-runtime-deps); streamline input smoothing (there is no noisy input to smooth); stylus pressure input plumbing; flat caps (round caps fit the parchment/ink register); the end-noise trimming heuristic (authored polylines carry no hand tremor).
 
+## Original v0.9.0 production work
+
+The bilingual `rat-prime-minister` flagship added an original stitched-paper broadcast
+visual system, localized paper-puppet satire, a deterministic broken-march music bed,
+and the first production-driven use of measure-first multiline labels. The reusable
+`measureTXTWidth()`/`measureTXTBlock()`/`blockTXT()`/`paperCard()` helpers are original
+Canvas 2D runtime code distilled from the production's story-level layout and promoted
+into its active example overlay; no third-party code or runtime dependency was added for
+them. The paper-cutout idiom is a broad craft tradition, not an attribution to one
+identifiable project.
+
 ## The production crucible
 
-The pipeline was hardened through real production: `jensen-legend` v3–v7 (tempo scaling, safe-zone discipline for Reels/TikTok, parallel chunk rendering, loudness-standardized muxing — see [examples/v010-jensen-legend/01-jensen-pipeline.md](examples/v010-jensen-legend/01-jensen-pipeline.md)), `thai-origins` (the cinematic techniques that became the feature modules), and `tai-speaking-peoples` (grouped narration, 4-row subtitles, true-peak headroom, deterministic rasterization — see [examples/v070-tai-speaking-peoples/](examples/v070-tai-speaking-peoples/)). Lessons paid for with actual published iterations — the kind of knowledge no amount of reading other people's code provides.
+The pipeline was hardened through real production: `jensen-legend` v3–v7 (tempo scaling, safe-zone discipline for Reels/TikTok, parallel chunk rendering, loudness-standardized muxing — see [examples/v010-jensen-legend/01-jensen-pipeline.md](examples/v010-jensen-legend/01-jensen-pipeline.md)), `thai-origins` (the cinematic techniques that became the feature modules), `tai-speaking-peoples` (grouped narration, 4-row subtitles, true-peak headroom, deterministic rasterization — see [examples/v070-tai-speaking-peoples/](examples/v070-tai-speaking-peoples/)), and `rat-prime-minister` (bilingual visual layout, complex-script karaoke registration, TTS fallback, and deterministic procedural audio — see [examples/v090-rat-prime-minister/](examples/v090-rat-prime-minister/)). Lessons paid for with actual published iterations — the kind of knowledge no amount of reading other people's code provides.
 
 ## Fonts
 

@@ -84,7 +84,8 @@ def synth_edge(text, voice, rate, out_wav):
     import edge_tts
 
     async def stream_to(mp3_path, boundary):
-        comm = edge_tts.Communicate(text, voice, rate=rate or '+0%', boundary=boundary)
+        kwargs = {} if boundary is None else {'boundary': boundary}
+        comm = edge_tts.Communicate(text, voice, rate=rate or '+0%', **kwargs)
         words = []
         with open(mp3_path, 'wb') as f:
             async for chunk in comm.stream():
@@ -102,7 +103,10 @@ def synth_edge(text, voice, rate, out_wav):
         try:
             return await stream_to(mp3_path, 'WordBoundary')
         except edge_tts.exceptions.NoAudioReceived:
-            return await stream_to(mp3_path, 'SentenceBoundary')
+            try:
+                return await stream_to(mp3_path, 'SentenceBoundary')
+            except edge_tts.exceptions.NoAudioReceived:
+                return await stream_to(mp3_path, None)
 
     with tempfile.TemporaryDirectory() as td:
         mp3 = os.path.join(td, 'out.mp3')

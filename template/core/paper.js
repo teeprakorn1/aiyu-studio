@@ -53,6 +53,79 @@ function paperTex(kind = 'paper') {
   return pat;
 }
 
+/**
+ * Draw a paper label sized from its measured, optionally multiline text.
+ * The box expands if the text still exceeds maxW at minSize, so text is never clipped.
+ * @param {string} txt - label text with optional newline-separated rows
+ * @param {number} x - card center x in px
+ * @param {number} y - card center y in px
+ * @param {object} [opts] - card and typography options
+ * @param {number} [opts.size=27] - starting font size in px
+ * @param {number} [opts.minSize=18] - minimum font size in px
+ * @param {number} [opts.maxW=620] - preferred maximum text width in px
+ * @param {number} [opts.padX=30] - horizontal padding in px
+ * @param {number} [opts.padY=15] - vertical padding in px
+ * @param {number} [opts.weight=800] - font weight 100..900
+ * @param {number} [opts.lineH=1.34] - line height multiplier
+ * @param {number} [opts.rot=0] - rotation in radians
+ * @param {string} [opts.fill='#f2e5c8'] - paper fill color
+ * @param {string} [opts.color='#24303a'] - text color
+ * @param {number} [opts.radius=8] - corner radius in px
+ * @param {number} [opts.outlineWidth=6] - outline width in px; 0 disables it
+ * @param {string} [opts.outline=OL] - outline color
+ * @param {boolean} [opts.stitch=true] - draw an inset dashed seam
+ * @param {number} [opts.stitchInset=8] - seam inset in px
+ * @param {number} [opts.stitchWidth=2.2] - seam width in px
+ * @param {number} [opts.dash=9] - stitch dash length in px
+ * @param {number} [opts.gap=7] - stitch gap length in px
+ * @param {string} [opts.stitchColor='rgba(246,240,223,.66)'] - seam color
+ * @returns {{w: number, h: number, size: number}} rendered card dimensions and font size
+ * @throws {TypeError} when the canvas context or text layout is unavailable
+ * @example
+ * paperCard('MINISTER OF\\nHOLES', 540, 700, { maxW: 360, rot: -.02 });
+ */
+function paperCard(txt, x, y, opts = {}) {
+  const ctx = globalThis.g;
+  if (!ctx) throw new TypeError('paperCard: canvas context is unavailable');
+  const size = opts.size === undefined ? 27 : opts.size;
+  const minSize = opts.minSize === undefined ? 18 : opts.minSize;
+  const maxW = opts.maxW === undefined ? 620 : opts.maxW;
+  const padX = opts.padX === undefined ? 30 : opts.padX;
+  const padY = opts.padY === undefined ? 15 : opts.padY;
+  const weight = opts.weight === undefined ? 800 : opts.weight;
+  const lineH = opts.lineH === undefined ? 1.34 : opts.lineH;
+  const layout = measureTXTBlock(txt, maxW, size, weight, { min: minSize, lineH });
+  const w = layout.width + padX * 2;
+  const h = layout.height + padY * 2 - layout.size * .34;
+  const radius = opts.radius === undefined ? 8 : opts.radius;
+  const outlineWidth = opts.outlineWidth === undefined ? 6 : opts.outlineWidth;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(opts.rot || 0);
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -h / 2, w, h, radius);
+  ctx.fillStyle = opts.fill || '#f2e5c8';
+  ctx.fill();
+  if (outlineWidth > 0) {
+    ctx.lineWidth = outlineWidth;
+    ctx.strokeStyle = opts.outline || OL;
+    ctx.stroke();
+  }
+  if (opts.stitch !== false) {
+    const inset = opts.stitchInset === undefined ? 8 : opts.stitchInset;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2 + inset, -h / 2 + inset, Math.max(1, w - inset * 2), Math.max(1, h - inset * 2), Math.max(1, radius - 4));
+    ctx.setLineDash([opts.dash === undefined ? 9 : opts.dash, opts.gap === undefined ? 7 : opts.gap]);
+    ctx.lineWidth = opts.stitchWidth === undefined ? 2.2 : opts.stitchWidth;
+    ctx.strokeStyle = opts.stitchColor || 'rgba(246,240,223,.66)';
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  blockTXT(txt, 0, layout.size * .35, Math.max(layout.width, 1), layout.size, opts.color || '#24303a', 'center', weight, { min: minSize, lineH });
+  ctx.restore();
+  return { w, h, size: layout.size };
+}
+
 // inward normal of edge tangent (tx, ty) for the given winding sign — pure vector math
 const inNormal = (tx, ty, wind) => wind > 0 ? [-ty, tx] : [ty, -tx];
 
@@ -152,5 +225,5 @@ function stitchPath(pts, opts = {}) {
   g.restore();
 }
 
-Object.assign(globalThis, { paperTex, stitchPts, stitchPath });
+Object.assign(globalThis, { paperTex, paperCard, stitchPts, stitchPath });
 })();

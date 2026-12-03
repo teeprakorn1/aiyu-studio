@@ -9,6 +9,7 @@
 ## 1. Create a project
 
 > **Python command:** use `python` on Windows, `python3` on macOS/Linux. On Windows the pipeline prefers `python` from PATH, then `python3`, then the `py` launcher — if `python` opens the Microsoft Store instead, disable that App Execution Alias or set `PYTHON=<full path to python.exe>`.
+> **npm on Git Bash:** if `npm` fails with a misleading "No such file or directory", run `npm.cmd` instead. Anything else breaking at setup or first render: [02-troubleshooting.md](02-troubleshooting.md).
 
 ```bash
 python new-project.py path/to/my-story
@@ -22,7 +23,7 @@ You get:
 my-story/
 ├── engine/         the pipeline machinery — never edit (mix/render/publish/mux/measure/sfx + lib/)
 ├── core/           runtime kernel — never edit
-├── features/       characters, subtitles, cards, environment + optional atmosphere/people/globe/tree/sketch/map/photo/transitions — never edit
+├── features/       characters, subtitles, cards, environment + optional atmosphere/people/globe/tree/sketch/map/photo/transitions/editorial/props/depth — never edit
 ├── story/          ← everything you write lives here: style.js, srchips.js, dialogue.txt, segments.json
 ├── preview.html    live scrubber — open in a browser, no server needed
 ├── skills/         agent skills — point your coding agent here before it touches story/
@@ -40,6 +41,8 @@ npm run stills -- 1,5,10      # open stills/sheet.jpg
 Or open **`preview.html` in Chrome** — a live scrubber that plays/scrubs the animation in real time through the exact production render path: waveform timeline (true narration peaks in real mode, envelope synthesis in stub mode), per-line/per-scene markers, click-drag seeking, playback speed, current-line display, a scene-jump menu, and A-B loop marks for repeating a passage. Keys: space, arrows (±1s, shift ±5s), home/end, `[`/`]` set loop A/B, `\` clears the loop. In stub mode there is no narration.wav yet, so it runs on a silent clock — use it to check scene composition and lip-sync timing before any render.
 
 If you see characters + subtitles in the sheet, everything works. Delete the demo content and start your real story.
+
+Want a complete bilingual production to inspect instead? The [rat-prime-minister example](../../examples/active/rat-prime-minister/README.md) has a one-command installer for both Thai and English overlays; it scaffolds a clean project and opens its preview.
 
 ## 3. Write your story
 
@@ -96,4 +99,4 @@ Follow [qc-publish.md](../delivery/01-qc-publish.md) completely, then **watch th
 
 ## Fixing one scene without re-rendering everything
 
-Edit `story/style.js`, then choose a new `--out` prefix such as `v2`. Render only the affected ranges with `npm run render -- video <from,to> --out=v2`, copy every untouched chunk from `out/v1_<from>-<to>.mp4` to `out/v2_<from>-<to>.mp4`, list the chunks in publish order in `out/v2concat.txt`, and run `npm run mux -- --concat=out/v2concat.txt --out=final-v2.mp4`. Keep the chunk boundaries from the original publish run.
+Edit `story/style.js`, then choose a new `--out` prefix such as `v2`. Render only the affected ranges with `npm run render -- video <from,to> --out=v2`, copy every untouched chunk from `out/v1_<from>-<to>.mp4` to `out/v2_<from>-<to>.mp4`, list the chunks in publish order in `out/v2concat.txt`, and run `npm run mux -- --concat=out/v2concat.txt --out=final-v2.mp4`. Keep the chunk boundaries from the original publish run. The full patch/re-render decision table and archival workflow: [../delivery/03-fixing-and-archive.md](../delivery/03-fixing-and-archive.md).

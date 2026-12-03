@@ -14,7 +14,7 @@ This is a **template repository**: video authors scaffold independent projects w
 aiyu-studio/  (repo: github.com/teeprakorn1/aiyu-studio)
 ├── new-project.py        scaffolder — copies template/ + engine/ into a new project folder
 ├── template/             what users receive — the render runtime + author workspace
-│   ├── core/             LAYER 1 kernel: canvas primitives, explicit registry, motion, camera, ink, paper (grain/stitch), SFX declarations, composition root
+│   ├── core/             LAYER 1 kernel: canvas primitives, explicit registry, measured text layout, motion, camera, ink, paper (grain/stitch/cards), SFX declarations, composition root
 │   ├── features/         LAYER 2 domain: character, subtitles, environment, cards, transitions + optional atmosphere, people, sketch, globe, tree, map, photo, props, editorial, depth
 │   ├── story/            LAYER 3 author inputs: style.js, srchips.js, dialogue.txt, segments.json
 │   ├── assets/fonts/     bundled Kanit fonts (SIL OFL 1.1)
@@ -38,7 +38,7 @@ aiyu-studio/  (repo: github.com/teeprakorn1/aiyu-studio)
 ├── tools/phoneme-align/  optional wav2vec2 forced-alignment wordtiming (heavy torch deps, isolated venv) — phoneme-grade wordtimes for any voice; never scaffolded
 ├── docs/                 documentation system — topical folders, numbered files, per-folder indexes
 ├── examples/
-│   ├── active/           productions on the current architecture — tai-speaking-peoples (the first, shipped in v0.7.0)
+│   ├── active/           current-architecture examples — tai-speaking-peoples (v0.7.0) and rat-prime-minister (bilingual v0.9.0; source overlays + curated stills)
 │   └── legacy/           real productions frozen at their era — jensen-legend (v0.1.0), thai-origins (v0.2.0)
 └── README.md · README.th.md · AGENTS.md · CHANGELOG.md · CONTRIBUTING.md · CODE_OF_CONDUCT.md · CODEBASE.md (here) · SECURITY.md
 ```
@@ -46,7 +46,7 @@ aiyu-studio/  (repo: github.com/teeprakorn1/aiyu-studio)
 ## The three planes
 
 1. **Data** — `story/dialogue.txt` + `story/segments.json` → `mix-studio.py` → `talk.js` + `narration.wav`. talk.js is the single timing truth; visuals and declared line/word SFX cues resolve from it.
-2. **Runtime** — browser classic scripts (no ES modules — `file://` forbids them): `core/ ← features/ ← story/`, every visual a pure function of time `t` so parallel chunks join seamlessly.
+2. **Runtime** — browser classic scripts (no ES modules — `file://` forbids them): `core/ ← features/ ← story/`, every visual a pure function of time `t` so parallel chunks join seamlessly. Shared measure-first text helpers include `measureTXTWidth()`, `measureTXTBlock()`, `blockTXT()`, and `paperCard()`.
 3. **Execution** — engine scripts drive `index.html` headless via playwright, render chunks in parallel, optionally synthesize declared SFX, then mux and self-verify the loudness-normalized output.
 
 ## Where to go for what
@@ -54,6 +54,7 @@ aiyu-studio/  (repo: github.com/teeprakorn1/aiyu-studio)
 | I want to… | Start here |
 |---|---|
 | Use the pipeline to make a video | [docs/getting-started/01-quickstart.md](docs/getting-started/01-quickstart.md) |
+| Install a complete bilingual reference example | [examples/active/rat-prime-minister/README.md](examples/active/rat-prime-minister/README.md) |
 | Write scenes | [docs/authoring/01-scenes.md](docs/authoring/01-scenes.md) + [template/README.md](template/README.md) |
 | Change engine behavior | `engine/lib/` first — scripts are thin shells; [AGENTS.md](AGENTS.md) law 3 |
 | Change how characters/cards look | `template/features/` — never `core/` for domain concerns |

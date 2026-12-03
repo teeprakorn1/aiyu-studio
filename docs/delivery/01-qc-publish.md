@@ -21,11 +21,20 @@
 - The optional pause-vs-speech RMS check measures the **final mixed audio**, not the bed in isolation. Choose regions without SFX hits or they can raise the pause reading and skew the result.
 - **A chunk boundary coinciding with a scene cut** always measures high frame difference because the picture genuinely changes — it's not a broken seam; verify continuity of audio/props within the scene instead
 
+## Covers — always make two
+
+A cover is **artwork composed for a static frame**, not a captured video frame — frames are composed for motion (mid-gesture subjects, empty headline space because subtitles own the bottom third, unpredictable cam() crop). Production ships covers painted by a dedicated cover scene or a bespoke artwork script reusing the film's palette. Deliver two per video so the channel can choose:
+
+1. **Light/question** — bright background, the central question as the headline, hero visual.
+2. **Dark/twist** — near-black background, the twist or payoff phrasing, one strong accent.
+
+Keep the headline inside the safe margins and test readability at phone-thumbnail size, not editor size. Full workflow — including per-platform cover shapes and the posting package: [02-social-package.md](02-social-package.md).
+
 ## File versioning
 
 - Name outputs with `--out`, e.g. `final-v1.mp4, final-v2.mp4` — **never overwrite**; you'll want to roll back or compare pacing. mux enforces this: an existing `--out` is refused unless `--force` is passed, and the file appears atomically — mux writes `<out>.partial.mp4`, verifies every QC gate against it, and renames only on PASS, so a crash or a failed gate never leaves a half-written final file
 - Chunks in `out/` eat disk fast (an 8-minute film ≈ 1+ GB) — keep them until the project closes, then clean up
-- Fixing only some scenes: render the affected ranges under a NEW `--out` prefix and copy the untouched chunks (see the "Fixing one scene" section of the quickstart). Chunks rendered by the current engine already carry BT.709 delivery color, so mux stream-copies the video instead of re-encoding it — a mux of all-delivery chunks finishes in seconds. Mixed sets (e.g. copied chunks from before an engine upgrade) still work: mux re-encodes once, converting only the legacy inputs
+- Fixing only some scenes: render the affected ranges under a NEW `--out` prefix and copy the untouched chunks (see [03-fixing-and-archive.md](03-fixing-and-archive.md)). Chunks rendered by the current engine already carry BT.709 delivery color, so mux stream-copies the video instead of re-encoding it — a mux of all-delivery chunks finishes in seconds. Mixed sets (e.g. copied chunks from before an engine upgrade) still work: mux re-encodes once, converting only the legacy inputs
 
 ## Publishing — Facebook Reels / TikTok
 

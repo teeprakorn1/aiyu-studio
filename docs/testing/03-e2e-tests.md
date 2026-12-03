@@ -4,7 +4,7 @@ Slow and worth it. These scaffold real projects into temporary workspaces and ru
 actual pipeline — every stage a user would run, asserted the way a user would check it.
 Run with `npm run test:e2e` (minutes, needs ffmpeg + Chrome/Chromium).
 
-## The four test files
+## The five test files
 
 ### `pipeline.test.mjs` — the whole assembly line
 
@@ -60,9 +60,18 @@ Opens `preview.html` in a real browser and tests the transport like a user:
 Generates temporary voice files, runs `npm run mix`, and checks real envelopes, trimmed
 word timing, tempo adjustment, and narration duration.
 
+### `rat-example.test.mjs` — the flagship example end to end
+
+Scaffolds a clean project, overlays `examples/active/rat-prime-minister/en` onto it,
+renders the stitched-paper visual system in stub mode, and proves the determinism law
+on real production scenes: every major scene renders substantial artwork in the contact
+sheet, repeated renders of the same frame are byte-identical, and localized subtitles
+pass the width gate. This is what keeps the shipped example honest — an example that
+bit-rots silently teaches wrong practice to everyone who copies it.
+
 ## Fixtures and golden stills
 
-Audio inputs are generated with ffmpeg inside each test and never committed. `tests/e2e/fixtures/golden/` holds the reference stills for the visual smoke test. The stills render the determinism fixture — karaoke-enabled Thai content exercising the optional modules (globe, tree, sketch, people) — and the set includes t=0.5, a frame with an active karaoke highlight on a word carrying combining marks, so Thai text shaping is part of what the goldens protect.
+Audio inputs are generated with ffmpeg inside each test and never committed. `tests/e2e/fixtures/golden/` holds the reference stills for the visual smoke test. The stills render the determinism fixture — karaoke-enabled Thai content exercising the optional modules (globe, tree, sketch, people) — and include t=0.5 for a Thai highlight on a word carrying combining marks and t=5 for Latin karaoke spacing.
 
 **Golden semantics — read this before the first run:**
 

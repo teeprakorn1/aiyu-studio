@@ -22,6 +22,7 @@ Fast, deterministic, no browser, no video renders. Run with `npm test` (node + p
 | `delivery.test.mjs` | `lib/delivery.mjs` — the one frame-grid duration policy | timeline end ceilings to the 30 fps frame grid, never exceeds duration by more than one frame, absorbs floating noise, rejects invalid input |
 | `frame-renderer.test.mjs` | `lib/frame-renderer.mjs` pure frame-loop helpers | exact frame-grid times, contiguous chunk ranges without gaps or duplicates, contact-sheet scaling/black-fill graph shape |
 | `base-fit.test.mjs` | `core/base.js` `fitTXT` | shrinks in 2 px steps to fit, never below 24 px (recording canvas stub) |
+| `base-text.test.mjs` | `core/base.js` `measureTXTWidth`/`measureTXTBlock`/`blockTXT` + `core/paper.js` `paperCard` | single-line width, explicit multiline measurement, complex-script line spacing, fit-to-width sizing, centered baselines, card rotation/stitch rendering |
 | `base-color.test.mjs` | `core/base.js` `mixHex`, `hexA` | valid `#rrggbb` output unchanged, endpoints, `p` and alpha clamped to 0..1, any other color, or a non-number or non-finite `p`/alpha, throws `TypeError` |
 | `base-noise.test.mjs` | `core/base.js` `noise2` | exact zero at the origin, range about -1..1, smoothness, pinned reference values, agreement with an independent sqrt-based reference, no `Math.sin`/`cos`/`sqrt` calls, `TypeError` on non-finite input |
 | `base-srnd.test.mjs` | `core/base.js` `srnd` | pinned integer-hash reference values, numeric/string key equivalence, uniformity and adjacent-key independence, purity, static guard against returning to transcendental hash functions |
@@ -38,13 +39,14 @@ Fast, deterministic, no browser, no video renders. Run with `npm test` (node + p
 | `sfx.test.mjs` | `core/sfx.js` — declarative sound-cue registry | line/word declaration validation, resolution against talk.js timing, sorting independent of declaration order, deterministic output, loud errors for bad lines or unmatched words |
 | `transitions.test.mjs` | `features/transitions.js` plus scene-local `st`/`sd` context | scene-local time exposure, declaration validation, ink/flash envelopes peak at the cut and vanish at both window edges, repeated registration shares one overlay |
 | `sketch.test.mjs` | `features/sketch.js` — hand-drawn primitives, determinism is the contract | bitwise-identical seeds across processes, jitter magnitudes in hand-drawn range, degenerate input, boil time quantization, stub-context draw smoke |
-| `paper.test.mjs` | `core/paper.js` — stitch geometry and stop-motion timing | `stitchPts` inset geometry, determinism, input validation, `stepT`/`stepFrame` pose-grid quantization |
+| `paper.test.mjs` | `core/paper.js` — paper textures and stitch geometry | `paperTex` null safety, `stitchPts` inset geometry, determinism, input validation, `stitchPath` no-DOM behavior |
 | `editorial.test.mjs` | `core/base.js` `splitGraphemes` + `features/editorial.js` | Thai grapheme clusters never split vowels/tone marks, `typeBold`/`selHL` progress behavior |
 | `kw.test.mjs` | `features/subtitles.js` keyword captions | `kwTimes` word-timing matching, fallback spacing without timings, pick validation |
 | `depth.test.mjs` | `core/base.js` `ikSolve`/`withCtx`, `core/motion.js` `handheld`, `features/depth.js` | IK geometry, handheld bounds, keyframe evaluation, parallax ordering, withCtx retargets primitives and restores on throw |
 | `version-sync.test.mjs` | release version surfaces | package.json, lockfile, both README badges, and the newest CHANGELOG heading must all carry the same version |
 | `test-enumeration.test.mjs` | the test suite itself | node tests are glob-discovered (a new file can never silently drop out), every python `*_test.py` is enumerated in `test:unit:py` |
 | `python-resolution.test.mjs` | `lib/python.mjs` — the one interpreter resolution order | Windows prefers `python` over the `py` launcher, POSIX prefers `python3`, `PYTHON` wins outright, failed probes are skipped |
+| `rat-prime-minister.test.mjs` | structural integrity of the bilingual v0.9.0 example overlay | overlay ships no media and stays rebuildable, th/en editions remain beat-compatible (same speaker sequence, adapted jokes), shared visual-system byte-identity, registration and copy coverage |
 
 ## Python tests (`unittest` — stdlib only)
 
@@ -56,6 +58,8 @@ Fast, deterministic, no browser, no video renders. Run with `npm test` (node + p
 | `phoneme_align_test.py` | CTC span merging, whitespace-run chunking, Thai max_chars splitting — trellis/backtrack run in pure Python (no torch) and are checked on synthetic emissions |
 | `exec_path_test.py` | `engine/lib/exec_path.py` — executables resolve from PATH only, never from the current directory; non-absolute PATH entries are skipped |
 | `sfx_build_test.py` | `engine/lib/sfx.py` — deterministic procedural SFX synthesis | exact 48 kHz stereo PCM16 shape, deterministic WAV bytes, cue energy in the expected windows, silence elsewhere, deduplicated ffmpeg filtering, unknown-name fallback warning, negative/non-finite cue rejection, click-free cricket gates, whoosh seam smoothness, ambient-bed overlap survival |
+| `rat_bed_test.py` | `examples/active/rat-prime-minister/tools/make_bed.py` — the example deterministic music bed | exact cycle repetition, bounded loop seam, duration/BPM validation, PCM shape and determinism, no clipping |
+| `rat_install_test.py` | `examples/active/rat-prime-minister/tools/install.py` — optional voice dependency preflight | missing `edge-tts` produces the interpreter-specific install command before project setup |
 
 **Rule: never commit real audio fixtures.** Voice material is large, copyrighted-adjacent,
 and unnecessary — synthetic PCM with known amplitude envelopes tests the math better

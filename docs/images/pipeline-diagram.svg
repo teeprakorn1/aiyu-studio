@@ -2,141 +2,154 @@
   <title id="title">Aiyu Studio video production pipeline</title>
   <desc id="desc">Write a story and provide voice and music, generate timing with npm run mix, review preview and stills, render parallel chunks, optionally build sound effects, then mux and verify the final video.</desc>
   <defs>
-    <pattern id="paper" width="24" height="24" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="3" r="0.7" fill="#d9cbb2" opacity=".38"/>
-      <circle cx="15" cy="17" r="0.55" fill="#d9cbb2" opacity=".24"/>
-    </pattern>
-    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M0 0 10 5 0 10Z" fill="#a7472f"/>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto">
+      <path d="M1 1 10 6 1 11" fill="none" stroke="#e8b23a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M36 0H0V36" fill="none" stroke="#2e3a44" stroke-width="1"/>
+    </pattern>
     <style>
-      text { fill: #27251f; }
-      .sans { font-family: "Trebuchet MS", Arial, sans-serif; }
+      text { fill: #e8e2d4; }
+      .sans { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
       .serif { font-family: Georgia, "Times New Roman", serif; }
-      .muted { fill: #70695e; }
-      .card { fill: #fffaf0; stroke: #d9cbb2; stroke-width: 2; }
-      .label { font: 700 14px "Trebuchet MS", Arial, sans-serif; letter-spacing: 1.5px; }
-      .body { font: 17px "Trebuchet MS", Arial, sans-serif; }
-      .small { font: 14px "Trebuchet MS", Arial, sans-serif; }
-      .code { font: 13px Consolas, "Courier New", monospace; }
+      .mono { font-family: Consolas, "SF Mono", "Courier New", monospace; }
+      .muted { fill: #8fa0ad; }
+      .faint { fill: #5d6f7c; }
+      .card { fill: #1c2530; stroke: #3a4a58; stroke-width: 1.5; }
+      .label { font: 700 12.5px "Segoe UI", "Helvetica Neue", Arial, sans-serif; letter-spacing: 2.2px; }
+      .small { font: 14px "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+      .code { font: 13px Consolas, "SF Mono", "Courier New", monospace; }
+      .amber { fill: #e8b23a; }
+      .cmdbox { fill: #131b23; }
     </style>
   </defs>
 
-  <rect width="1440" height="780" fill="#f1e8d7"/>
-  <rect width="1440" height="780" fill="url(#paper)"/>
-  <path d="M0 130H1440" stroke="#d4c5aa" stroke-width="2"/>
-  <text x="54" y="61" class="label" fill="#a7472f">AIYU STUDIO / VIDEO-AS-CODE</text>
-  <text x="54" y="108" class="serif" font-size="37" font-weight="700">From story to finished film</text>
-  <text x="1385" y="67" class="label muted" text-anchor="end">PIPELINE · 0.8.0</text>
-  <text x="1385" y="102" class="small muted" text-anchor="end">One timing truth. Repeatable frames. Verified delivery.</text>
+  <rect width="1440" height="780" fill="#151e27"/>
+  <rect width="1440" height="780" fill="url(#grid)" opacity="0.55"/>
+
+  <!-- header -->
+  <text x="54" y="63" class="label amber">AIYU STUDIO / VIDEO-AS-CODE</text>
+  <text x="54" y="110" class="serif" font-size="38" font-weight="700" fill="#f4efe2">From story to finished film</text>
+  <text x="1386" y="68" class="label muted" text-anchor="end">PIPELINE · 0.9.0</text>
+  <text x="1386" y="103" class="small muted" text-anchor="end">One timing truth. Repeatable frames. Verified delivery.</text>
+  <path d="M54 134H1386" stroke="#3a4a58" stroke-width="1.5"/>
+
+  <!-- who does the work -->
+  <text x="172" y="162" class="label faint" text-anchor="middle">YOU</text>
+  <text x="882" y="162" class="label faint" text-anchor="middle">THE ENGINE</text>
+  <path d="M54 156H140 M204 156H800 M964 156H1386" stroke="#33424f" stroke-width="1" stroke-dasharray="3 5"/>
+
+  <!-- flow arrows -->
+  <g stroke="#e8b23a" stroke-width="2.5" fill="#e8b23a">
+    <path d="M298 398H309" fill="none"/><path d="M308 392.5 319 398 308 403.5Z" stroke="none"/>
+    <path d="M572 398H583" fill="none"/><path d="M582 392.5 593 398 582 403.5Z" stroke="none"/>
+    <path d="M846 398H857" fill="none"/><path d="M856 392.5 867 398 856 403.5Z" stroke="none"/>
+    <path d="M1120 398H1131" fill="none"/><path d="M1130 392.5 1141 398 1130 403.5Z" stroke="none"/>
+  </g>
 
   <g class="sans">
-    <path d="M296 385H320M570 385H594M844 385H868M1118 385H1142"
-          fill="none" stroke="#a7472f" stroke-width="4" marker-end="url(#arrow)"/>
-
-    <g transform="translate(48 168)">
-      <rect class="card" width="248" height="430" rx="4"/>
-      <rect width="248" height="9" fill="#a7472f"/>
-      <circle cx="25" cy="39" r="15" fill="#a7472f"/>
-      <text x="25" y="44" fill="#fffaf0" font-size="14" font-weight="700" text-anchor="middle">1</text>
-      <text x="50" y="44" class="label">AUTHOR</text>
-      <text x="22" y="94" class="serif" font-size="24" font-weight="700">Write the story</text>
-      <text x="22" y="143" class="code">story/dialogue.txt</text>
-      <text x="22" y="174" class="code">story/segments.json</text>
-      <text x="22" y="205" class="code">story/style.js</text>
-      <path d="M22 232H226" stroke="#d9cbb2"/>
-      <text x="22" y="266" class="small muted">Add voice takes under</text>
-      <text x="22" y="289" class="code">vo/*.wav</text>
-      <text x="22" y="325" class="small muted">Supply a music bed</text>
-      <text x="22" y="350" class="code">bed.wav · required</text>
-      <text x="22" y="400" class="small" fill="#a7472f">Your script sets the timing source.</text>
+    <!-- 1 AUTHOR -->
+    <g transform="translate(48 178)">
+      <rect class="card" width="248" height="430" rx="6"/>
+      <path d="M0 6Q0 0 6 0H242Q248 0 248 6V14H0Z" fill="#e8b23a" opacity="0.9"/>
+      <circle cx="26" cy="44" r="14" fill="none" stroke="#e8b23a" stroke-width="2.5"/>
+      <text x="26" y="49" font-size="14" font-weight="700" class="amber" text-anchor="middle">1</text>
+      <text x="50" y="49" class="label amber">AUTHOR</text>
+      <text x="22" y="100" class="serif" font-size="21" font-weight="700" fill="#f4efe2">Write the story</text>
+      <text x="22" y="149" class="code muted">story/dialogue.txt</text>
+      <text x="22" y="180" class="code muted">story/segments.json</text>
+      <text x="22" y="211" class="code muted">story/style.js</text>
+      <path d="M22 238H226" stroke="#33424f"/>
+      <text x="22" y="272" class="small muted">Add voice takes under</text>
+      <text x="22" y="295" class="code">vo/*.wav</text>
+      <text x="22" y="331" class="small muted">Supply a music bed</text>
+      <text x="22" y="356" class="code">bed.wav · required</text>
+      <text x="22" y="406" class="small amber">Your script sets the timing source.</text>
     </g>
 
-    <g transform="translate(322 168)">
-      <rect class="card" width="248" height="430" rx="4"/>
-      <rect width="248" height="9" fill="#52735f"/>
-      <circle cx="25" cy="39" r="15" fill="#52735f"/>
-      <text x="25" y="44" fill="#fffaf0" font-size="14" font-weight="700" text-anchor="middle">2</text>
-      <text x="50" y="44" class="label">TIME</text>
-      <text x="22" y="94" class="serif" font-size="24" font-weight="700">Build the backbone</text>
-      <rect x="22" y="120" width="204" height="39" rx="3" fill="#eee4d2"/>
-      <text x="34" y="145" class="code">npm run mix</text>
-      <text x="22" y="202" class="small muted">Generates the shared timing</text>
-      <text x="22" y="230" class="code">talk.js</text>
-      <text x="22" y="265" class="small muted">Joins voice takes into</text>
-      <text x="22" y="293" class="code">narration.wav</text>
-      <path d="M22 322H226" stroke="#d9cbb2"/>
-      <text x="22" y="357" class="small">Scenes, subtitles, and mouths</text>
-      <text x="22" y="380" class="small">derive from talk.js.</text>
-      <text x="22" y="408" class="small muted">Stub mode works before audio.</text>
+    <!-- 2 TIME -->
+    <g transform="translate(322 178)">
+      <rect class="card" width="248" height="430" rx="6"/>
+      <circle cx="26" cy="44" r="14" fill="none" stroke="#8fa0ad" stroke-width="2.5"/>
+      <text x="26" y="49" font-size="14" font-weight="700" class="muted" text-anchor="middle">2</text>
+      <text x="50" y="49" class="label muted">TIME</text>
+      <text x="22" y="100" class="serif" font-size="21" font-weight="700" fill="#f4efe2">Build the backbone</text>
+      <rect x="22" y="124" width="204" height="39" rx="4" class="cmdbox"/>
+      <text x="34" y="149" class="code amber">npm run mix</text>
+      <text x="22" y="206" class="small muted">Generates the shared timing</text>
+      <text x="22" y="234" class="code">talk.js</text>
+      <text x="22" y="269" class="small muted">Joins voice takes into</text>
+      <text x="22" y="297" class="code">narration.wav</text>
+      <path d="M22 326H226" stroke="#33424f"/>
+      <text x="22" y="361" class="small">Scenes, subtitles, and mouths</text>
+      <text x="22" y="384" class="small">derive from talk.js.</text>
+      <text x="22" y="412" class="small faint">Stub mode works before audio.</text>
     </g>
 
-    <g transform="translate(596 168)">
-      <rect class="card" width="248" height="430" rx="4"/>
-      <rect width="248" height="9" fill="#b47b27"/>
-      <circle cx="25" cy="39" r="15" fill="#b47b27"/>
-      <text x="25" y="44" fill="#fffaf0" font-size="14" font-weight="700" text-anchor="middle">3</text>
-      <text x="50" y="44" class="label">REVIEW</text>
-      <text x="22" y="94" class="serif" font-size="24" font-weight="700">Check before render</text>
-      <text x="22" y="145" class="code">preview.html</text>
-      <text x="22" y="176" class="code">npm run stills -- 1,5,10</text>
-      <path d="M22 204H226" stroke="#d9cbb2"/>
-      <text x="22" y="244" class="small muted">Inspect composition, safe zones,</text>
-      <text x="22" y="268" class="small muted">subtitles, lip sync, and timing.</text>
-      <rect x="22" y="302" width="204" height="66" fill="#eee4d2" stroke="#d9cbb2"/>
-      <path d="M39 350 67 320 94 344 121 313 148 350 176 326 207 350" fill="none" stroke="#52735f" stroke-width="3"/>
-      <circle cx="67" cy="320" r="3.5" fill="#a7472f"/>
-      <circle cx="121" cy="313" r="3.5" fill="#a7472f"/>
-      <circle cx="176" cy="326" r="3.5" fill="#a7472f"/>
-      <text x="22" y="406" class="small" fill="#a7472f">Fix layout here, not after delivery.</text>
+    <!-- 3 REVIEW -->
+    <g transform="translate(596 178)">
+      <rect class="card" width="248" height="430" rx="6"/>
+      <circle cx="26" cy="44" r="14" fill="none" stroke="#8fa0ad" stroke-width="2.5"/>
+      <text x="26" y="49" font-size="14" font-weight="700" class="muted" text-anchor="middle">3</text>
+      <text x="50" y="49" class="label muted">REVIEW</text>
+      <text x="22" y="100" class="serif" font-size="20" font-weight="700" fill="#f4efe2">Check before render</text>
+      <text x="22" y="149" class="code">preview.html</text>
+      <text x="22" y="180" class="code">npm run stills -- 1,5,10</text>
+      <path d="M22 208H226" stroke="#33424f"/>
+      <text x="22" y="248" class="small muted">Inspect composition, safe zones,</text>
+      <text x="22" y="272" class="small muted">subtitles, lip sync, and timing.</text>
+      <text x="22" y="322" class="small muted">One still costs a second —</text>
+      <text x="22" y="346" class="small muted">a wrong render costs an hour.</text>
+      <text x="22" y="410" class="small amber">Fix layout here, not after delivery.</text>
     </g>
 
-    <g transform="translate(870 168)">
-      <rect class="card" width="248" height="430" rx="4"/>
-      <rect width="248" height="9" fill="#3f7180"/>
-      <circle cx="25" cy="39" r="15" fill="#3f7180"/>
-      <text x="25" y="44" fill="#fffaf0" font-size="14" font-weight="700" text-anchor="middle">4</text>
-      <text x="50" y="44" class="label">RENDER</text>
-      <text x="22" y="94" class="serif" font-size="24" font-weight="700">Render in parallel</text>
-      <rect x="22" y="120" width="204" height="62" rx="3" fill="#eee4d2"/>
-      <text x="34" y="145" class="code">npm run publish --</text>
-      <text x="34" y="166" class="code">--chunks=6 --out=v1</text>
-      <text x="22" y="225" class="small muted">Each browser renders a disjoint</text>
-      <text x="22" y="249" class="small muted">range on the 30 fps frame grid.</text>
-      <g transform="translate(22 288)">
-        <rect x="0" y="0" width="204" height="19" fill="#d3e1dc"/>
-        <rect x="0" y="0" width="60" height="19" fill="#52735f"/>
-        <rect x="63" y="0" width="61" height="19" fill="#3f7180"/>
-        <rect x="127" y="0" width="77" height="19" fill="#b47b27"/>
-        <path d="M61 0V19M125 0V19" stroke="#fffaf0" stroke-width="3"/>
+    <!-- 4 RENDER -->
+    <g transform="translate(870 178)">
+      <rect class="card" width="248" height="430" rx="6"/>
+      <circle cx="26" cy="44" r="14" fill="none" stroke="#8fa0ad" stroke-width="2.5"/>
+      <text x="26" y="49" font-size="14" font-weight="700" class="muted" text-anchor="middle">4</text>
+      <text x="50" y="49" class="label muted">RENDER</text>
+      <text x="22" y="100" class="serif" font-size="20" font-weight="700" fill="#f4efe2">Render in parallel</text>
+      <rect x="22" y="124" width="204" height="62" rx="4" class="cmdbox"/>
+      <text x="34" y="149" class="code amber">npm run publish --</text>
+      <text x="34" y="170" class="code amber">--chunks=6 --out=v1</text>
+      <text x="22" y="229" class="small muted">Each browser renders a disjoint</text>
+      <text x="22" y="253" class="small muted">range on the 30 fps frame grid.</text>
+      <g transform="translate(22 292)">
+        <rect x="0" y="0" width="204" height="20" rx="3" fill="#131b23"/>
+        <rect x="2" y="2" width="58" height="16" rx="2" fill="#e8b23a" opacity="0.9"/>
+        <rect x="65" y="2" width="59" height="16" rx="2" fill="#e8b23a" opacity="0.55"/>
+        <rect x="129" y="2" width="73" height="16" rx="2" fill="#e8b23a" opacity="0.3"/>
+        <path d="M62 0V20M127 0V20" stroke="#3a4a58" stroke-width="2"/>
       </g>
-      <text x="22" y="346" class="code">out/v1_*.mp4</text>
-      <text x="22" y="397" class="small" fill="#a7472f">Chunks stay deterministic by time.</text>
+      <text x="22" y="350" class="code">out/v1_*.mp4</text>
+      <text x="22" y="403" class="small amber">Chunks stay deterministic by time.</text>
     </g>
 
-    <g transform="translate(1144 168)">
-      <rect class="card" width="248" height="430" rx="4"/>
-      <rect width="248" height="9" fill="#252b29"/>
-      <circle cx="25" cy="39" r="15" fill="#252b29"/>
-      <text x="25" y="44" fill="#fffaf0" font-size="14" font-weight="700" text-anchor="middle">5</text>
-      <text x="50" y="44" class="label">DELIVER</text>
-      <text x="22" y="94" class="serif" font-size="24" font-weight="700">Mux and verify</text>
-      <rect x="22" y="119" width="204" height="57" rx="3" fill="#eee4d2"/>
-      <text x="34" y="143" class="code">npm run mux --</text>
-      <text x="34" y="162" class="code">--concat=out/v1concat.txt</text>
-      <text x="22" y="207" class="small muted">Optional SFX track:</text>
-      <text x="22" y="231" class="code">npm run sfx</text>
-      <text x="22" y="254" class="small muted">before mux; auto-detected if built.</text>
-      <path d="M22 276H226" stroke="#d9cbb2"/>
-      <text x="22" y="311" class="small">Loudness + audio mix</text>
-      <text x="22" y="337" class="small">Container + frame-count QC</text>
-      <rect x="22" y="359" width="204" height="42" fill="#252b29"/>
-      <text x="124" y="386" fill="#fffaf0" class="code" text-anchor="middle">final.mp4 · 1080×1920</text>
+    <!-- 5 DELIVER -->
+    <g transform="translate(1144 178)">
+      <rect class="card" width="248" height="430" rx="6"/>
+      <circle cx="26" cy="44" r="14" fill="none" stroke="#8fa0ad" stroke-width="2.5"/>
+      <text x="26" y="49" font-size="14" font-weight="700" class="muted" text-anchor="middle">5</text>
+      <text x="50" y="49" class="label muted">DELIVER</text>
+      <text x="22" y="100" class="serif" font-size="21" font-weight="700" fill="#f4efe2">Mux and verify</text>
+      <rect x="22" y="123" width="204" height="57" rx="4" class="cmdbox"/>
+      <text x="34" y="147" class="code amber">npm run mux --</text>
+      <text x="34" y="166" class="code amber">--concat=out/v1concat.txt</text>
+      <text x="22" y="211" class="small muted">Optional SFX track:</text>
+      <text x="22" y="235" class="code">npm run sfx</text>
+      <text x="22" y="258" class="small faint">before mux; auto-detected if built.</text>
+      <path d="M22 280H226" stroke="#33424f"/>
+      <text x="22" y="315" class="small">Loudness + audio mix</text>
+      <text x="22" y="341" class="small">Container + frame-count QC</text>
+      <rect x="22" y="363" width="204" height="44" rx="4" fill="#e8b23a"/>
+      <text x="124" y="390" font-size="14" font-weight="700" class="sans" fill="#151e27" text-anchor="middle" style="fill:#151e27">final.mp4 · 1080×1920</text>
     </g>
   </g>
 
-  <path d="M54 650H1386" stroke="#d4c5aa" stroke-width="2"/>
-  <text x="54" y="697" class="label" fill="#52735f">RULE OF THE PIPELINE</text>
-  <text x="54" y="733" class="serif" font-size="23" font-weight="700">talk.js is timing truth</text>
-  <text x="1386" y="703" class="small muted" text-anchor="end">Review the whole film on a phone before publishing.</text>
+  <!-- footer -->
+  <path d="M54 648H1386" stroke="#3a4a58" stroke-width="1.5"/>
+  <text x="54" y="690" class="label faint">RULE OF THE PIPELINE</text>
+  <text x="54" y="728" class="serif" font-size="24" font-weight="700" fill="#f4efe2">talk.js is the only timing truth — <tspan class="small sans muted" font-weight="400">every scene, subtitle, and mouth derives from it.</tspan></text>
+  <text x="1386" y="700" class="small muted" text-anchor="end">Review the whole film on a phone before publishing.</text>
 </svg>

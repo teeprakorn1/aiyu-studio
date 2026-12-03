@@ -1,0 +1,19 @@
+{
+  "defaults": {
+    "provider": "edge",
+    "voice": "th-TH-NiwatNeural",
+    "rate": "+8%"
+  },
+  "speakers": {
+    "M": {
+      "provider": "edge",
+      "voice": "th-TH-NiwatNeural",
+      "rate": "-5%"
+    },
+    "R": {
+      "provider": "edge",
+      "voice": "en-US-AvaMultilingualNeural",
+      "rate": "+0%"
+    }
+  }
+}

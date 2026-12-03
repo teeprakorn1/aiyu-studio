@@ -1,7 +1,7 @@
 {
   "name": "aiyu-studio",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Template engine repo — tests and tooling. Scaffolded projects get their own package.json from template/.",
   "engines": {
     "node": ">=20"
@@ -9,7 +9,7 @@
   "scripts": {
     "test": "npm run test:unit && npm run test:unit:py",
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
-    "test:unit:py": "node engine/run-py.mjs tests/unit/mix_studio_test.py && node engine/run-py.mjs tests/unit/auto_segment_test.py && node engine/run-py.mjs tests/unit/tts_gen_test.py && node engine/run-py.mjs tests/unit/phoneme_align_test.py && node engine/run-py.mjs tests/unit/exec_path_test.py && node engine/run-py.mjs tests/unit/sfx_build_test.py",
-    "test:e2e": "node --test tests/e2e/pipeline.test.mjs tests/e2e/determinism.test.mjs tests/e2e/preview.test.mjs tests/e2e/mix-real.test.mjs"
+    "test:unit:py": "node engine/run-py.mjs tests/unit/mix_studio_test.py && node engine/run-py.mjs tests/unit/auto_segment_test.py && node engine/run-py.mjs tests/unit/tts_gen_test.py && node engine/run-py.mjs tests/unit/phoneme_align_test.py && node engine/run-py.mjs tests/unit/exec_path_test.py && node engine/run-py.mjs tests/unit/sfx_build_test.py && node engine/run-py.mjs tests/unit/rat_bed_test.py && node engine/run-py.mjs tests/unit/rat_install_test.py",
+    "test:e2e": "node --test tests/e2e/pipeline.test.mjs tests/e2e/determinism.test.mjs tests/e2e/preview.test.mjs tests/e2e/mix-real.test.mjs tests/e2e/rat-example.test.mjs"
   }
 }

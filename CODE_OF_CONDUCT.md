@@ -62,6 +62,8 @@ Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement via
 [GitHub issues](https://github.com/teeprakorn1/aiyu-studio/issues) or by
 contacting the repository owner directly.
+Please do not include sensitive personal information in a public issue; contact the
+repository owner directly when a report needs to remain private.
 All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the

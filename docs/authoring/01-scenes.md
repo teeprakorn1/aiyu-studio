@@ -163,7 +163,7 @@ Guide: §15d below.
 
 ## 7. What the runtime already gives you
 
-**Drawing primitives:** `TXT RRECT CIRC LIMB LINE SHAPE PATH` · **scenery/effects:** `wall floorY win glow city stars lamp rain circuitField rim vig tint zoom cam` · **cards/props:** `nameCard newsCard emailCard quoteCard pop chip chartCard` · **systems:** `subs sourceChips footnote mouthFor shot render`
+**Drawing primitives:** `TXT fitTXT measureTXTWidth measureTXTBlock blockTXT RRECT CIRC LIMB LINE SHAPE PATH` · **scenery/effects:** `wall floorY win glow city stars lamp rain circuitField rim vig tint zoom cam` · **cards/props:** `paperCard nameCard newsCard emailCard quoteCard pop chip chartCard` · **systems:** `subs sourceChips footnote mouthFor shot render`
 
 **Helpers:** `srnd(seed)` seeded value in [0,1) — number or semantic dotted string key (`srnd(5) === srnd('5')`); prefer keys like `motes.${seed}.${i}.x` over seed arithmetic · `noise2(x, y)` smooth field, about -1..1 · `mixHex(a, b, p)` and `hexA(hex, a)` take `#rrggbb` only and throw on anything else · `clamp01(v)` · `lerp(a, b, p)`
 
@@ -333,6 +333,15 @@ if (tex) { PATH(pts); g.fillStyle = tex; g.fill(); }   // grain overlay
 ```
 
 The pattern is null without a DOM (unit tests) — always guard with `if (tex)`. Bake is deterministic and chunk-safe; do not re-bake per frame (`paperTex` caches per kind, call it freely).
+
+**Measured multiline labels** — `blockTXT` sizes explicit rows together, chooses extra line spacing for Thai/Lao/Khmer/Myanmar marks, and centers the block vertically. `paperCard` measures the same text first and builds a stitched paper frame around it:
+
+```js
+blockTXT('BUDGET\\nAPPROVED', 540, 520, 500, 48, ink); // y is the block's vertical center
+paperCard('MINISTER OF\\nHOLES', 540, 700, { maxW: 360, rot: -.02 });
+```
+
+`measureTXTBlock` returns the selected size, widest row, line height, total height, and a `fits` flag without drawing. `maxW` is the preferred text width; if content still exceeds it at `minSize`, `paperCard` expands to keep the text visible rather than clipping it.
 
 **Stitched seams** — dashed thread inset along any polygon:
 

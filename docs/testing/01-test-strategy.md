@@ -10,9 +10,9 @@ with something stronger than good intentions.
 
 ```
         ┌───────────────┐
-        │   e2e  (4)    │  minutes — real scaffold, real ffmpeg renders, real browser
+        │   e2e  (5)    │  minutes — real scaffold, real ffmpeg renders, real browser
         ├───────────────┤
-        │  unit (~440)  │  seconds — pure logic, no browser, no renders
+        │  unit (467)   │  seconds — pure logic, no browser, no renders
         └───────────────┘
 ```
 

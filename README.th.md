@@ -5,23 +5,23 @@
 **Video-as-code สำหรับสารคดีแนวตั้ง** — เขียนฉากด้วย JavaScript พากย์ด้วย TTS แล้วเรนเดอร์วิดีโอ 1080×1920 พร้อมลง Reels & TikTok โดยไม่ต้องเปิดโปรแกรมตัดต่อ ไม่ต้องไล่ไทม์ไลน์ ไม่ต้องซิงก์ซับมือ
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.8.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=for-the-badge)](#ความต้องการระบบ)
 
 <table>
   <tr>
-    <td><img src="docs/images/demo-cold-open.jpg" width="250" alt="ฉาก cold open"></td>
-    <td><img src="docs/images/demo-dialogue.jpg" width="250" alt="ฉากสนทนา 2 ตัวละครพร้อมการ์ดกราฟ"></td>
-    <td><img src="docs/images/demo-closing.jpg" width="250" alt="ฉากปิด"></td>
+    <td><img src="docs/images/flagship-broadcast-en.jpg" width="250" alt="ฉากข่าวประกาศรัฐสารขัณฑ์จากตัวอย่าง rat-prime-minister"></td>
+    <td><img src="docs/images/flagship-campaign-en.jpg" width="250" alt="โปสเตอร์หาเสียงและเวทีกระดาษของนายกหนู"></td>
+    <td><img src="docs/images/flagship-transparency-en.jpg" width="250" alt="สำนักงานความโปร่งใสที่ว่างเปล่าจากตัวอย่าง rat-prime-minister"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Cold open</sub></td>
-    <td align="center"><sub>สนทนา + การ์ดข้อมูล</sub></td>
-    <td align="center"><sub>ฉากปิด</sub></td>
+    <td align="center"><sub>ข่าวประกาศรัฐสารขัณฑ์</sub></td>
+    <td align="center"><sub>คำหาเสียง</sub></td>
+    <td align="center"><sub>สำนักงานความโปร่งใส</sub></td>
   </tr>
 </table>
 
-<sub>ทุกเฟรมข้างบนเป็นโค้ด canvas ล้วนๆ เรนเดอร์จาก demo ของ template เอง — ทั้งตัวละคร ซับไตเติล และการ์ดกราฟ</sub>
+<sub>ภาพนิ่งคัดจาก flagship bilingual 0.9.0 — ตัวละคร ฉากพร็อพ คำบรรยาย และพื้นผิวกระดาษเรนเดอร์ด้วย Canvas 2D runtime ทั้งหมด <a href="examples/active/rat-prime-minister/README.md">ดูตัวอย่างและวิธีติดตั้ง</a></sub>
 
 **▶ [ดู: ทำไมเจนเซนหวงถึงหายไป 11 วัน? — งานจริงที่ผลิตด้วย pipeline นี้](https://youtu.be/dNbr5_IbYVY)** — สารคดีแนวตั้งภาษาไทยเต็มเรื่อง (โปรเจกต์ `jensen-legend` ใน [examples/legacy/](examples/legacy/jensen-legend/)) พิสูจน์การตัดบรรทัดซับไทยอัตโนมัติ ปากขยับตามผู้พูด และเสียงที่ผ่านการ normalize ตามมาตรฐานในงานจริง
 
@@ -39,6 +39,7 @@
 - **ระบบ safe zone** — ขอบกันตายในตัวกันข้อความโดน UI ของ Reels/TikTok บัง ตรวจสดใน preview แล้วยืนยันด้วยภาพนิ่งก่อนเรนเดอร์จริงทุกครั้ง
 - **เรนเดอร์ขนานหลายโปรเซส** — headless browser หลายตัวเรนเดอร์ช่วงเวลาที่ไม่ซ้ำกันพร้อมกัน
 - **เสียงมาตรฐาน broadcast** — loudnorm สองผ่านไปที่ −15.5 LUFS พร้อม true-peak limiting ตรวจยืนยันด้วย ffprobe หลัง mux มี `--bed-duck` แบบเลือกได้ ดันดนตรีพื้นหลังลงอัตโนมัติใต้เสียงพูดแล้วดีดกลับช่วงเว้นวรรค
+- **ศัพท์ papercraft และมิติเชิงภาพยนตร์ (0.9.0)** — parallax หลายระนาบพร้อมเลเยอร์ haze/depth-of-field แบบ bake, IK สองท่อนสำหรับปักท่าตัวละคร, กล้องสั่นแบบมือถือ, ผิวกระดาษ/ตะเข็บเย็บ/จังหวะ stop-motion, ป้ายหลายบรรทัดที่วัดขนาดข้อความก่อน (`blockTXT`/`paperCard`) พร้อมระยะบรรทัดสำหรับอักษรซับซ้อน, headline พิมพ์ทีละตัวและแคปชันเฉพาะคำสำคัญ, เตียงเสียงบรรยากาศ และบีบช่วงเงียบเสียงพากย์แบบ opt-in
 - **เครื่องมือภาพและแผนที่สำหรับงานเล่าเรื่อง (0.8.0)** — SFX แบบ deterministic, เส้นหมึก, transition ปิดรอยตัด, choreography ตอนกระแทก, semantic random keys, route/region/morph บนแผนที่ และภาพถ่ายประกอบ; เปิดใช้ SFX ด้วย `npm run sfx` ได้ตามต้องการ
 - **โมดูล cinematic** — `features/atmosphere.js` (ท้องฟ้าหลายชั้น มุมมองลึกด้วยสี น้ำมีชีวิต อากาศ/ฟิล์มเกรน) และ `features/people.js` (ตัวละครมนุษย์สัดส่วนจริงเดินได้) แยกมาจากโปรดักชัน `thai-origins` ใน [examples/legacy/](examples/legacy/thai-origins/) — เพิ่ม `features/globe.js` (โลกจุด lat/lon จริง เส้นโค้ง great-circle) และ `features/tree.js` (แผนผังต้นไม้) สำหรับเรื่องที่ครอบคลุมทั้งโลกหรือสายสืบ — รวม `features/map.js` (`defineMap`/`mapBase`/`focusCam`/`flowPath`) สำหรับแผนที่ภูมิภาคจากข้อมูล
 - **Chrome หรือ Chromium ก็ได้** — engine เลือกเบราว์เซอร์ให้อัตโนมัติ ไม่จำเป็นต้องมี Chrome
@@ -118,16 +119,19 @@ npm run stills -- 1,5,10                 # แล้วเปิด stills/sheet
 | เอกสาร | เนื้อหา |
 |---|---|
 | [docs/README.md](docs/README.md) | ศูนย์รวมเอกสาร + ลำดับการอ่าน |
-| [docs/getting-started/01-quickstart.md](docs/getting-started/01-quickstart.md) | ศูนย์ถึงวิดีโอแรก ทีละขั้น |
-| [docs/authoring/01-scenes.md](docs/authoring/01-scenes.md) | เขียนฉาก, API ของ runtime, safe zone, keyword reveal, หมึก, transition และ impact motion |
+| [docs/getting-started/01-quickstart.md](docs/getting-started/01-quickstart.md) | ศูนย์ถึงวิดีโอแรก ทีละขั้น — พร้อมคู่มือแก้ปัญหาติดตั้ง |
+| [docs/authoring/01-scenes.md](docs/authoring/01-scenes.md) | เขียนฉาก, API ของ runtime, safe zone, ข้อความหลายบรรทัดแบบวัดขนาดก่อน, หมึก, papercraft, editorial devices, multiplane depth, transition และ impact motion |
 | [docs/authoring/02-dialogue-audio.md](docs/authoring/02-dialogue-audio.md) | ฟอร์แมตบท, segments.json, เสียง TTS, tempo, เพลงพื้นหลัง และ SFX |
-| [docs/authoring/03-cinematic.md](docs/authoring/03-cinematic.md) | ตัวละครมนุษย์สมจริง ฉากหลังหลายชั้น ระบบน้ำ frame treatment และภาพถ่ายประกอบ |
+| [docs/authoring/03-cinematic.md](docs/authoring/03-cinematic.md) | ตัวละครมนุษย์สมจริง ฉากหลังหลายชั้น ระบบน้ำ frame treatment ภาพถ่ายประกอบ และ multiplane depth |
 | [docs/authoring/04-maps.md](docs/authoring/04-maps.md) | แผนที่แอนิเมชัน: projection, routes/regions, morphing, raster basemaps และ flow paths |
 | [docs/authoring/05-parameterized.md](docs/authoring/05-parameterized.md) | parameterized rendering — วิดีโอหลาย variant จากโปรเจกต์เดียว |
-| [docs/delivery/01-qc-publish.md](docs/delivery/01-qc-publish.md) | QC 7 ข้อ, สเปก Reels/TikTok, กฎเปิดเผยเนื้อหา AI |
+| [docs/authoring/06-globe.md](docs/authoring/06-globe.md) | โลกจุด dot-matrix: lat/lon จริง เส้นโค้ง great-circle และ markers |
+| [docs/authoring/07-trees.md](docs/authoring/07-trees.md) | แผนผังต้นไม้สำหรับเรื่องสายสืบ/การสืบราชสันตติวงศ์ |
+| [docs/delivery/01-qc-publish.md](docs/delivery/01-qc-publish.md) | QC 7 ข้อ, covers, สเปก Reels/TikTok, กฎเปิดเผยเนื้อหา AI — มีคู่มือ social package และ fixing/archival อยู่ข้าง ๆ |
 | [docs/testing/README.md](docs/testing/README.md) | test pyramid — กลยุทธ์, unit, e2e, CI |
-| [docs/examples/README.md](docs/examples/README.md) | โบราณคดี production + บันทึกของเรื่องจริง |
-| [examples/active/tai-speaking-peoples/](examples/active/tai-speaking-peoples/) | reference บนสถาปัตยกรรมปัจจุบัน: แผนที่ atlas สองชั้น ฉากมีผู้คน เสียงพากย์ภายนอกแบบ grouped (โค้ด + ข้อมูล ไม่มีมีเดีย) |
+| [docs/examples/README.md](docs/examples/README.md) | บันทึก production เก่า + ตัวอย่าง active ที่ติดตั้งและสร้างใหม่ได้ |
+| [examples/active/tai-speaking-peoples/](examples/active/tai-speaking-peoples/) | reference บนสถาปัตยกรรมปัจจุบัน: แผนที่ atlas สองชั้น ฉากมีผู้คน เสียงพากย์ภายนอกแบบ grouped (source + ภาพ preview ที่คัดไว้ ไม่มีไฟล์เสียง/วิดีโอเรนเดอร์) |
+| [examples/active/rat-prime-minister/](examples/active/rat-prime-minister/) | ตัวอย่าง flagship ไทย/อังกฤษ 0.9.0: satire ประเทศสมมติ ระบบกระดาษเย็บ และ installer คำสั่งเดียว (มีภาพ preview ที่คัดไว้ ไม่มีไฟล์เสียง/วิดีโอเรนเดอร์) |
 | [examples/legacy/jensen-legend/](examples/legacy/jensen-legend/) | ตัวอย่าง reference implementation เต็ม (เฉพาะโค้ด) |
 | [examples/legacy/thai-origins/](examples/legacy/thai-origins/) | ตัวอย่างสไตล์ cinematic: แผนที่แอนิเมชัน ตัวละครสมจริง บรรยากาศ (เฉพาะโค้ด) |
 | [CODEBASE.md](CODEBASE.md) | แผนที่ repo ฉบับ 5 นาที |
@@ -149,8 +153,8 @@ npm run stills -- 1,5,10                 # แล้วเปิด stills/sheet
 ├── new-project.py            # scaffold โปรเจกต์คำสั่งเดียว
 ├── engine/                   # สคริปต์ pipeline (thin shells) + lib/ (logic รวมทั้งหมด)
 ├── template/                 # โครงเรื่องที่ผู้ใช้ได้รับ
-│   ├── core/                 #   runtime kernel — primitives, registry, motion, camera, ink, SFX (ห้ามแก้)
-│   ├── features/             #   character/subtitles/environment/cards/transitions + optional atmosphere/people/sketch/globe/tree/map/photo (ห้ามแก้)
+│   ├── core/                 #   runtime kernel — primitives, registry, motion, camera, ink, paper, SFX (ห้ามแก้)
+│   ├── features/             #   character/subtitles/environment/cards/transitions + optional atmosphere/people/sketch/globe/tree/map/photo/props/editorial/depth (ห้ามแก้)
 │   ├── story/                #   ส่วนที่เขียนเอง: style.js, dialogue.txt, segments.json, srchips.js
 │   ├── preview.html          #   live scrubber — ไม่ต้องมี server
 │   ├── skills/               #   agent skills: aiyu-authoring / aiyu-pipeline / aiyu-cinematic
@@ -161,7 +165,7 @@ npm run stills -- 1,5,10                 # แล้วเปิด stills/sheet
 ├── tools/phoneme-align/      # forced alignment ระดับ phoneme ด้วย wav2vec2 (deps หนัก venv แยก)
 ├── docs/                     # ระบบเอกสาร — โฟลเดอร์ตามหมวด ไฟล์ numbered
 ├── examples/
-│   ├── active/               # production บนสถาปัตยกรรมปัจจุบัน (tai-speaking-peoples)
+│   ├── active/               # production บนสถาปัตยกรรมปัจจุบัน (tai-speaking-peoples, rat-prime-minister)
 │   └── legacy/               # production จริงแช่แข็งตามยุคของมัน (jensen-legend, thai-origins)
 ```
 

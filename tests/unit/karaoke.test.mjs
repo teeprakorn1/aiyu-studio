@@ -14,9 +14,9 @@ const ctx = {
   },
 };
 globalThis.document = { getElementById: () => ({ getContext: () => ctx }) };
-const env = loadScripts(['core/base.js', 'core/registry.js', 'core/motion.js', 'features/subtitles.js'], ['karaokeMap', 'karaokeActiveIdx', 'karaokeSlices', 'layoutSubs']);
+const env = loadScripts(['core/base.js', 'core/registry.js', 'core/motion.js', 'features/subtitles.js'], ['karaokeMap', 'karaokeActiveIdx', 'karaokeSlices', 'layoutSubs', 'usesComplexSubScript', 'subVMetrics']);
 delete globalThis.document;
-const { karaokeMap, karaokeActiveIdx, karaokeSlices, layoutSubs } = env;
+const { karaokeMap, karaokeActiveIdx, karaokeSlices, layoutSubs, usesComplexSubScript, subVMetrics } = env;
 
 const WORDS = [
   { w: 'This', t0: 0.1, dur: 0.3 },
@@ -98,4 +98,18 @@ test('karaokeSlices: unmatched holes inside the spoken region stay inside the pr
   const ks = karaokeSlices([0, -1, 0, 1], 1);
   assert.equal(ks.actStart, 3);
   assert.equal(ks.hiEnd, 4);
+});
+
+test('subVMetrics gives Thai lines taller rows and pills while Latin stays unchanged', () => {
+  const th = subVMetrics('ข่าวด่วน', 52);
+  const la = subVMetrics('Breaking news', 52);
+  assert.equal(la.lineH, Math.round(52 * 1.18), 'Latin row spacing unchanged');
+  assert.equal(la.pillH, Math.round(52 * 1.12), 'Latin pill height unchanged');
+  assert.ok(th.lineH > la.lineH, 'Thai rows need wider spacing for above/below marks');
+  assert.ok(th.pillH > la.pillH, 'Thai pills need more height for stacked vowels');
+});
+
+test('usesComplexSubScript detects Thai for script-aware subtitle metrics', () => {
+  assert.equal(usesComplexSubScript('ข่าวด่วนจากสารขัณฑ์'), true);
+  assert.equal(usesComplexSubScript('Breaking news from Sarakhan'), false);
 });

@@ -5,24 +5,24 @@
 **Video-as-code for vertical documentaries.** Write scenes in JavaScript, narrate with TTS, and render publish-ready 1080×1920 videos for Reels & TikTok — no video editor, no timeline scrubbing, no manual subtitle sync.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.8.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=for-the-badge)](#requirements)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge)](#contributing)
 
 <table>
   <tr>
-    <td><img src="docs/images/demo-cold-open.jpg" width="250" alt="Cold open scene"></td>
-    <td><img src="docs/images/demo-dialogue.jpg" width="250" alt="Two-character dialogue scene with chart card"></td>
-    <td><img src="docs/images/demo-closing.jpg" width="250" alt="Closing scene"></td>
+    <td><img src="docs/images/flagship-broadcast-en.jpg" width="250" alt="Sarakhan state broadcast from the rat-prime-minister example"></td>
+    <td><img src="docs/images/flagship-campaign-en.jpg" width="250" alt="Rat prime minister's campaign posters and paper stage"></td>
+    <td><img src="docs/images/flagship-transparency-en.jpg" width="250" alt="The empty Transparency Office from the rat-prime-minister example"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Cold open</sub></td>
-    <td align="center"><sub>Dialogue + data card</sub></td>
-    <td align="center"><sub>Closing</sub></td>
+    <td align="center"><sub>Sarakhan state broadcast</sub></td>
+    <td align="center"><sub>Campaign promises</sub></td>
+    <td align="center"><sub>The Transparency Office</sub></td>
   </tr>
 </table>
 
-<sub>Every frame above is pure canvas code rendered by this template's own demo project — characters, subtitles, chart cards and all.</sub>
+<sub>Selected scene stills from the bilingual 0.9.0 flagship example — all characters, props, captions and paper textures are rendered by the Canvas 2D runtime. <a href="examples/active/rat-prime-minister/README.md">Explore the example and run its installer.</a></sub>
 
 **▶ [Watch: ทำไมเจนเซนหวงถึงหายไป 11 วัน? — a real production made with this pipeline](https://youtu.be/dNbr5_IbYVY)** — a full Thai-language vertical documentary (the `jensen-legend` project in [examples/legacy/](examples/legacy/jensen-legend/)), demonstrating automatic Thai line-breaking subtitles, speaker-aware lip sync and the final loudness-normalized output in the wild.
 
@@ -40,6 +40,7 @@ Vertical documentaries are repetitive to produce: sync subtitles by hand, resize
 - **Safe-zone discipline** — built-in margins keep text clear of Reels/TikTok UI overlays; QC live in the preview, then with stills before committing to a full render
 - **Parallel chunked rendering** — multiple headless browser processes render disjoint timeline segments simultaneously
 - **Broadcast loudness** — two-pass loudnorm to −15.5 LUFS with true-peak limiting, verified by ffprobe after muxing; optional `--bed-duck` sidechain compression ducks the music bed under speech and lets it rise in pauses
+- **Papercraft and cinematic depth vocabulary (0.9.0)** — multiplane parallax with baked haze/depth-of-field layers, two-bone IK posing, handheld camera, paper grain/stitching/stop-motion timing, measured multiline labels (`blockTXT`/`paperCard`) with complex-script spacing, type-in headlines and keyword-only captions, ambient audio beds, and opt-in voice-over pause tightening
 - **Editorial and atlas vocabulary (0.8.0)** — deterministic SFX cues, ink strokes, cut-covering transitions, impact choreography, semantic random keys, map routes/regions/morphs, and photographic evidence; SFX is opt-in via `npm run sfx`
 - **Cinematic feature modules** — optional `features/atmosphere.js` (multi-stop skies, atmospheric depth, living water, weather, film grain) and `features/people.js` (realistic walk-cycle humans), extracted from the `thai-origins` production in [examples/legacy/](examples/legacy/thai-origins/) — plus `features/globe.js` (dot-matrix globe with real lat/lon, great-circle arcs) and `features/tree.js` (tidy tree diagrams) for stories spanning the world or a lineage — and `features/map.js` (`defineMap`/`mapBase`/`focusCam`/`flowPath`) for data-driven regional maps
 - **Chrome or Chromium** — automatic browser fallback chain; no Chrome license required
@@ -119,16 +120,19 @@ If the sheet shows characters and subtitles, the pipeline works — or open `pre
 | Document | Contents |
 |---|---|
 | [docs/README.md](docs/README.md) | Documentation hub + reading order |
-| [docs/getting-started/01-quickstart.md](docs/getting-started/01-quickstart.md) | Zero to first video, step by step |
-| [docs/authoring/01-scenes.md](docs/authoring/01-scenes.md) | Scene writing, runtime API, safe zones, keyword reveals, ink, transitions, impact motion |
+| [docs/getting-started/01-quickstart.md](docs/getting-started/01-quickstart.md) | Zero to first video, step by step — plus troubleshooting for setup failures |
+| [docs/authoring/01-scenes.md](docs/authoring/01-scenes.md) | Scene writing, runtime API, safe zones, measured multiline text, ink, papercraft, editorial devices, multiplane depth, transitions, impact motion |
 | [docs/authoring/02-dialogue-audio.md](docs/authoring/02-dialogue-audio.md) | Dialogue format, segments.json, TTS voices, tempo, music bed, procedural SFX |
-| [docs/authoring/03-cinematic.md](docs/authoring/03-cinematic.md) | Realistic humans, layered backgrounds, water systems, frame treatments, photo evidence |
+| [docs/authoring/03-cinematic.md](docs/authoring/03-cinematic.md) | Realistic humans, layered backgrounds, water systems, frame treatments, photo evidence, multiplane depth craft |
 | [docs/authoring/04-maps.md](docs/authoring/04-maps.md) | Animated maps: projection, routes/regions, morphing, raster basemaps, flow paths |
 | [docs/authoring/05-parameterized.md](docs/authoring/05-parameterized.md) | Parameterized rendering — many visual variants from one project |
-| [docs/delivery/01-qc-publish.md](docs/delivery/01-qc-publish.md) | 7-point QC, Reels/TikTok specs, AI-content disclosure |
+| [docs/authoring/06-globe.md](docs/authoring/06-globe.md) | Dot-matrix globe: real lat/lon, great-circle arcs, markers |
+| [docs/authoring/07-trees.md](docs/authoring/07-trees.md) | Tidy tree diagrams for lineage/succession stories |
+| [docs/delivery/01-qc-publish.md](docs/delivery/01-qc-publish.md) | 7-point QC, covers, Reels/TikTok specs, AI-content disclosure — plus the social package and fixing/archival guides beside it |
 | [docs/testing/README.md](docs/testing/README.md) | The test pyramid — strategy, unit, e2e, CI |
-| [docs/examples/README.md](docs/examples/README.md) | Production archaeology + notes for the real films |
-| [examples/active/tai-speaking-peoples/](examples/active/tai-speaking-peoples/) | The current-architecture reference: two-layer atlas maps, populated scenes, grouped external voice (code + data, no media) |
+| [docs/examples/README.md](docs/examples/README.md) | Historical production notes + rebuildable active examples |
+| [examples/active/tai-speaking-peoples/](examples/active/tai-speaking-peoples/) | The first current-architecture reference: two-layer atlas maps, populated scenes, grouped external voice (source + curated preview stills; no rendered audio/video) |
+| [examples/active/rat-prime-minister/](examples/active/rat-prime-minister/) | Bilingual fictional political satire: stitched-paper broadcast, edge-tts pipeline, deterministic bed/SFX, one-command installer (source overlays + curated preview stills; no rendered audio/video) |
 | [examples/legacy/jensen-legend/](examples/legacy/jensen-legend/) | Complete reference implementation (code only) |
 | [examples/legacy/thai-origins/](examples/legacy/thai-origins/) | Cinematic reference: animated map, realistic humans, atmosphere (code only) |
 | [CODEBASE.md](CODEBASE.md) | Five-minute map of this repository |
@@ -150,8 +154,8 @@ If the sheet shows characters and subtitles, the pipeline works — or open `pre
 ├── new-project.py            # one-command project scaffolding
 ├── engine/                   # pipeline scripts (thin shells) + lib/ (all shared logic)
 ├── template/                 # the project skeleton users receive
-│   ├── core/                 #   runtime kernel — primitives, registry, motion, camera, ink, SFX (never edit)
-│   ├── features/             #   character/subtitles/environment/cards/transitions + optional atmosphere/people/sketch/globe/tree/map/photo (never edit)
+│   ├── core/                 #   runtime kernel — primitives, registry, motion, camera, ink, paper, SFX (never edit)
+│   ├── features/             #   character/subtitles/environment/cards/transitions + optional atmosphere/people/sketch/globe/tree/map/photo/props/editorial/depth (never edit)
 │   ├── story/                #   author inputs: style.js, dialogue.txt, segments.json, srchips.js
 │   ├── preview.html          #   live scrubber — no server needed
 │   ├── skills/               #   agent skills: aiyu-authoring / aiyu-pipeline / aiyu-cinematic
@@ -162,7 +166,7 @@ If the sheet shows characters and subtitles, the pipeline works — or open `pre
 ├── tools/phoneme-align/      # optional wav2vec2 forced alignment — phoneme-grade word timing (heavy deps, isolated venv)
 ├── docs/                     # documentation system — topical folders, numbered files
 ├── examples/
-│   ├── active/               # productions on the current architecture (tai-speaking-peoples)
+│   ├── active/               # productions on the current architecture (tai-speaking-peoples, rat-prime-minister)
 │   └── legacy/               # real productions frozen at their era (jensen-legend, thai-origins)
 ```
 

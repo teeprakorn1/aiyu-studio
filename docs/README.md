@@ -1,38 +1,42 @@
 # aiyu-studio documentation
 
-Organized by production journey. Each guide folder has a README index; `images/` contains shared assets.
+Organized by production journey. Each guide folder has a README index; `images/` holds the README stills and pipeline diagrams.
 
 ```
 docs/
 ├── README.md                     ← you are here (the hub)
-├── acknowledgements.md           lineage · influences · deliberate divergences (why the design is what it is)
+├── acknowledgements.md           external lineage, deliberate divergences, and original production work
 ├── getting-started/
 │   ├── README.md                 setup and first-project guide index
-│   └── 01-quickstart.md          zero to first video, step by step + scaffolded structure
+│   ├── 01-quickstart.md          zero to first video, step by step + scaffolded structure
+│   └── 02-troubleshooting.md     setup/first-run failures productions hit — python alias, npm.cmd, browser, mux
 ├── authoring/
 │   ├── README.md                 authoring guide index
-│   ├── 01-scenes.md              scenes in style.js · runtime API · safe zones · ink · transitions · impact motion
+│   ├── 01-scenes.md              scenes in style.js · runtime API · safe zones · ink · papercraft/text layout · editorial · depth · transitions
 │   ├── 02-dialogue-audio.md      dialogue · segments.json · TTS · tempo · music bed · SFX
-│   ├── 03-cinematic.md           realistic humans · layered backgrounds · water · frame treatments · photo evidence
+│   ├── 03-cinematic.md           realistic humans · layered backgrounds · water · frame treatments · photo evidence · multiplane depth
 │   ├── 04-maps.md                animated data-driven maps · routes/regions · morphing · raster basemaps
 │   ├── 05-parameterized.md       data-driven variants · batch rendering
 │   ├── 06-globe.md               dot-matrix globe · great-circle arcs · markers
 │   └── 07-trees.md               tidy tree diagrams · lineage/succession stories
 ├── delivery/
 │   ├── README.md                 delivery guide index
-│   └── 01-qc-publish.md          7-point QC · Reels/TikTok specs · legal/platform rules
+│   ├── 01-qc-publish.md          7-point QC · covers · Reels/TikTok specs · legal/platform rules
+│   ├── 02-social-package.md      posting package — titles · per-platform captions · chapters · cover artwork
+│   └── 03-fixing-and-archive.md  patching scenes · re-render decisions · project archival
 ├── examples/
 │   ├── README.md                 what the examples/ folders are — active vs legacy archaeology
 │   ├── v010-jensen-legend/       the first production — pipeline notes v3–v7
 │   ├── v020-thai-origin/         the cinematic production — where the modules came from
-│   └── v070-tai-speaking-peoples/ first active production — atlas maps · upstreamed fixes · fact-check & sources
+│   ├── v070-tai-speaking-peoples/ first active production — atlas maps · upstreamed fixes · fact-check & sources
+│   └── v090-rat-prime-minister/ bilingual satire — stitched-paper system · TTS lessons · technique selection
 ├── testing/
 │   ├── README.md                 index + quick reference
 │   ├── 01-test-strategy.md       why the pyramid exists · what is enforced · what is not tested
 │   ├── 02-unit-tests.md          unit suite · load-script harness · adding tests
 │   ├── 03-e2e-tests.md           pipeline · determinism · preview · golden stills · platform traps
 │   └── 04-ci.md                  workflow anatomy · reproducing CI locally
-└── images/                       shared screenshots + SVG pipeline diagram used by the repo READMEs
+└── images/                       flagship scene stills + SVG/JPG pipeline diagram used by the repo READMEs
 ```
 
 ## Recommended path
@@ -45,6 +49,8 @@ docs/
 
 **Copying code from examples:** examples are code only. Check [authoring/01-scenes.md §12](authoring/01-scenes.md) for global-name collisions before pasting.
 
+**Current runnable example:** [rat-prime-minister](../examples/active/rat-prime-minister/README.md) is the bilingual v0.9.0 source-overlay example; its installer creates a clean scaffold rather than asking you to copy generated project files.
+
 ## Related docs elsewhere in the repo
 
 | File | Use when |
@@ -54,7 +60,8 @@ docs/
 | [../AGENTS.md](../AGENTS.md) | the five development laws, dependency direction, JSDoc policy — read before contributing |
 | [../examples/legacy/jensen-legend/README.md](../examples/legacy/jensen-legend/README.md) | see how complex scenes are written in the real 19-scene implementation |
 | [../examples/legacy/thai-origins/README.md](../examples/legacy/thai-origins/README.md) | the cinematic production the map/humans/atmosphere modules were extracted from |
-| [../examples/active/tai-speaking-peoples/README.md](../examples/active/tai-speaking-peoples/README.md) | the current-architecture production — atlas maps, grouped narration, chip layout — the modern layout to copy |
+| [../examples/active/tai-speaking-peoples/README.md](../examples/active/tai-speaking-peoples/README.md) | atlas maps, grouped narration, chip layout — the first active production |
+| [../examples/active/rat-prime-minister/README.md](../examples/active/rat-prime-minister/README.md) | bilingual stitched-paper satire — use `tools/install.py` for the easiest runnable demo |
 | [../CHANGELOG.md](../CHANGELOG.md) | version history |
 
 ## Three rules that will save you even if you read nothing else

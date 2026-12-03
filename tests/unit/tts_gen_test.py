@@ -134,6 +134,45 @@ class ProviderRegistryTest(unittest.TestCase):
             self.assertIn('API_KEY', str(ctx.exception))
 
 
+class EdgeProviderFallbackTest(unittest.TestCase):
+    def test_voice_rejecting_boundary_modes_falls_back_to_untimed_audio(self):
+        calls = []
+
+        class NoAudioReceived(Exception):
+            pass
+
+        class FakeCommunicate:
+            def __init__(self, text, voice, rate='+0%', **kwargs):
+                calls.append(kwargs.get('boundary', '<omitted>'))
+
+            async def stream(self):
+                if calls[-1] != '<omitted>':
+                    raise NoAudioReceived('no audio')
+                yield {'type': 'audio', 'data': b'mp3-bytes'}
+
+        fake = types.SimpleNamespace(
+            Communicate=FakeCommunicate,
+            exceptions=types.SimpleNamespace(NoAudioReceived=NoAudioReceived),
+        )
+        old_mod = sys.modules.get('edge_tts')
+        old_to_wav = lib_providers._to_wav
+        sys.modules['edge_tts'] = fake
+        lib_providers._to_wav = lambda src, out, rate_hz=48000: shutil.copyfile(src, out)
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                out = os.path.join(td, 'line.wav')
+                result = lib_providers.synth_edge('hello', 'voice', '+0%', out)
+                self.assertEqual(result, {'words': None})
+                self.assertTrue(os.path.getsize(out) > 0)
+        finally:
+            if old_mod is None:
+                sys.modules.pop('edge_tts', None)
+            else:
+                sys.modules['edge_tts'] = old_mod
+            lib_providers._to_wav = old_to_wav
+        self.assertEqual(calls, ['WordBoundary', 'SentenceBoundary', '<omitted>'])
+
+
 class GeminiProviderTest(unittest.TestCase):
     def setUp(self):
         self._saved = (lib_providers._post_json, lib_providers._to_wav)

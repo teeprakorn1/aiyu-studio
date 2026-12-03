@@ -4,6 +4,43 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-03
+
+### Changed — rat-prime-minister visual system 2.0 (example-only, shipped as v3 chunks in production workdirs)
+
+- `examples/active/rat-prime-minister/*/story/visual-system.js` uses measure-first typography: chips are built around measured text, multiline copy uses `blockTXT`/`paperCard`, and the custom thread seam delegates to `stitchPath`. These shared label helpers keep managed text inside its frame in both languages. The visual pass also adds per-scene lighting, vertical 9:16 zones, paper-puppet expressions, table-anchored ministry labels, gentler multiplane dollies (z 1.1), and scene transitions; the transparency-office glare stays above its notice for clear reading. Dialogue, voices, and talk.js timing are unchanged.
+
+Craft and correctness release — papercraft surfaces, multiplane depth, editorial caption devices, ambient audio beds, and opt-in voice-over tightening. Everything is additive and opt-in: existing productions render unchanged, except inside the already-opt-in SUB_KARAOKE path. No breaking changes.
+
+### Added
+
+- **Shared text and paper labels:** `measureTXTWidth`/`blockTXT`/`measureTXTBlock` lay out measured multiline copy with script-aware spacing; `paperCard` sizes a stitched label around the text. Promoted after the bilingual flagship exposed duplicated story-level helpers.
+- **Runtime papercraft vocabulary:** `core/paper.js` grain textures (`paperTex`) and stitch seams (`stitchPath`); `stepT`/`stepFrame` stop-motion pose-grid timing; `features/props.js` — `puff`, `bulbs`, `fenceRun`, `parcel`; opt-in per-character `blush`/`glint`.
+- **Runtime multiplane depth:** `features/depth.js` — `planeKeys`/`plane`/`planePt` parallax layers (Z0=10 is the character plane) plus `bakeLayer`/`drawBaked` — static layers baked once with haze (atmospheric depth) and blur (depth of field).
+- **Runtime posing and camera:** `ikSolve` two-bone IK in `core/base.js` — pin a hand/foot to a target, read the joint angles back; `handheld` camera wobble in `core/motion.js`; `withCtx` retargets all drawing to another canvas context.
+- **Runtime editorial devices:** `features/editorial.js` — `typeBold` grapheme-by-grapheme headlines (Thai-safe via the new `splitGraphemes`) and `selHL` selection-highlight sweeps; `kw` keyword-only captions in `features/subtitles.js`; `scanlines`/`halftone`/`liftedBlacks`/`fringe` frame treatments in `features/atmosphere.js`.
+- **Engine voice-over tightening:** opt-in `settings.tighten` compresses pauses inside each voice clip (ordinary to 0.17 s, chapter breaks keep 0.30 s); karaoke word times warp through the same remap, so highlighting stays aligned. Off by default — existing mixes are byte-identical.
+- **SFX recipes:** `knock`/`bell`/`wind`, editorial transients `tapestop`/`click`/`slap`/`sparkle`, and ambient beds `crickets`/`birds`/`rain`/`water` (overlap cues for a continuous atmosphere). The mix tail now covers the longest recipe instead of truncating beds.
+- **Tests:** Node and Python coverage for every added surface above, including multiline layout/paper labels, withCtx swapping, parallax ordering, remap warping, and ambient-bed overlap survival.
+
+### Changed
+
+- **Karaoke caption polish:** the active word in the opt-in `SUB_KARAOKE` path now uses a brighter tint while the spoken prefix remains gold; clipped whole-row redraws preserve horizontal spacing.
+
+### Fixed
+
+- **Thai subtitle rows overlapped vertically:** pill height and row spacing were tuned for Latin metrics (1.12x/1.18x font size); Thai vowel and tone marks extend much further above and below the baseline. `subVMetrics` now gives complex-script lines a taller pill (1.34x) and wider spacing (1.46x); Latin sizing metrics remain unchanged. Goldens cover Thai vertical clearance and Latin karaoke spacing.
+- **Karaoke complex-script registration:** Thai/Lao/Khmer/Myanmar highlighting no longer positions sliced fragments independently. The final path redraws the complete shaped row inside a clipped spoken-prefix region, preserving combining-mark registration; approximate width measurement can shift the color boundary but cannot create overlapping glyphs.
+- **Tighten karaoke misalignment (critical):** `compress_pauses` remap anchors only marked piece starts, warping word times up to ~0.7 s early per compressed pause; piece-end anchors make the in-piece slope exactly 1.0 (verified numerically).
+- **`bakeLayer` could not use core primitives:** they captured the main canvas lexically, so bake callbacks painted the main canvas; primitives now resolve the context at call time and `bakeLayer` runs inside `withCtx`.
+- **Golden stills never covered karaoke:** they rendered before `writeFixture()`, depicting the English stub. The fixture now applies in the `before` hook and covers both a Thai highlight at t=0.5 and Latin karaoke spacing at t=5; all four goldens rewritten for this coverage change.
+- **Karaoke words could collide:** Latin fragments were positioned independently and a horizontal pop enlarged the active glyph into the next word. The final path clips redraws of the full shaped row, preserving both spacing and complex-script registration; the active word is distinguished by a brighter tint.
+- **Flagship music-bed loop drift:** the generated bed duration could cut across its four-bar phrase, and the hiss lookup used a different period from the output. The generator now accepts only whole four-bar cycles, repeats the same sample cycle exactly, and tests the loop seam.
+- **`--voice` installer prerequisite:** the example installer now checks for `edge-tts` before scaffolding and prints an install command for the exact Python interpreter when the optional package is missing.
+- **`makeBoundaries`:** could push its last boundary past the timeline end when chunks outnumbered whole seconds — now throws, matching its documented guarantee.
+- **edge-tts boundary fallback:** voices that reject both `WordBoundary` and `SentenceBoundary` requests now get one final audio-only attempt without a boundary parameter; word timing degrades to unavailable instead of losing the synthesized line.
+- **SFX robustness:** `build()` rejects negative/non-finite cue times and gains; `whoosh` crossfades block seams (was a full-scale transient every 50 ms); `crickets` gates use soft edges (hard gating clicked at the chirp rate); `tapestop` dead variable removed; `plan_timeline` docstring matches the real clip shape.
+
 ## [0.8.0] - 2026-12-02
 
 Feature and correctness release — deterministic integer randomness, richer map/vector vocabulary, and an opt-in editorial layer (SFX, transitions, impact motion). **Breaking:** `srnd` now uses integer arithmetic; composition and timing are unchanged, but decorative scatter/jitter/grain patterns land differently. Goldens were rewritten for this reason.
@@ -271,7 +308,8 @@ First public release — extracted from the real production of `jensen-legend` (
 - `examples/jensen-legend/` reference implementation (code only)
 
 
-[Unreleased]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/teeprakorn1/aiyu-studio/compare/v0.6.0...v0.7.0

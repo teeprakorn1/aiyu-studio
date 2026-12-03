@@ -49,7 +49,7 @@ Please open an issue first for anything beyond a small fix so direction can be a
 | `template/skills/` | Agent-facing operational rules scaffolded into every project. Must stay in sync with AGENTS.md and the runtime API in the same change. |
 | `tools/` | Optional tooling with its own dependency isolation (e.g. whisper auto-segmentation). Must never become required by the core pipeline. |
 | `docs/` | Documentation — English is the primary language. Update docs in the same change as behavior. |
-| `examples/active/` | Productions on the current architecture — source overlay only, no media committed. |
+| `examples/active/` | Current-architecture source overlays. No generated audio/video is committed; curated, lightweight reference stills may live under an example's `preview/`. |
 | `examples/legacy/` | Frozen historical productions. Do not edit or modernize them. |
 
 ## Coding guidelines
@@ -101,7 +101,7 @@ refactor: move runtime configuration into registry
 2. Keep PRs focused — one concern per PR
 3. Describe **why**, not just what
 4. Attach rendered stills for visual changes
-5. Never commit generated media (`.wav`, `.mp4`, render stills output). `.gitignore` covers them; do not weaken it.
+5. Never commit generated audio/video or transient render output (`.wav`, `.mp4`, `stills/`). Curated reference stills may be committed under `examples/active/<example>/preview/`; do not weaken `.gitignore`.
 
 ## Reporting bugs
 

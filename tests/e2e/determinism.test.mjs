@@ -94,10 +94,15 @@ setFootnote('determinism fixture');
 function writeFixture() {
   writeFileSync(path.join(PROJ, 'story', 'style.js'), FIXTURE_STYLE);
   const env = Array.from({ length: 30 }, (_, i) => +(0.2 + 0.6 * Math.abs(Math.sin(i / 3))).toFixed(3));
-  const talk = { dur: 4, lines: [
+  const talk = { dur: 6, lines: [
     { i: 0, spk: 'M', t0: 0, dur: 2, txt: 'สวัสดีครับ hello world', env, words: [{ w: 'สวัสดีครับ', t0: 0.2, dur: 0.8 }, { w: 'hello', t0: 1.2, dur: 0.6 }] },
     { i: 1, spk: 'H', t0: 2, dur: 2, txt: 'ทดสอบ karaoke', env, words: [{ w: 'ทดสอบ', t0: 2.2, dur: 0.7 }, { w: 'karaoke', t0: 3.0, dur: 0.8 }] },
-  ], wave: [], waveDur: 4 };
+    { i: 2, spk: 'M', t0: 4, dur: 2, txt: 'I promise transparent', env, words: [
+      { w: 'I', t0: 4.1, dur: 0.12 },
+      { w: 'promise', t0: 4.24, dur: 0.34 },
+      { w: 'transparent', t0: 4.64, dur: 0.72 },
+    ] },
+  ], wave: [], waveDur: 6 };
   writeFileSync(path.join(PROJ, 'talk.js'), 'const TALK=' + JSON.stringify(talk) + ';\n');
 }
 

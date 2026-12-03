@@ -69,6 +69,32 @@ function balancedSubRows(units, count, size) {
   return best;
 }
 /**
+ * Whether a subtitle row uses a complex shaping script where slicing a row into
+ * separately positioned strings can invalidate glyph shaping. Thai, Lao, Khmer,
+ * and Myanmar vowels/tone marks shape only inside continuous text runs.
+ * @param {string} txt - subtitle text or row
+ * @returns {boolean} true when highlight rendering must clip full-row redraws
+ */
+function usesComplexSubScript(txt) {
+  return /[฀-໿က-႟ក-៿]/.test(txt);
+}
+
+/**
+ * Vertical metrics for one subtitle line. Complex scripts (Thai/Lao/Khmer/Myanmar)
+ * carry vowel signs and tone marks far above and below the baseline, so they need a
+ * taller pill and wider row spacing than Latin; Latin values are unchanged.
+ * @param {string} txt - full subtitle line text
+ * @param {number} size - rendered font size in px
+ * @returns {{lineH: number, pillH: number, topRatio: number}} row spacing, pill height in px, and pill-top position as a fraction of pillH above the baseline
+ */
+function subVMetrics(txt, size) {
+  if (usesComplexSubScript(txt)) {
+    return { lineH: Math.round(size * 1.46), pillH: Math.round(size * 1.34), topRatio: 0.74 };
+  }
+  return { lineH: Math.round(size * 1.18), pillH: Math.round(size * 1.12), topRatio: 0.78 };
+}
+
+/**
  * Lay out subtitle text into balanced rows that fit the frame. Tries shrinking the font
  * from SUB_BASE to SUB_MIN until a legal layout exists; results are memoized per text.
  * @param {string} txt - subtitle text (one talk.js line)
@@ -168,7 +194,7 @@ function subs(o) {
   if (!ln || !ln.txt) return;
   const lay = layoutSubs(ln.txt);
   const a = Math.min(1, o.lp * 8);
-  const size = lay.size, lineH = Math.round(size * 1.18), pillH = Math.round(size * 1.12);
+  const size = lay.size, vm = subVMetrics(ln.txt, size), lineH = vm.lineH, pillH = vm.pillH;
   const bottomBaseline = 1490;
   const firstBaseline = bottomBaseline - (lay.rows.length - 1) * lineH;
   // entrance: spring scale pop composed over the alpha ramp — exact damped-harmonic,
@@ -187,14 +213,13 @@ function subs(o) {
   lay.rows.forEach((row, i) => {
     const baseline = firstBaseline + i * lineH;
     const w = lay.widths[i] + SUB_PAD_X * 2;
-    const top = baseline - pillH * .78;
+    const top = baseline - pillH * vm.topRatio;
     RRECT(W / 2 - w / 2, top, w, pillH, pillH / 2, 'rgba(8,8,12,.66)');
     g.lineWidth = SUB_STROKE; g.strokeStyle = '#000'; g.strokeText(row, W / 2, baseline);
     g.fillStyle = '#f4f1ea'; g.fillText(row, W / 2, baseline);
     if (!karaokeOn) return;
-    // highlight pass: redraw the spoken prefix and the active word as whole strings —
-    // never per character, because Thai vowels/tone marks are zero-width combining
-    // marks that only shape correctly inside a continuous string
+    // Draw whole-row text under clips so glyph positions and spaces stay identical
+    // to the base row; separately measured word fragments can collide at boundaries.
     const found = ln.txt.indexOf(row, rowSearchPos);
     const rowStart = found !== -1 ? found : rowSearchPos;
     rowSearchPos = rowStart + row.length;
@@ -202,32 +227,18 @@ function subs(o) {
     const ks = karaokeSlices(kmapRow, activeIdx);
     if (!ks) return;
     const x0 = W / 2 - lay.widths[i] / 2;
-    g.textAlign = 'left';
-    const preEnd = ks.actStart != null ? ks.actStart : ks.hiEnd;
-    const pre = row.slice(0, preEnd);
-    if (pre) {
-      g.lineWidth = SUB_STROKE; g.strokeStyle = '#000'; g.strokeText(pre, x0, baseline);
-      g.fillStyle = HI; g.fillText(pre, x0, baseline);
-    }
-    if (ks.actStart != null) {
-      // active word pops in scale and rises a few px with an ease-out settle —
-      // the papercraft caption feel; pure function of word timing, chunk-safe
-      const wStart = ln.words[activeIdx].t0 - ln.t0;
-      const since = (o.lp * ln.dur) - wStart;
-      const rise = (1 - ease(clamp01(since / 0.15))) * 6;
-      const aw = row.slice(ks.actStart, ks.actEnd);
-      const ax = x0 + g.measureText(row.slice(0, ks.actStart)).width;
-      const aww = g.measureText(aw).width;
-      const pop = 1.12;
+    const xPos = ci => x0 + g.measureText(row.slice(0, ci)).width;
+    const paintClip = (start, end, color) => {
       g.save();
-      g.translate(ax + aww / 2, baseline - size * 0.35);
-      g.scale(pop, pop);
-      g.translate(-(ax + aww / 2), -(baseline - size * 0.35));
-      g.lineWidth = SUB_STROKE; g.strokeStyle = '#000'; g.strokeText(aw, ax, baseline + rise);
-      g.fillStyle = HI; g.fillText(aw, ax, baseline + rise);
+      g.beginPath();
+      g.rect(xPos(start) - SUB_STROKE, top - 4, xPos(end) - xPos(start) + SUB_STROKE * 2, pillH + 8);
+      g.clip();
+      g.fillStyle = color;
+      g.fillText(row, W / 2, baseline);
       g.restore();
-    }
-    g.textAlign = 'center';
+    };
+    paintClip(0, ks.hiEnd, '#e5b54c');
+    if (ks.actStart != null) paintClip(ks.actStart, ks.actEnd, HI);
   });
   g.restore();
 }
@@ -309,5 +320,5 @@ function kw(t, lineIdx, picks, o = {}) {
 }
 
 registerOverlay(20, subs);
-Object.assign(globalThis, { layoutSubs, subs, karaokeMap, karaokeActiveIdx, karaokeSlices, kw, kwTimes });
+Object.assign(globalThis, { layoutSubs, subs, karaokeMap, karaokeActiveIdx, karaokeSlices, usesComplexSubScript, subVMetrics, kw, kwTimes });
 })();

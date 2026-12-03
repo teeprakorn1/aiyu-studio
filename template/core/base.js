@@ -154,6 +154,73 @@ const fitTXT = (txt, x, y, maxW, size, color, align = 'center', weight = 700) =>
   return sz;
 };
 
+/**
+ * Measure one string using the runtime brand font.
+ * @param {string} txt - text to measure
+ * @param {number} size - font size in px
+ * @param {number} [weight=700] - font weight 100..900
+ * @returns {number} rendered text width in px
+ * @throws {TypeError} when the canvas context or size is invalid
+ */
+const measureTXTWidth = (txt, size, weight = 700) => {
+  const g = globalThis.g;
+  if (!g || !Number.isFinite(size) || size <= 0) throw new TypeError('measureTXTWidth: context and positive finite size are required');
+  g.font = `${weight} ${size}px ${FONT}`;
+  return g.measureText(String(txt)).width;
+};
+
+/**
+ * Measure explicit lines and choose a font size that fits a text block within maxW.
+ * Thai, Lao, Khmer, and Myanmar use taller line spacing for combining marks.
+ * @param {string} txt - text with optional newline-separated rows
+ * @param {number} maxW - maximum row width in px
+ * @param {number} size - starting font size in px
+ * @param {number} [weight=700] - font weight 100..900
+ * @param {object} [opts] - layout options
+ * @param {number} [opts.min=18] - minimum font size in px
+ * @param {number} [opts.lineH] - line height multiplier; defaults by script
+ * @returns {{lines: string[], size: number, width: number, lineH: number, height: number, fits: boolean}} measured layout in px
+ * @throws {TypeError} when width or font metrics are invalid
+ */
+const measureTXTBlock = (txt, maxW, size, weight = 700, opts = {}) => {
+  if (!Number.isFinite(maxW) || maxW <= 0 || !Number.isFinite(size) || size <= 0) {
+    throw new TypeError('measureTXTBlock: maxW and size must be finite positive px values');
+  }
+  const lines = String(txt).split(/\r?\n/);
+  const complex = /[\u0E00-\u0EFF\u1000-\u109F\u1780-\u17FF]/.test(txt);
+  const min = opts.min === undefined ? 18 : opts.min;
+  if (!Number.isFinite(min) || min <= 0) throw new TypeError('measureTXTBlock: min must be finite positive px');
+  let actualSize = size;
+  const measure = () => Math.max(1, ...lines.map(line => measureTXTWidth(line, actualSize, weight)));
+  let width = measure();
+  while (width > maxW && actualSize > min) {
+    actualSize = Math.max(min, actualSize - 2);
+    width = measure();
+  }
+  const lineH = Math.round(actualSize * (opts.lineH || (complex ? 1.34 : 1.18)));
+  return { lines, size: actualSize, width, lineH, height: lineH * lines.length, fits: width <= maxW };
+};
+
+/**
+ * Draw newline-separated text centered vertically around y, shrinking until each row fits.
+ * @param {string} txt - text with optional newline-separated rows
+ * @param {number} x - horizontal anchor in px
+ * @param {number} y - vertical center of the text block in px
+ * @param {number} maxW - maximum row width in px
+ * @param {number} size - starting font size in px
+ * @param {string} color - CSS fill color
+ * @param {string} [align='center'] - canvas textAlign value
+ * @param {number} [weight=700] - font weight 100..900
+ * @param {object} [opts] - layout options passed to measureTXTBlock
+ * @returns {{lines: string[], size: number, width: number, lineH: number, height: number, fits: boolean}} measured layout in px
+ */
+const blockTXT = (txt, x, y, maxW, size, color, align = 'center', weight = 700, opts = {}) => {
+  const layout = measureTXTBlock(txt, maxW, size, weight, opts);
+  const firstY = y - (layout.lines.length - 1) * layout.lineH / 2;
+  layout.lines.forEach((line, i) => TXT(line, x, firstY + i * layout.lineH, layout.size, color, align, weight));
+  return layout;
+};
+
 // shared color/seeded-random primitives (used by atmosphere, people, and any feature)
 /**
  * FNV-1a 32-bit hash of a string, hashing UTF-16 code units with integer multiply+xor only
@@ -407,5 +474,5 @@ const withCtx = (cx, fn) => {
   try { return fn(); } finally { globalThis.g = prev; }
 };
 
-Object.assign(globalThis, { W,H,OL,OW,g,L,FONT,clamp01,lerp,SEG_WORD,SEG_GRAPH,splitGraphemes,ikSolve,withCtx,PATH,SHAPE,CIRC,LIMB,LINE,RRECT,TXT,fitTXT,srnd,noise2,morphPts,mixHex,hexA });
+Object.assign(globalThis, { W,H,OL,OW,g,L,FONT,clamp01,lerp,SEG_WORD,SEG_GRAPH,splitGraphemes,ikSolve,withCtx,PATH,SHAPE,CIRC,LIMB,LINE,RRECT,TXT,fitTXT,measureTXTWidth,measureTXTBlock,blockTXT,srnd,noise2,morphPts,mixHex,hexA });
 })();

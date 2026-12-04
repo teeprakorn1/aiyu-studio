@@ -51,9 +51,10 @@ export function escapeConcatPath(p) {
  * @param {boolean} opts.force - pass --force through to render.mjs
  * @param {string} opts.renderScript - absolute path of render.mjs
  * @param {number} [opts.fps=30] - frames per second
+ * @param {string} [opts.motionBlur] - motion blur preset name passed through to every chunk when not 'off'
  * @returns {object[]} jobs with index, from, to, range, output, relOutput, frames, args
  */
-export function planChunkJobs({ end, chunks, outPrefix, root, page, browser, crf, preset, force, renderScript, fps = DELIVERY_FPS }) {
+export function planChunkJobs({ end, chunks, outPrefix, root, page, browser, crf, preset, force, renderScript, fps = DELIVERY_FPS, motionBlur }) {
   const bounds = makeBoundaries(end, chunks);
   return Array.from({ length: chunks }, (_, k) => {
     const from = bounds[k];
@@ -63,6 +64,7 @@ export function planChunkJobs({ end, chunks, outPrefix, root, page, browser, crf
     const args = [renderScript, 'video', range, `--page=${page}`, `--out=${outPrefix}`, `--crf=${crf}`, `--preset=${preset}`];
     if (browser) args.push(`--browser=${browser}`);
     if (force) args.push('--force');
+    if (motionBlur && motionBlur !== 'off') args.push(`--motion-blur=${motionBlur}`);
     return { index: k, from, to, range, output, relOutput: path.relative(root, output).replaceAll('\\', '/'), frames: Math.round((to - from) * fps), args };
   });
 }

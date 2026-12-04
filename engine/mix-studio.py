@@ -60,12 +60,12 @@ def build(args):
 
     settings = validate_settings(spec.get('settings', {}))
     segments = validate_segments(spec['segments'], len(lines))
-    have = [os.path.join(VO, name) if os.path.exists(os.path.join(VO, name)) else None for name, _, _ in segments]
+    have = [os.path.join(VO, row[0]) if os.path.exists(os.path.join(VO, row[0])) else None for row in segments]
     stub = args.stub or not all(have)
     if not stub:
         print('real mode: all voice files present')
     else:
-        missing = [name for (name, _, _), p in zip(segments, have) if not p]
+        missing = [row[0] for row, p in zip(segments, have) if not p]
         print(f'stub mode (missing {len(missing)} files: {missing[:8]}{"..." if len(missing) > 8 else ""})')
 
     clips = None if stub else [tempo_clip(p, settings['trimThresh'], settings['tempo'], settings['tighten']) for p in have]

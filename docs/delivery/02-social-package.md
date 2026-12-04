@@ -10,7 +10,7 @@ while the production facts were still fresh. The practice that survived producti
 One markdown file per production, committed with the project (it is text — the
 no-media rule does not apply). Compare the localized [Thai](../../examples/active/rat-prime-minister/th/distribution/posting-package.md)
 and [English](../../examples/active/rat-prime-minister/en/distribution/posting-package.md)
-satire packages, or the platform-specific [documentary package](../../examples/active/tai-speaking-peoples/distribution/posting-package.md).
+satire packages, or the platform-specific [documentary package](../../examples/legacy/tai-speaking-peoples/distribution/posting-package.md).
 
 Sections it must carry:
 

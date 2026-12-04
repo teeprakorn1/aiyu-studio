@@ -1,4 +1,4 @@
-# tai-speaking-peoples — active example (v0.7.0 era)
+# tai-speaking-peoples — legacy example (v0.7.0 era, frozen)
 
 Complete authored source from a real production — a **2:57** Thai-language vertical
 documentary (1080×1920, 30fps) about the Tai/Kra-Dai language family: who speaks
@@ -14,7 +14,7 @@ grouped narration segments, `tempo 1.25`, one narrator voice.
 
 ```bash
 python new-project.py path/to/tai-demo
-cp -r examples/active/tai-speaking-peoples/* path/to/tai-demo/
+cp -r examples/legacy/tai-speaking-peoples/* path/to/tai-demo/
 cd path/to/tai-demo && npm ci
 ```
 

@@ -25,12 +25,13 @@ Example (Thai content, since this pipeline targets Thai-language videos):
   "settings": { "tempo": 1.15, "gap": 0.15, "trimThresh": 500, "lineGap": 0.06 },
   "segments": [
     ["n000-004.wav", 0, 4],
-    ["c015_J.wav", 15, 15]
+    ["c015_J.wav", 15, 15, 0.65]
   ]
 }
 ```
 
 - Each segment is `[file directly inside vo/, first line, last line]`; paths and `..` traversal are rejected — **must cover 0..N-1 in order with no overlaps or gaps** (validated with an explicit error)
+- Optional fourth element `[file, first, last, holdSeconds]` inserts a deterministic silence hold after that segment before the normal inter-segment gap. Because `shot()` keeps the prior line active through silence, this is real subtitle exposure time — use it for dense documentary lines instead of speeding speech into unreadability. Range 0–5 seconds; omitted means zero and existing projects are unchanged.
 - Narration can bundle several lines per file (saves generation time) — the system distributes time within a file by **character weight** of each line
 - **Character lines should be one file per line** — they're short and need precise timing
 

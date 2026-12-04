@@ -1,6 +1,7 @@
 ---
+aiyu-stamp: "2026-12-04"
 name: aiyu-authoring
-description: Write and edit scenes in an aiyu-studio project — story/style.js, the layer law, registry API, safe zones, cam() trap, motion curves, speaker-aware lip sync. Use when creating or modifying scenes, characters, cards, or any visual code in story/.
+description: Write and edit scenes in an aiyu-studio project — story/style.js, the layer law, registry API, safe zones, cam() trap, motion curves, speaker-aware lip sync.  Use when creating or modifying scenes, characters, cards, or any visual code in story/. ใช้เมื่อเขียนหรือแก้ฉาก ตัวละคร การ์ด หรือโค้ดภาพใด ๆ — เขียนฉาก แก้ฉาก สร้างตัวละคร ทำการ์ด
 ---
 
 # aiyu-authoring — writing scenes for aiyu-studio
@@ -72,6 +73,19 @@ cam(o, { z0: 1.05, z1: 1.13, cy: 1060, punch: .018, driftX: 5 }, () => {
 
 Everything inside the callback is zoomed/panned; overlays outside stay fixed. **Because cam zooms, on-screen positions shift** — a heading placed at y=300 in a static frame is not at y=300 in the render. This is why you verify with `preview.html` and stills instead of trusting coordinates.
 
+## Output dimensions
+
+The canvas element is the single dimension truth — W/H in `core/base.js` derive from it, mux verifies against it. Vertical 1080×1920 is the default; landscape is a two-attribute edit in **both** `index.html` and `preview.html` (`width="1920" height="1080"`). Subtitle rail width and baseline scale proportionally with the canvas. Everything else — safe zones, composition, type scale — is your design decision per format; measure and verify visually at the new aspect before shipping.
+
+### Landscape composition lessons (battle-tested in examples/active/ai-what-is-ai — read its logs/techniques.md)
+
+1. **Subtitle lane is sacred.** The landscape rail is wide and covers the bottom band — characters, token characters, and props must never enter it; anchor them at frame edges or shrink them. Audit every still for rail collisions.
+2. **Evidence lives above ~0.70H.** Annotation plates, acetate cards, and evidence panels placed lower collide with the YouTube-style rail.
+3. **Metadata is a compact top band.** Source chips + footnote form one tight strip at the very top; scene titles go BELOW that band, never beside it. Background decoration (fixtures, beams, tape labels) is part of the collision audit too — the fluorescent-fixture bug in ai-mock-doc came from background elements nobody audited.
+4. **Archival panels need a lifecycle.** Era-specific evidence must fade out when superseded — `rv(current) * (1 - rv(next))`, never persist forever.
+5. **Dark text on light plates: crisp, not shadowed.** TXTW's cinematic shadow suits light text on dark scenes; on cream acetate it reads as overlapping dirt — use crisp TXT with generous line spacing.
+6. **Scene handoff on wide frames:** use the horizontal room — slides one side, characters the other, negative space as a compositional tool rather than centering everything.
+
 ## Safe zones (vertical 1080×1920 for Reels/TikTok)
 
 - **Nothing above y=260** — platform UI covers it
@@ -98,6 +112,16 @@ If `mouthFor('M', o)` doesn't match the `spk` used in dialogue.txt, that charact
 | `easeBack(p)` | overshoots ~1.1 | snappy pop-ins |
 | `easeElastic(p)` | rubber wobble | rare playful beats |
 | `springy(p, stiffness=170, damping=12)` | exact damped spring, ~20% overshoot | scale/position of anything physical |
+| `customEase(x1,y1,x2,y2,res=256)` | compiled Bézier lookup — endpoints exact, deterministic | job-specific curves (nudge tails, seam mirrors); control points are numbers, never SVG |
+| `smoothSig(p, inflection=10)` | sigmoid smoothstep, zero slope both ends | gentle symmetric moves with tunable snap |
+| `thereAndBack(p)` / `thereAndBackPause(p, pause=1/3)` | 0→1→0 pulse, pause version dwells at 1 | **attention emphasis that must restore state** — scale/color pulses, highlight sweeps |
+| `lingering(p)` | linear ramp done by 0.8 then hold | arrive-early settle, matches arrive-slow doctrine |
+| `expDecay(p, halfLife=0.1)` | physics-style asymptotic settle | fast drops that need a natural finish |
+| `easeWiggle(p, wiggles=2)` | **signed** oscillation weight, 0 at both ends | rotation/offset multiplier only — never alpha/scale |
+| `squishRate(fn, a, b)` | compose an ease into a sub-window | multi-phase motion within one progress |
+| `waterfallT(i,n,{shrink=0.84,span})` | cascade timing — gaps shrink geometrically, last item ends exactly at window end | word/chip cascades entering from one direction — **binary appear, never fade** |
+| `nudge(p)` | slow-fast-slow slide easing (10/65/25 distance over 20/18/62 time) | sliding a whole composition aside to open space |
+| `zoomSwap(p,{zoom,enter,blur})` | matched pair `{outK,outA,outB,inK,inA,inB}` — scale+blur+alpha handoff | swapping headline text in place — reads as pass-through, not a cut |
 | `rv(o, n, r=1.7)` | line-scoped reveal progress 0→1 during line n, stays 1 after | any element appearing at a line — **never feed raw `o.lp`** or it re-animates every line |
 
 Cards (`nameCard`/`newsCard`/`emailCard`/`quoteCard`/`chartCard`) and `pop()` already use `springy` internally — you get the bounce free.
@@ -109,7 +133,9 @@ or `wordT(L[n], keyword)`, never a second hand-authored timeline.
 
 ## Runtime API quick reference (all global)
 
-- **Primitives**: `RRECT(x,y,w,h,r,fill)` · `TXT(txt,x,y,size,color,align,weight)` · `fitTXT(txt,x,y,maxW,size,color,align,weight)` (single-line shrink-to-fit) · `measureTXTWidth(txt,size,weight)` (brand-font width in px) · `blockTXT(txt,x,y,maxW,size,color,align,weight,opts)` (explicit multiline text; y is block center, Thai/Lao/Khmer/Myanmar get taller line spacing) · `measureTXTBlock(txt,maxW,size,weight,opts)` (layout metrics without drawing) · `paperCard(txt,x,y,opts)` (measure-first stitched label; expands if text cannot fit at min size) · `LINE/CIRC/LIMB/PATH/SHAPE` · `g` (the ctx) · `W=1080 H=1920` · `srnd(seed)` (number or dotted string key) · `noise2(x,y)` (smooth field, about -1..1) · `morphPts(fromPts, toPts)` (shape morph — build once at setup, call per frame) · `inkPath(pts, p, {size, color, seed, taperStart, taperEnd})` (variable-width ink, p = write-on arc fraction) · `paperTex(kind)`/`stitchPath(pts,{inset,dash,gap,w,color})` (papercraft grain + stitch seams; guard grain with `if (tex)`) · `typeBold(txt,x,y,prog,{size,color})` / `selHL(txt,x,y,prog,{size})` (editorial hook/emphasis, prog derived from t) · `kw(t,lineIdx,picks,{y,size})` (keyword-only captions, word-timing driven) · `scanlines(alpha)`/`halftone(alpha)`/`liftedBlacks(v)`/`fringe(draw,dx,alpha)` (old-screen frame treatments, outside cam()) · `planeKeys(keys,lt,shake)`/`plane(cs,Z,fn)`/`planePt(cs,x,y,Z)`/`bakeLayer(key,draw,{m,q,haze,blur})`/`drawBaked(baked)` (multiplane depth + baked stills — inside the bake callback all primitives/feature helpers paint the bake canvas automatically, via `withCtx(cx,fn)`) · `ikSolve(ox,oy,tx,ty,l1,l2,bend)` (two-bone IK, radians from +y) · `handheld(lt,amt)` (camera wobble offsets) · `stepT(t,step)`/`stepFrame(t,step)` (stop-motion pose grid — poses absolute in quantized t, camera on raw t) · `sfxCue(name,line,opts)` / `sfxWord(name,line,word,opts)` (offline sound cues; build via `npm run sfx`) · `mixHex(a,b,p)` / `hexA(hex,a)` (`#rrggbb` only, throws otherwise) · `clamp01/lerp`
+- **Primitives**: `RRECT(x,y,w,h,r,fill)` · `TXT(txt,x,y,size,color,align,weight)` · `fitTXT(txt,x,y,maxW,size,color,align,weight)` (single-line shrink-to-fit) · `measureTXTWidth(txt,size,weight)` (brand-font width in px) · `blockTXT(txt,x,y,maxW,size,color,align,weight,opts)` (explicit multiline text; y is block center, Thai/Lao/Khmer/Myanmar get taller line spacing) · `measureTXTBlock(txt,maxW,size,weight,opts)` (layout metrics without drawing) · `paperCard(txt,x,y,opts)` (measure-first stitched label; expands if text cannot fit at min size) · `LINE/CIRC/LIMB/PATH/SHAPE` · `g` (the ctx) · `W=1080 H=1920` · `srnd(seed)` (number or dotted string key) · `noise2(x,y)` (smooth field, about -1..1) · `morphPts(fromPts, toPts)` (shape morph — build once at setup, call per frame) · `inkPath(pts, p, {size, color, seed, taperStart, taperEnd})` (variable-width ink, p = write-on arc fraction) · `paperTex(kind)`/`stitchPath(pts,{inset,dash,gap,w,color})` (papercraft grain + stitch seams; guard grain with `if (tex)`) · `typeBold(txt,x,y,prog,{size,color})` / `selHL(txt,x,y,prog,{size})` (editorial hook/emphasis, prog derived from t) · `kw(t,lineIdx,picks,{y,size})` (keyword-only captions, word-timing driven) · `kwEmbed(t,lineIdx,picks,{y,size})` (embed typography — promoted keyword coexists WITH the rail subtitle; scarce by doctrine, 1-2 picks max) · `embedGapsOK(times,minGap)` (validate embed spacing — never stack emphasis beats) · `track(keys)`/`atLine(i,frac)`/`atWord(i,word)` (deterministic keyframe compiler — keys anchored to talk.js lines/words ONLY, never hand-authored seconds; endpoint-clamped, per-segment ease, number/array/object values) · `arcPath(pts)`/`cubicPoly(...)` (arc-length paths — pointAt/tangentAt uniform in length, slicePts sub-polylines; constant-speed camera/props/particles/map routes) · `scanlines(alpha)`/`halftone(alpha)`/`liftedBlacks(v)`/`fringe(draw,dx,alpha)` (old-screen frame treatments, outside cam()) · `planeKeys(keys,lt,shake)`/`plane(cs,Z,fn)`/`planePt(cs,x,y,Z)`/`bakeLayer(key,draw,{m,q,haze,blur})`/`drawBaked(baked)` (multiplane depth + baked stills — inside the bake callback all primitives/feature helpers paint the bake canvas automatically, via `withCtx(cx,fn)`) · `ikSolve(ox,oy,tx,ty,l1,l2,bend)` (two-bone IK, radians from +y) · `handheld(lt,amt)` (camera wobble offsets) · `stepT(t,step)`/`stepFrame(t,step)` (stop-motion pose grid — poses absolute in quantized t, camera on raw t) · `sfxCue(name,line,opts)` / `sfxWord(name,line,word,opts)` (offline sound cues; build via `npm run sfx`) · `indicate(x,y,w,h,prog,{color,pad})` / `circumscribe(x,y,w,h,prog,{shape,color})` / `focusOn(x,y,prog,{minR})` / `flash(x,y,prog,{rays,seed})` / `passingFlash(x,y,w,h,prog,{alpha})` (attention indication — brief emphasis that leaves nothing behind; prog always derived from t) · `wigglePose(prog,{rot,dx})` (signed wiggle offsets like shakeAmp — apply around the object's pivot) · `staggerT(i,n,{from,mode,span,gap,ease,seed})`/`staggerP(p,i,n,opts)`/`staggerOrder(i,n,opts)` (deterministic stagger — start/end/center/edges/random, window mode finishes the last item exactly at window end, fixed mode uses absolute gaps) · `wrapT(t,period)`/`loopP(t,period)`/`yoyoP(t,period)`/`repeatP(t,period,delay)` (loop-time helpers — negative-safe wrapping, repeatP pins at 1 during the delay) · `mixHex(a,b,p)` / `hexA(hex,a)` (`#rrggbb` only, throws otherwise) · `clamp01/lerp`
+
+Attention indication is **spotlight seasoning, not a glaze** — one emphasis at a time, it must finish before the next begins, and it may never become permanent markup. Use `circumscribe` for document words/numbers, `focusOn` for map/photo points, `passingFlash` for lines being read, `indicate`/`flash`/`wigglePose` for single beats. For scaling the target itself: `1 + 0.08 * thereAndBack(prog)`.
 - **Transitions**: `defineTransitions({ [boundaryLine]: {type:'ink'|'flash', dur, peak} })` — optional covers at incoming-scene line indices
 - **Choreography**: `shakeAmp(t,t0,amp)` · `stampIn(t,t0,opts)` · `breath(t,opts)` — pure impact/idle helpers
 - **Environment**: `wall(top,bottom)` `floorY(y,color)` `city(x,y,w,h,n,color)` `stars(n)` `rain(alpha,n,t)` `glow(x,y,r,rgb,a)` `rim(x,y,s,side,col)` `vig()` `tint(rgb,a)` `lamp(x,y,s)` `win(x,y,w,h,sky,div)` `circuitField(alpha,col)`
@@ -174,3 +200,7 @@ bitrate: use sparingly, never on dense diagrams.
 variable-width pressure strokes (pen/brush, not pencil) with a write-on reveal: `p` is the arc-length fraction,
 drive it with `rv(o, n)`. `inkPts(pts, opts)` is the pure outline builder when you need the polygon itself.
 Same seed law; tapered ends come to a point, untapered ends get round caps.
+
+## Layout algebra — place by relationship, not by pixel trial-and-error
+
+Measure first, then place: `arrangeRow(items, {cx, y, gap, valign, vanchor})` centers a row of measured `{w,h}` sizes on cx (per-item vertical alignment inside the tallest-item band); `arrangeGrid(items, {cx, y, cols, gapX, gapY})` flows reading-order items into a fixed-column grid with uneven rows centered; `nextTo(box, anchorBox, {side, buff, align})` attaches a box to an already-placed one; `alignTo(box, frame, {h, v, dx, dy})` aligns inside any frame (safe zone, card, canvas). All pure functions returning `{x,y,w,h}` — recompute every frame when animated; feed the returned boxes straight to `circumscribe`/`focusOn` when attention devices need target bounds. Stop hand-tuning x coordinates one compile at a time.

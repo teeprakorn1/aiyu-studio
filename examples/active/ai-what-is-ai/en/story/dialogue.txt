@@ -1,0 +1,37 @@
+0|M|In 1956, scientists gathered to build artificial intelligence in a single summer.
+1|M|The plan: two months, ten people, and confidence missing from the research budget.
+2|A|Confirmed: the summer ended. The confidence did not.
+3|M|This documentary answers the question everyone asks with mild concern: what is AI?
+4|A|And I will answer with the most probable next word.
+5|M|It began in Hanover, New Hampshire, USA.
+6|M|John McCarthy and colleagues proposed a two-month workshop to solve intelligence.
+7|M|The proposal said every aspect of learning could be simulated by machine. Bold, for room-sized computers.
+8|E|That is where "AI" was coined—not because machines were alive, but as a research field.
+9|A|Funding request: approved.
+10|M|The first dream left Hanover with a map and a ten-year timetable for the future.
+11|M|In 1966, ELIZA used keywords to reflect users’ words back as conversation.
+12|E|Users felt heard, though the program did not understand. This became the ELIZA effect.
+13|A|Summary: I do not understand you, but you feel better. The internet’s founding principle.
+14|M|Machine translation missed its promise. ALPAC asked why, and the funding tap closed.
+15|M|In 1973, Lighthill criticized AI research. British funding vanished like fog.
+16|M|In the 1980s, confidence returned. Expert systems stored specialists’ rules in computers.
+17|M|Companies promised smarter business in ten years. Business got smarter: it stopped buying.
+18|A|Ten years: hazard vocabulary detected.
+19|M|By 1987–88, the market wobbled. Cheaper computers arrived; research budgets froze again.
+20|M|In 1997, Deep Blue beat Kasparov in a standard match. The fans’ hum became applause.
+21|E|It did not think like a champion. It evaluated 200 million positions a second. Not natural.
+22|M|In 2012, deep learning answered with cat photos—and a decisive ImageNet win.
+23|A|Cat images are scientifically important. Please make a note.
+24|M|Deep learning learned from data, instead of making humans type rules until retirement.
+25|M|In 2016, AlphaGo beat Lee Sedol 4–1 in Seoul. Two colors of stone faced the future.
+26|E|DeepMind reported more than 200 million viewers. AI was back on the front page.
+27|M|Dartmouth to New York to Seoul: a route of funding, disappointment, and expensive machines.
+28|M|In 2017, “Attention Is All You Need” introduced Transformers to track word relationships.
+29|A|My title suggestion: “Please Pay Attention.” The researchers already had one.
+30|M|On November 30, 2022, OpenAI launched ChatGPT and let the world type to a language model.
+31|M|Suddenly, six decades of history boiled down to one question: will it take my job?
+32|E|An LLM predicts the next token from context, repeating so fast it looks like understanding.
+33|A|I am not taking your job. I am just predicting when you will type “I quit.”
+34|M|Since Dartmouth, we have not built intelligence in one summer. Understanding it takes longer.
+35|A|AI predicts what is next—and people panic when it predicts what people do themselves.
+36|M|Ask what AI is? Safest answer: a new definition is due in ten years.

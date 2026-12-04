@@ -100,6 +100,14 @@ class SegmentValidationTest(unittest.TestCase):
         out = validate_segments([['a.wav', 0, 1], ['b.wav', 2, 2]], 3)
         self.assertEqual(out, [('a.wav', 0, 1), ('b.wav', 2, 2)])
 
+    def test_optional_segment_hold_is_validated_and_normalized(self):
+        out = validate_segments([['a.wav', 0, 0, 1.25], ['b.wav', 1, 1]], 2)
+        self.assertEqual(out[0], ('a.wav', 0, 0, 1.25))
+        self.assertEqual(out[1], ('b.wav', 1, 1))
+        for bad in [-0.1, 5.1, 'long', True]:
+            with self.assertRaises(ValueError, msg=bad):
+                validate_segments([['a.wav', 0, 0, bad], ['b.wav', 1, 1]], 2)
+
     def test_gap_or_overlap_rejected(self):
         with self.assertRaisesRegex(ValueError, 'cover'):
             validate_segments([['a.wav', 0, 0]], 2)
@@ -134,6 +142,14 @@ class TimelineTest(unittest.TestCase):
         self.assertEqual(len(plan['narration']), 48000 + 96000 + 96000)
         self.assertAlmostEqual(plan['talk_lines'][2]['t0'], 3.0, places=2)
         self.assertAlmostEqual(plan['t_end'], 5.0, places=2)
+
+    def test_segment_hold_extends_exposure_and_narration_before_the_next_segment(self):
+        segments = [('a.wav', 0, 1, 1.5), ('b.wav', 2, 3)]
+        clips = [(pcm_sine(1.0), 0.0, None), (pcm_sine(2.0), 0.0, None)]
+        plan = plan_timeline(self.LINES, segments, self.SETTINGS, clips)
+        self.assertEqual(len(plan['narration']), 48000 + 72000 + 96000 + 96000)
+        self.assertAlmostEqual(plan['talk_lines'][2]['t0'], 4.5, places=2)
+        self.assertAlmostEqual(plan['t_end'], 6.5, places=2)
 
     def test_stub_timing_has_no_audio(self):
         plan = plan_timeline(self.LINES, self.SEGMENTS, self.SETTINGS)

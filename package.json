@@ -1,7 +1,7 @@
 {
   "name": "aiyu-studio",
   "private": true,
-  "version": "0.9.0",
+  "version": "1.0.0",
   "description": "Template engine repo — tests and tooling. Scaffolded projects get their own package.json from template/.",
   "engines": {
     "node": ">=20"

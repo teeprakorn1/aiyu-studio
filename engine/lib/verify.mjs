@@ -11,10 +11,10 @@ import { parseRational } from './ffmpeg.mjs';
  * @param {number} fps - delivery frame rate in frames per second
  * @returns {string[]} failure messages; empty when the stream has the delivery shape
  */
-function coreShapeFailures(v, fps) {
+function coreShapeFailures(v, fps, width = 1080, height = 1920) {
   const failures = [];
   if (v?.codec_name !== 'h264') failures.push(`video codec is ${v?.codec_name}, expected h264`);
-  if (v?.width !== 1080 || v?.height !== 1920) failures.push(`video dimensions are ${v?.width}x${v?.height}, expected 1080x1920`);
+  if (v?.width !== width || v?.height !== height) failures.push(`video dimensions are ${v?.width}x${v?.height}, expected ${width}x${height}`);
   if (Math.abs(parseRational(v?.avg_frame_rate || v?.r_frame_rate) - fps) > 0.001) failures.push(`video frame rate is ${v?.avg_frame_rate || v?.r_frame_rate}, expected ${fps}`);
   if (v?.pix_fmt !== 'yuv420p') failures.push(`pix_fmt is ${v?.pix_fmt}, expected yuv420p`);
   return failures;
@@ -43,8 +43,8 @@ function colorFailures(v) {
  * @param {number} fps - delivery frame rate in frames per second
  * @returns {string[]} failure messages; empty when the stream matches the delivery form
  */
-function videoFailures(v, fps) {
-  return [...coreShapeFailures(v, fps), ...colorFailures(v)];
+function videoFailures(v, fps, width = 1080, height = 1920) {
+  return [...coreShapeFailures(v, fps, width, height), ...colorFailures(v)];
 }
 
 /**
@@ -55,8 +55,8 @@ function videoFailures(v, fps) {
  * @param {number} [args.fps=30] - delivery frame rate in frames per second
  * @returns {{failures: string[]}} failure messages; empty when the chunk already carries the delivery form
  */
-export function evaluateChunk({ probe, fps = DELIVERY_FPS }) {
-  return { failures: videoFailures(probe.streams?.find(s => s.codec_type === 'video'), fps) };
+export function evaluateChunk({ probe, fps = DELIVERY_FPS, width = 1080, height = 1920 }) {
+  return { failures: videoFailures(probe.streams?.find(s => s.codec_type === 'video'), fps, width, height) };
 }
 
 /**
@@ -73,14 +73,14 @@ export function evaluateChunk({ probe, fps = DELIVERY_FPS }) {
  * @returns {{mode: 'copy'|'reencode', states: {name: string, state: 'delivery'|'legacy'}[]}} the video path mux must take and the per-chunk color forms driving it
  * @throws {Error} when a chunk has no usable video shape at all
  */
-export function planMuxVideoPath({ chunkProbes, names = [], fps = DELIVERY_FPS }) {
+export function planMuxVideoPath({ chunkProbes, names = [], fps = DELIVERY_FPS, width = 1080, height = 1920 }) {
   if (!chunkProbes.length) throw new Error('no chunks to mux');
   const states = chunkProbes.map((probe, i) => {
     const name = names[i] || `chunk ${i + 1}`;
     const v = probe.streams?.find(s => s.codec_type === 'video');
     if (!v) throw new Error(`no video stream in chunk: ${name}`);
-    if (!videoFailures(v, fps).length) return { name, state: 'delivery' };
-    const core = coreShapeFailures(v, fps);
+    if (!videoFailures(v, fps, width, height).length) return { name, state: 'delivery' };
+    const core = coreShapeFailures(v, fps, width, height);
     if (core.length) throw new Error(`chunk ${name}: ${core.join('; ')} — re-render it`);
     return { name, state: 'legacy' };
   });
@@ -101,11 +101,11 @@ export function planMuxVideoPath({ chunkProbes, names = [], fps = DELIVERY_FPS }
  * @param {number} [args.fps=30] - delivery frame rate in frames per second
  * @returns {{failures: string[]}} failure messages; empty when the file passes every gate
  */
-export function evaluateFinal({ probe, boxScan, targetDuration, targetI, verifyTP, audio = null, fps = DELIVERY_FPS }) {
+export function evaluateFinal({ probe, boxScan, targetDuration, targetI, verifyTP, audio = null, fps = DELIVERY_FPS, width = 1080, height = 1920 }) {
   const failures = [];
   const v = probe.streams?.find(s => s.codec_type === 'video');
   const a = probe.streams?.find(s => s.codec_type === 'audio');
-  failures.push(...videoFailures(v, fps));
+  failures.push(...videoFailures(v, fps, width, height));
   if (a?.codec_name !== 'aac') failures.push(`audio codec is ${a?.codec_name}, expected aac`);
   if (Number(a?.sample_rate) !== 48000) failures.push(`audio sample_rate is ${a?.sample_rate}, expected 48000`);
   if (Number(a?.channels) !== 1) failures.push(`audio channels is ${a?.channels}, expected 1`);

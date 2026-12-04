@@ -4,7 +4,7 @@
 
 | # | Check | Passes when |
 |---|---|---|
-| 1 | ffprobe on the final file (mux runs it automatically) | 1080×1920, 30fps, H.264, yuv420p, BT.709 tv, AAC 48kHz, faststart, frames = fps×dur |
+| 1 | ffprobe on the final file (mux runs it automatically) | dimensions = the canvas truth in index.html (1080×1920 vertical, or the project's flipped profile), 30fps, H.264, yuv420p, BT.709 tv, AAC 48kHz, faststart, frames = fps×dur |
 | 2 | hard gate (mux exits non-zero on failure) | integrated within 0.25 LU of −15.5 LUFS, true peak ≤ the verify ceiling (default −1.5 dBTP; `--tp-headroom` accounts for AAC overshoot — see caveats) |
 | 3 | music bed below speech | 20–24 dB — **only checked if you pass `--pause=a-b --speech=c-d`** at real regions, see caveats below |
 | 4 | chunk seams | extract frames before/after each boundary, compare by eye — differences are acceptable if the boundary coincides with a scene cut |
@@ -20,6 +20,24 @@
 - **Generated SFX is part of the measured mix.** If `sfx.wav` exists, mux auto-detects it as a third input and loudness is normalized after narration + bed + SFX are combined. Rebuild it with `npm run sfx` when cues change; remove it deliberately if the production should return to the 2-input mix.
 - The optional pause-vs-speech RMS check measures the **final mixed audio**, not the bed in isolation. Choose regions without SFX hits or they can raise the pause reading and skew the result.
 - **A chunk boundary coinciding with a scene cut** always measures high frame difference because the picture genuinely changes — it's not a broken seam; verify continuity of audio/props within the scene instead
+
+## Motion blur — opt-in film-like temporal supersampling
+
+`--motion-blur=low|high` on `render` and `publish` averages sub-shutter renders into every output frame (low: 4 samples at 180°, high: 8 samples at 240° shutter — the film-camera convention). Fast camera moves, walking characters, and cascading graphics gain the smooth motion blur real cameras produce, instead of the staccato step of a zero-shutter render.
+
+- **Cost scales linearly with samples** — a high-blur publish renders 8× the frames. Never use it for layout checks or iteration; decide at final delivery time
+- **Deterministic and seamless** — the accumulation is exact IEEE arithmetic inside the page, so blurred chunk seams align pixel-perfectly with a serial blurred render (e2e-verified). The seam QC rule above applies unchanged
+- Default is `off`; an off render is byte-identical to before the feature existed
+- Because blur softens fast motion, re-run the stills QC (`npm run stills`) unaffected — stills always render sharp; judge blur on the video itself
+
+## Chunk cache — skipping what determinism makes redundant
+
+`npm run publish -- --cache` enables content-addressed chunk skipping. Because render(t) is a pure function, a chunk whose inputs cannot have changed must produce byte-identical output — re-rendering it is wasted work.
+
+- **Conservative by design** — the cache key hashes *every* input globally (index.html, core/, features/, story/, talk.js, the render page, and the engine itself) plus chunk range, encoding settings, and blur preset — an engine upgrade therefore re-renders, which is exactly what correctness demands. Any source edit anywhere invalidates all chunks. Correctness over hit rate: a wrong cache hit would silently ship stale pixels — the worst failure a determinism-guaranteed system can have
+- **The real wins** — an interrupted publish resumes for free (finished chunks skip, missing ones render), and a no-change re-publish is instant. The manifest (`out/<prefix>chunk-cache.json`) is written only after a fully successful publish, so a partial chunk from a killed render never has a cache entry and always re-renders
+- **After editing source**, increment `--out` as usual (or `--force`, which bypasses the cache entirely) — the never-overwrite law is unchanged
+- Opt-in only: without `--cache`, publish behaves exactly as before
 
 ## Covers — always make two
 

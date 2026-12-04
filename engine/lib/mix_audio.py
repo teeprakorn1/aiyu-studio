@@ -44,14 +44,17 @@ def validate_segments(raw, n):
         raise ValueError('segments.json: segments must be a non-empty list')
     out = []
     for idx, row in enumerate(raw):
-        if not isinstance(row, list) or len(row) != 3:
-            raise ValueError(f'segments.json row {idx}: expected [file.wav, firstLine, lastLine]')
-        name, a, b = row
+        if not isinstance(row, list) or len(row) not in (3, 4):
+            raise ValueError(f'segments.json row {idx}: expected [file.wav, firstLine, lastLine, holdSeconds?]')
+        name, a, b = row[:3]
+        hold = row[3] if len(row) == 4 else 0.0
         validate_voice_name(name)
         if not isinstance(a, int) or not isinstance(b, int) or a < 0 or b < a:
             raise ValueError(f'segments.json row {idx}: invalid line range {a}..{b}')
-        out.append((name, a, b))
-    covered = [i for _, a, b in out for i in range(a, b + 1)]
+        if isinstance(hold, bool) or not isinstance(hold, (int, float)) or not math.isfinite(hold) or not 0 <= hold <= 5:
+            raise ValueError(f'segments.json row {idx}: holdSeconds must be a finite number in range 0..5')
+        out.append((name, a, b, float(hold)) if len(row) == 4 else (name, a, b))
+    covered = [i for row in out for i in range(row[1], row[2] + 1)]
     if covered != list(range(n)):
         raise ValueError(f'segments must cover lines 0..{n - 1} in order without overlaps or gaps')
     return out

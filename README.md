@@ -2,10 +2,10 @@
 
 **[English](README.md) | [ไทย](README.th.md)**
 
-**Video-as-code for vertical documentaries.** Write scenes in JavaScript, narrate with TTS, and render publish-ready 1080×1920 videos for Reels & TikTok — no video editor, no timeline scrubbing, no manual subtitle sync.
+**Video-as-code for voiced documentaries.** Write scenes in JavaScript, narrate with TTS, and render publish-ready videos for Reels, TikTok & YouTube — vertical 1080×1920 or landscape 1920×1080, no video editor, no timeline scrubbing, no manual subtitle sync.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.9.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=for-the-badge)](#requirements)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge)](#contributing)
 
@@ -22,7 +22,7 @@
   </tr>
 </table>
 
-<sub>Selected scene stills from the bilingual 0.9.0 flagship example — all characters, props, captions and paper textures are rendered by the Canvas 2D runtime. <a href="examples/active/rat-prime-minister/README.md">Explore the example and run its installer.</a></sub>
+<sub>Selected scene stills from the bilingual rat-prime-minister example — all characters, props, captions and paper textures are rendered by the Canvas 2D runtime. <a href="examples/active/rat-prime-minister/README.md">Explore the example and run its installer.</a></sub>
 
 **▶ [Watch: ทำไมเจนเซนหวงถึงหายไป 11 วัน? — a real production made with this pipeline](https://youtu.be/dNbr5_IbYVY)** — a full Thai-language vertical documentary (the `jensen-legend` project in [examples/legacy/](examples/legacy/jensen-legend/)), demonstrating automatic Thai line-breaking subtitles, speaker-aware lip sync and the final loudness-normalized output in the wild.
 
@@ -51,6 +51,15 @@ Vertical documentaries are repetitive to produce: sync subtitles by hand, resize
 - **One-command TTS generation** — `tools/tts-gen` creates per-line voice files and an exact segments mapping; Edge, ElevenLabs, and Gemini were each verified with one Thai sample. Edge is free and keyless; other voices and languages are not broadly verified.
 - **Karaoke subtitles** — flip `SUB_KARAOKE` and spoken words highlight left-to-right; word timing flows from tts-gen synthesis, auto-segment emission, optional phoneme-grade alignment, or `story/wordtimes.json` by hand
 - **Keyword-beat reveals** — `rvw(o, n, needle)` pops scene elements exactly when the narrator speaks the keyword (falls back to line-granular `rv()` when timing is absent); word timing flows from tts-gen, auto-segment, or optional phoneme-grade forced alignment
+
+- **Free-aspect output (1.0)** — the canvas element is the dimension truth of the whole pipeline: flip two attributes to 1920×1080 in index.html + preview.html and rendering, parallel publish, mux, verification and contact sheets all follow; vertical output stays bit-identical
+- **Layout algebra and keyframe tracks (1.0)** — measure-first position solvers (`arrangeRow`/`arrangeGrid`/`nextTo`/`alignTo`) end per-pixel trial-and-error; `track()` keyframes anchor only to talk.js positions (`atLine`/`atWord`), never hand-authored seconds; arc-length paths move props and map routes at constant speed
+- **Caption embeds and exposure holds (1.0)** — `kwEmbed` promotes keywords into gold visual typography timed to the spoken word; the optional fourth `holdSeconds` column in segments.json gives dense subtitles real reading time
+- **Content-addressed chunk cache (1.0)** — publish `--cache` re-renders only the chunks whose inputs actually changed, engine included in the hash
+- **Craft QC gate (1.0)** — `npm run check-craft` measures quality, not just correctness: hook speed and first-line readability from talk.js alone, plus dead stretches, blank spans, black first frames and unaligned hard cuts measured in the real render — every finding labeled measured/inferred with an exact fix line
+- **Temporal motion blur (1.0)** — `--motion-blur=low|high` averages sub-shutter renders into every frame for film-like motion on fast movement; bit-exact deterministic and seamless across chunk boundaries because render(t) is pure
+- **Motion craft library (1.0)** — custom cubic-Bézier LUT easing, manim-derived attention eases (there-and-back, lingering, exponential decay, wiggle), deterministic stagger/waterfall cascades, loop-time helpers, zoom-through text swaps, and attention indication devices (pulsing frames, write-on loops, spotlights, flash bursts, highlighter sweeps)
+- **Motion strip debugging (1.0)** — `npm run strip -- <t>` renders consecutive frames around one moment into a tiled sheet: see transitions, reveals, mouth sync and camera moves without rendering video
 
 ## 🏗️ How it works
 
@@ -88,7 +97,7 @@ Vertical documentaries are repetitive to produce: sync subtitles by hand, resize
           chunks + narration + bed [+ SFX] -> 2-pass loudnorm, ffprobe verified
           |
           v
-      final.mp4     (1080x1920, faststart)  =>  Reels / TikTok / YouTube
+      final.mp4     (canvas aspect, faststart)  =>  Reels / TikTok / YouTube
 ```
 
 </details>
@@ -131,8 +140,9 @@ If the sheet shows characters and subtitles, the pipeline works — or open `pre
 | [docs/delivery/01-qc-publish.md](docs/delivery/01-qc-publish.md) | 7-point QC, covers, Reels/TikTok specs, AI-content disclosure — plus the social package and fixing/archival guides beside it |
 | [docs/testing/README.md](docs/testing/README.md) | The test pyramid — strategy, unit, e2e, CI |
 | [docs/examples/README.md](docs/examples/README.md) | Historical production notes + rebuildable active examples |
-| [examples/active/tai-speaking-peoples/](examples/active/tai-speaking-peoples/) | The first current-architecture reference: two-layer atlas maps, populated scenes, grouped external voice (source + curated preview stills; no rendered audio/video) |
+| [examples/legacy/tai-speaking-peoples/](examples/legacy/tai-speaking-peoples/) | The first current-architecture reference: two-layer atlas maps, populated scenes, grouped external voice (source + curated preview stills; no rendered audio/video) |
 | [examples/active/rat-prime-minister/](examples/active/rat-prime-minister/) | Bilingual fictional political satire: stitched-paper broadcast, edge-tts pipeline, deterministic bed/SFX, one-command installer (source overlays + curated preview stills; no rendered audio/video) |
+| [examples/active/ai-what-is-ai/](examples/active/ai-what-is-ai/) | First landscape 1920×1080 production: bilingual Thai/English AI-history mockumentary as a revised 1987 corporate-training film with custom geometric characters, TOKEN-1, exposure holds, map journeys, procedural corporate audio, motion blur, 1.15x playback-speed delivery, and complete production logs (source overlay; no rendered media) |
 | [examples/legacy/jensen-legend/](examples/legacy/jensen-legend/) | Complete reference implementation (code only) |
 | [examples/legacy/thai-origins/](examples/legacy/thai-origins/) | Cinematic reference: animated map, realistic humans, atmosphere (code only) |
 | [CODEBASE.md](CODEBASE.md) | Five-minute map of this repository |
@@ -166,13 +176,21 @@ If the sheet shows characters and subtitles, the pipeline works — or open `pre
 ├── tools/phoneme-align/      # optional wav2vec2 forced alignment — phoneme-grade word timing (heavy deps, isolated venv)
 ├── docs/                     # documentation system — topical folders, numbered files
 ├── examples/
-│   ├── active/               # productions on the current architecture (tai-speaking-peoples, rat-prime-minister)
-│   └── legacy/               # real productions frozen at their era (jensen-legend, thai-origins)
+│   ├── active/               # productions on the current architecture (rat-prime-minister, ai-what-is-ai)
+│   └── legacy/               # real productions frozen at their era (jensen-legend, thai-origins, tai-speaking-peoples)
 ```
 
 ## 🗺️ Roadmap
 
-- [ ] Landscape (16:9) output profile
+Post-1.0 directions, prioritized by real production pain:
+
+- [x] Layout algebra — position solvers in `core/layout.js` (arrangeRow/arrangeGrid/nextTo/alignTo) ending per-pixel layout trial-and-error
+- [x] Caption rail/embed model — `kwEmbed` in features/subtitles.js promotes keywords into gold visual typography coexisting with the rail
+- [x] Content-addressed chunk skipping — publish `--cache` with conservative input hashing including the engine itself
+- [x] Deterministic keyframe compiler + arc-length motion paths — `core/tracks.js` (atLine/atWord anchors only) + `core/paths.js`
+- [x] Landscape (16:9) output plumbing — the canvas element is the dimension truth of the whole pipeline: flip `width`/`height` in index.html + preview.html and rendering, parallel publish, mux and verification all follow. Per-format composition and safe zones remain the author's design work — measured experiment evidence in `video-work/landscape-exp`
+
+- [ ] First-class playback-speed pipeline (`--speed`) — ai-what-is-ai remaps to 1.15x post-hoc with tools/speed_video.py; a deterministic speed factor at mix/publish time would keep the whole film inside the pure render(t) workflow
 
 Ideas and feedback welcome — open an issue.
 

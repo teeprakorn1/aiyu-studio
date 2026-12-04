@@ -5,7 +5,9 @@
 
 (() => {
 
-const SUB_FRAME_MAX = 840, SUB_PAD_X = 24, SUB_STROKE = 4, SUB_TEXT_MAX = SUB_FRAME_MAX - SUB_PAD_X * 2 - SUB_STROKE;
+// Frame width scales with canvas width — multiply-first keeps the vertical default exactly 840
+// (integer arithmetic in float64), so vertical output stays bit-identical.
+const SUB_FRAME_MAX = W * 840 / 1080, SUB_PAD_X = 24, SUB_STROKE = 4, SUB_TEXT_MAX = SUB_FRAME_MAX - SUB_PAD_X * 2 - SUB_STROKE;
 const SUB_BASE = 52, SUB_MIN = 40, SUB_MAX_ROWS = 4;
 const SUB_CACHE = new Map();
 /** Split subtitle text into wrappable units. Punctuation-only units merge into the
@@ -195,7 +197,8 @@ function subs(o) {
   const lay = layoutSubs(ln.txt);
   const a = Math.min(1, o.lp * 8);
   const size = lay.size, vm = subVMetrics(ln.txt, size), lineH = vm.lineH, pillH = vm.pillH;
-  const bottomBaseline = 1490;
+  // Rail bottom sits at 77.6% of canvas height — exactly 1490 on the vertical default.
+  const bottomBaseline = H * 1490 / 1920;
   const firstBaseline = bottomBaseline - (lay.rows.length - 1) * lineH;
   // entrance: spring scale pop composed over the alpha ramp — exact damped-harmonic,
   // pure function of line progress, determinism-safe
@@ -319,6 +322,83 @@ function kw(t, lineIdx, picks, o = {}) {
   g.restore();
 }
 
+/**
+ * Embed scarcity validation — the rail/embed doctrine demands promoted keywords stay rare:
+ * at most one emphasis beat at a time, with breathing room between beats. Pure logic for
+ * authoring-time validation, not a render-path function.
+ * @param {number[]} times - embed hit times in seconds, any order
+ * @param {number} [minGap=0.9] - minimum spacing between beats in seconds (roughly one spoken beat)
+ * @returns {{ ok: boolean, violations: Array<{ a: number, b: number, gap: number }> }} pairs closer than minGap
+ * @example
+ *   embedGapsOK([4.2, 9.5, 9.9]).violations  // → [{ a: 9.5, b: 9.9, gap: 0.4 }]
+ */
+function embedGapsOK(times, minGap = 0.9) {
+  const sorted = [...times].sort((a, b) => a - b);
+  const violations = [];
+  for (let i = 1; i < sorted.length; i++) {
+    const gap = sorted[i] - sorted[i - 1];
+    if (gap < minGap) violations.push({ a: sorted[i - 1], b: sorted[i], gap: Math.round(gap * 100) / 100 });
+  }
+  return { ok: violations.length === 0, violations };
+}
+
+/**
+ * Embed typography — a keyword promoted out of the narration into visual type: large,
+ * centered, upper-zone, appearing exactly when spoken and settling into the composition.
+ * Unlike kw (which replaces the whole line with keyword-only captions), embed COEXISTS
+ * with the rail subtitle — the rail carries readability, the embed carries emphasis.
+ * The transform-instead-of-replace doctrine made literal: the word lifts out of the
+ * sentence into the picture. Declare sparingly — validate spacing with embedGapsOK.
+ * Pure function of t; timing resolves through the same kwTimes logic as kw.
+ * @param {number} t - timeline seconds
+ * @param {number} lineIdx - talk.js line index the keyword belongs to
+ * @param {string[]} picks - 1-2 keyword strings (scarce by doctrine — never a laundry list)
+ * @param {object} [o] - options
+ * @param {number} [o.y=400] - baseline y in px (upper zone, clear of scene center and subtitle block)
+ * @param {number} [o.size=110] - font size in px
+ * @param {string} [o.color=#ffd166] - ink color — gold like the karaoke active word, linking the two
+ * @param {number} [o.gap=56] - horizontal gap between keywords in px
+ * @param {boolean} [o.stroke=true] - dark outline for readability over busy scenes
+ * @returns {void}
+ * @example
+ *   kwEmbed(t, 3, ['สิบเอ็ดวัน'], { y: 380 });
+ */
+function kwEmbed(t, lineIdx, picks, o = {}) {
+  const ln = L[lineIdx];
+  if (!ln) return;
+  const tl = t - ln.t0;
+  if (tl < 0 || tl > ln.dur + 1.6) return; // outlast the line slightly — emphasis lands, then stays a breath
+  const { y = 400, size = 110, color = '#ffd166', gap = 56, stroke = true } = o;
+  const rows = kwTimes(ln, picks);
+  g.save();
+  g.font = `700 ${size}px ${FONT}`;
+  g.textAlign = 'center';
+  g.lineJoin = 'round';
+  const widths = rows.map(r => g.measureText(r.txt).width);
+  const total = widths.reduce((a, b) => a + b, 0) + gap * (rows.length - 1);
+  let cx = W / 2 - total / 2;
+  rows.forEach((r, i) => {
+    const since = tl - r.at + 0.04;
+    if (since > 0) {
+      // entrance: springy scale pop over the first 0.28s, then hold — emphasis that arrives
+      // like evidence, not like decoration
+      const pop = 1 + .3 * (1 - springy(clamp01(since / .28), 170, 12));
+      const a = clamp01(since / .12) * (1 - clamp01((tl - ln.dur - 1.3) / .3));
+      const x = cx + widths[i] / 2;
+      g.save();
+      g.globalAlpha = a;
+      g.translate(x, y - size * .35);
+      g.scale(pop, pop);
+      if (stroke) { g.lineWidth = 8; g.strokeStyle = '#100e0c'; g.strokeText(r.txt, 0, size * .35); }
+      g.fillStyle = color;
+      g.fillText(r.txt, 0, size * .35);
+      g.restore();
+    }
+    cx += widths[i] + gap;
+  });
+  g.restore();
+}
+
 registerOverlay(20, subs);
-Object.assign(globalThis, { layoutSubs, subs, karaokeMap, karaokeActiveIdx, karaokeSlices, usesComplexSubScript, subVMetrics, kw, kwTimes });
+Object.assign(globalThis, { layoutSubs, subs, karaokeMap, karaokeActiveIdx, karaokeSlices, usesComplexSubScript, subVMetrics, kw, kwTimes, kwEmbed, embedGapsOK });
 })();

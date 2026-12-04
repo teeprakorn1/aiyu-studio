@@ -36,13 +36,14 @@ function sourceChips(o) {
     if (fade <= 0) return;
     let txt = String(label), size = lay.fontSize;
     g.font = `${lay.fontWeight} ${size}px ${FONT}`;
-    if (g.measureText(txt).width > 820) size = lay.smallFontSize;
+    const chipTextMax = W * 820 / 1080, chipFrameMax = W * 840 / 1080, chipPillMax = W * 900 / 1080;
+    if (g.measureText(txt).width > chipTextMax) size = lay.smallFontSize;
     g.font = `${lay.fontWeight} ${size}px ${FONT}`;
-    while (g.measureText(txt).width > 840 && txt.length > 4) {
+    while (g.measureText(txt).width > chipFrameMax && txt.length > 4) {
       const parts = SEG_GRAPH ? Array.from(SEG_GRAPH.segment(txt), s => s.segment) : Array.from(txt);
       txt = parts.slice(0, -2).join('') + '…';
     }
-    const w = Math.min(900, g.measureText(txt).width + lay.widthPad), y = lay.top + k * lay.step;
+    const w = Math.min(chipPillMax, g.measureText(txt).width + lay.widthPad), y = lay.top + k * lay.step;
     g.save(); g.globalAlpha = lay.alpha * fade;
     RRECT(W / 2 - w / 2, y - lay.pillHeight / 2, w, lay.pillHeight, lay.pillHeight / 2, 'rgba(10,11,15,.72)', 4);
     CIRC(W / 2 - w / 2 + lay.dotOffset, y, lay.dotRadius, '#e8b84c', 0);
@@ -57,7 +58,8 @@ function sourceChips(o) {
 function footnote() {
   const txt = runtimeConfig().footnote;
   if (!txt) return;
-  TXT(txt, W / 2, 268, 22, 'rgba(255,255,255,.42)', 'center', 500);
+  const y = W > H ? Math.max(28, Math.round(H * .035)) : 268;
+  TXT(txt, W / 2, y, W > H ? 18 : 22, 'rgba(255,255,255,.42)', 'center', 500);
 }
 
 /**

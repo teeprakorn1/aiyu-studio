@@ -1,5 +1,7 @@
 # Guide: cinematic scenes — realistic humans, layered backgrounds, frame treatments
 
+> **Before your first scene:** read the documentary craft doctrine in `skills/aiyu-cinematic` — the BANNED-by-default list (unthinking defaults that produce the generated look), the transform-instead-of-replace doctrine, and the hook-first script grammar. The skill is the source of truth; this guide is the how.
+
 How the `thai-origins` production achieved its cinematic look, and how to use the two
 modules extracted from it: `features/atmosphere.js` (atmosphere & nature) and `features/people.js` (realistic
 humans). Both load automatically in template projects — see `examples/legacy/thai-origins/` for

@@ -1,5 +1,7 @@
 # rat-prime-minister — active example (v0.9.0 era)
 
+> Authored in AI pair-programming sessions running the **GPT-6 Luna** chat model — like every example in this repository (see [docs/acknowledgements.md](../../../docs/acknowledgements.md)).
+
 A bilingual fictional political satire production: a rat becomes prime minister of the invented republic of **Sarakhan / สารขัณฑ์** through absurdly generic democratic machinery. Two editions ship side by side:
 
 - `th/` — Thai voice + Thai subtitles/on-screen text

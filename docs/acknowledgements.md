@@ -190,9 +190,17 @@ into its active example overlay; no third-party code or runtime dependency was a
 them. The paper-cutout idiom is a broad craft tradition, not an attribution to one
 identifiable project.
 
+## Original v1.0.0 production work
+
+The bilingual `ai-what-is-ai` production — the first landscape (1920×1080) film — added an original corporate-training-film visual identity (acetate slides, overhead-projector transparencies, CRT terminals, filing cabinets, the TOKEN-1 cursor character) and the first production-proven landscape composition grammar: the sacred subtitle lane, evidence placement above the caption zone, compact top metadata bands with background decoration inside the collision audit, and archival panel lifecycles. These rules are original craft knowledge distilled into the authoring skills; the six template defects the production exposed were fixed upstream with unit coverage, and no third-party code or runtime dependency was added.
+
 ## The production crucible
 
-The pipeline was hardened through real production: `jensen-legend` v3–v7 (tempo scaling, safe-zone discipline for Reels/TikTok, parallel chunk rendering, loudness-standardized muxing — see [examples/v010-jensen-legend/01-jensen-pipeline.md](examples/v010-jensen-legend/01-jensen-pipeline.md)), `thai-origins` (the cinematic techniques that became the feature modules), `tai-speaking-peoples` (grouped narration, 4-row subtitles, true-peak headroom, deterministic rasterization — see [examples/v070-tai-speaking-peoples/](examples/v070-tai-speaking-peoples/)), and `rat-prime-minister` (bilingual visual layout, complex-script karaoke registration, TTS fallback, and deterministic procedural audio — see [examples/v090-rat-prime-minister/](examples/v090-rat-prime-minister/)). Lessons paid for with actual published iterations — the kind of knowledge no amount of reading other people's code provides.
+The pipeline was hardened through real production: `jensen-legend` v3–v7 (tempo scaling, safe-zone discipline for Reels/TikTok, parallel chunk rendering, loudness-standardized muxing — see [examples/v010-jensen-legend/01-jensen-pipeline.md](examples/v010-jensen-legend/01-jensen-pipeline.md)), `thai-origins` (the cinematic techniques that became the feature modules), `tai-speaking-peoples` (grouped narration, 4-row subtitles, true-peak headroom, deterministic rasterization — see [examples/v070-tai-speaking-peoples/](examples/v070-tai-speaking-peoples/)), `rat-prime-minister` (bilingual visual layout, complex-script karaoke registration, TTS fallback, and deterministic procedural audio — see [examples/v090-rat-prime-minister/](examples/v090-rat-prime-minister/)), and `ai-what-is-ai` (the first landscape production — 16:9 composition grammar, exposure holds, and the six upstream template fixes it forced — see [examples/v100-ai-what-is-ai/](examples/v100-ai-what-is-ai/)). Lessons paid for with actual published iterations — the kind of knowledge no amount of reading other people's code provides.
+
+## AI-assisted authorship
+
+Every example production in this repository — active and legacy alike, from `jensen-legend` through `ai-what-is-ai` — was authored in AI pair-programming sessions running the **GPT-6 Luna** chat model: dialogue, scene code, visual systems, debugging, and the production logs. The human role was direction, taste, and review. This is stated plainly because the repository is itself an argument that agent-authored video production works — the skills-and-gates workflow was designed for exactly this kind of authorship, and the examples are both the evidence and the reference material.
 
 ## Fonts
 

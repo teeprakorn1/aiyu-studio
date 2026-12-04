@@ -272,3 +272,15 @@ test('redefining the map invalidates cached interpolators — morph follows the 
   const dx = after[0][0] - before[0][0];
   assert.ok(near(dx, 2 * 60 * cos, 1e-6), `the shift is exactly 2 degrees east in px, got ${dx}`);
 });
+
+test('semantic string seeds are deterministic and finite for blobs and flow particles', () => {
+  const a = mapBlobPts(100, 50, 'journey-local');
+  assert.deepEqual(mapBlobPts(100, 50, 'journey-local'), a, 'same semantic blob seed, same geometry');
+  assert.notDeepEqual(a, mapBlobPts(100, 50, 'ny-seoul'), 'different semantic seeds reshape the blob');
+  assert.ok(a.flat().every(Number.isFinite), 'blob geometry finite');
+  const { ctx, ops } = recordingCtx();
+  globalThis.g = ctx;
+  assert.doesNotThrow(() => env.flowPath(0, 0, 50, -40, 100, 0, '#e8b84c', 6, .8, { t: 2 }, 'journey-local'));
+  const coords = ops.filter(([k]) => k === 'moveTo' || k === 'lineTo').flatMap(([, ...args]) => args);
+  assert.ok(coords.length > 0 && coords.every(Number.isFinite), 'flow path coordinates finite');
+});

@@ -1,0 +1,8 @@
+{
+  "defaults": { "provider": "edge", "voice": "th-TH-NiwatNeural" },
+  "speakers": {
+    "M": { "voice": "th-TH-NiwatNeural" },
+    "E": { "voice": "th-TH-PremwadeeNeural" },
+    "A": { "voice": "en-US-AndrewMultilingualNeural" }
+  }
+}

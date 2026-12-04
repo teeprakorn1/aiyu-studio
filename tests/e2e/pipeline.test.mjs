@@ -80,6 +80,15 @@ test('render rejects reversed video ranges and never claims success', () => {
   assert.doesNotMatch(r.stdout + r.stderr, /video ok/);
 });
 
+test('publish --cache skips unchanged chunks on re-publish', () => {
+  npmRun('publish', ['--duration=4', '--chunks=2', '--out=cachetest', '--crf=28', '--cache'], PROJ);
+  assert.ok(existsSync(path.join(PROJ, 'out', 'cachetestchunk-cache.json')), 'manifest written after full success');
+  const second = npmRun('publish', ['--duration=4', '--chunks=2', '--out=cachetest', '--crf=28', '--cache'], PROJ);
+  assert.match(second, /cache hits — skipping 2\/2/, 'every chunk skipped when nothing changed');
+  assert.match(second, /wall=cached/, 'cached chunks reported as cached');
+  assert.ok(existsSync(path.join(PROJ, 'out', 'cachetestconcat.txt')), 'concat list still written from cache-only run');
+});
+
 test('npm run mux full pipeline self-verifies (loudness + faststart + shape)', () => {
   run('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3.5', '-ar', '24000', '-ac', '1', 'narration.wav'], PROJ);
   run('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=220:duration=3.5', '-ar', '48000', '-ac', '1', 'bed.wav'], PROJ);

@@ -1,0 +1,8 @@
+{
+  "defaults": { "provider": "edge", "voice": "en-US-AndrewNeural", "rate": "+0%" },
+  "speakers": {
+    "M": { "voice": "en-US-AndrewNeural", "rate": "+0%" },
+    "E": { "voice": "en-US-AnaNeural", "rate": "+0%" },
+    "A": { "voice": "en-US-AndrewMultilingualNeural", "rate": "+6%" }
+  }
+}

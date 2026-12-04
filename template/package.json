@@ -8,11 +8,13 @@
     "mix": "node engine/run-py.mjs engine/mix-studio.py",
     "stub": "node engine/run-py.mjs engine/mix-studio.py --stub",
     "stills": "node engine/render.mjs stills",
+    "strip": "node engine/render.mjs strip",
     "render": "node engine/render.mjs",
     "publish": "node engine/publish.mjs",
     "mux": "node engine/mux.mjs",
     "sfx": "node engine/sfx-cues.mjs && node engine/run-py.mjs engine/sfx-build.py",
-    "check-subs": "node engine/measure-subs.mjs"
+    "check-subs": "node engine/measure-subs.mjs",
+    "check-craft": "node engine/check-craft.mjs"
   },
   "dependencies": {
     "playwright-core": "^1.63.0"

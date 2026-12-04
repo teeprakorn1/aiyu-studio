@@ -21,6 +21,10 @@ test('planChunkJobs produces contiguous ranges, output names, and forwarded flag
   assert.deepEqual(jobs[0].args, ['render.mjs', 'video', '0,2', '--page=index.html', '--out=v1', '--crf=28', '--preset=fast']);
   const forced = planChunkJobs({ end: 2, chunks: 1, outPrefix: 'v1', root, page: 'p.html', browser: '/b', crf: '20', preset: 'medium', force: true, renderScript: 'r.mjs' });
   assert.deepEqual(forced[0].args.slice(-2), ['--browser=/b', '--force']);
+  const blurred = planChunkJobs({ end: 2, chunks: 1, outPrefix: 'v1', root, page: 'p.html', browser: undefined, crf: '20', preset: 'medium', force: false, renderScript: 'r.mjs', motionBlur: 'high' });
+  assert.equal(blurred[0].args.at(-1), '--motion-blur=high');
+  const unblurred = planChunkJobs({ end: 2, chunks: 1, outPrefix: 'v1', root, page: 'p.html', browser: undefined, crf: '20', preset: 'medium', force: false, renderScript: 'r.mjs', motionBlur: 'off' });
+  assert.ok(!unblurred[0].args.some(a => a.startsWith('--motion-blur')), 'off adds no flag');
 });
 
 test('still and video specs validate input', () => {

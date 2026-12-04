@@ -1,6 +1,7 @@
 ---
+aiyu-stamp: "2026-12-04"
 name: aiyu-pipeline
-description: Run the aiyu-studio production pipeline — dialogue.txt, segments.json, stub/mix timing backbone, QC gates, parallel publish, loudness-verified mux, versioning rules, troubleshooting. Use when mixing audio, rendering, publishing, muxing, or diagnosing pipeline failures.
+description: Run the aiyu-studio production pipeline — dialogue.txt, segments.json, stub/mix timing backbone, QC gates, parallel publish, loudness-verified mux, versioning rules, troubleshooting. Use when mixing audio, rendering, publishing, muxing, or diagnosing pipeline failures. ใช้เมื่อมิกซ์เสียง เรนเดอร์ เผยแพร่ หรือไล่ปัญหา pipeline — มิกซ์เสียง เรนเดอร์วิดีโอ เผยแพร่
 ---
 
 # aiyu-pipeline — taking a story from script to published video
@@ -21,10 +22,21 @@ description: Run the aiyu-studio production pipeline — dialogue.txt, segments.
 | preview.html scrubbed — lip sync + layout verified line by line | |
 | `npm run stills` sheet checked with eyes — safe zones, card widths | |
 | `npm run check-subs` green | |
+| `npm run check-craft` read — craft warnings (hook/readability/dead stretches) acted on or declared intentional | |
 | `npm run mix` re-run after the LAST dialogue/voice edit — talk.js is current | |
 | `--out` is a NEW version/variant name — nothing overwritten | |
 
 > 🔴 Publishing without the gate = burning 15–30 minutes of render to learn what preview.html shows in 10 seconds.
+
+## 🔍 Quality pass (review ritual — after correctness, before the real render)
+
+Correctness is not quality. Run this pass on the stills sheet and preview scrub once the gate above is green:
+
+- **Stranger test** — describe each frame in one sentence as someone who knows nothing about the story. Any object you must *explain* ("that's supposed to be…") is a P0: the viewer has no one to explain it to them
+- **Cover-the-words test** — mentally hide all text. Does the picture still tell the same story? If the visuals are wallpaper behind captions, the scene is a slide, not a film
+- Write every problem as `t=4.2s · where · problem → exact change` — **never scores**. A score says nothing about what to fix; an exact change does
+- Rank P0/P1/P2 — fix every P0 before the real render; P1 before publish; P2 goes to the backlog honestly
+- Write `REVIEW.md` at the project root — the next session reads it before changing anything, so review knowledge survives across sessions instead of being re-discovered
 
 ## The pipeline and its gates
 
@@ -56,11 +68,12 @@ story/dialogue.txt + story/segments.json + vo/*.wav
 ```json
 {
   "settings": { "tempo": 1.15, "gap": 0.15, "trimThresh": 500, "lineGap": 0.06 },
-  "segments": [["n000-004.wav", 0, 4], ["c015_J.wav", 15, 15]]
+  "segments": [["n000-004.wav", 0, 4], ["c015_J.wav", 15, 15, 0.65]]
 }
 ```
 
 - `[file in vo/, first line, last line]` — must cover 0..N-1 in order, no gaps/overlaps (validated with explicit errors)
+- Optional fourth value `holdSeconds` adds post-segment silence before the normal gap; the previous subtitle stays visible through it, so use small holds for dense lines that need reading exposure.
 - Narrator can bundle several lines per file; **character lines are one file per line** (short, need precision)
 - Naming convention: `n<from>-<to>.wav` narrator, `c<line>_<spk>.wav` characters
 
@@ -78,9 +91,10 @@ Recommended order: write dialogue → stub → finish scenes → generate voices
 ## QC gates — never skip
 
 1. **preview.html** — scrub live, check lip sync per line, catch layout problems
-2. `npm run stills -- 1,5,10` then open `stills/sheet.jpg` — verify layout/safe zones statically
+2. `npm run stills -- 1,5,10` then open `stills/sheet.jpg` — verify layout/safe zones statically; `npm run strip -- <t>` when the question is about motion (transition smoothness, reveal timing, mouth sync, camera moves) — 21 consecutive frames around one moment tiled into `strips/`
 3. `npm run check-subs` — subtitle width/overflow verification
-4. After mux: the command exits non-zero unless every hard gate passes — stream shape, faststart, duration, frames = fps × duration, loudness within 0.25 LU of −15.5 LUFS, true peak within the ceiling, and the bed 20–24 dB below speech when measured with `--pause` and `--speech`
+4. `npm run check-craft` — craft QC: hook speed/readability from talk.js; add `--video=out/<file>.mp4` after mux to measure dead stretches, blank spans, black first frames, and unaligned hard cuts in the real render. Warnings carry measured/inferred labels and Fix lines — act or declare intentional, never ignore silently
+5. After mux: the command exits non-zero unless every hard gate passes — stream shape, faststart, duration, frames = fps × duration, loudness within 0.25 LU of −15.5 LUFS, true peak within the ceiling, and the bed 20–24 dB below speech when measured with `--pause` and `--speech`
 
 ## Versioning rules (sacred)
 
@@ -119,6 +133,8 @@ Recommended order: write dialogue → stub → finish scenes → generate voices
 
 - `npm run publish -- --chunks=4` — parallel chunk count (default usually fine; more chunks = more browser processes)
 - `--crf` / `--preset` — encoding quality/speed, validated and forwarded to every chunk
+- `--motion-blur=low|high` — opt-in temporal supersampling: each frame averages sub-shutter renders (low 4×180°, high 8×240°) for film-like motion blur on fast movement. Bit-exact deterministic and seamless across chunk boundaries, but render cost scales with the sample count — use `low` for final delivery when scenes have fast camera moves or walking characters, never for quick layout checks. Default `off`
+- `--cache` — opt-in content-addressed chunk skipping: a chunk whose inputs are unchanged is not re-rendered, because pure render(t) guarantees identical output. The hash is deliberately conservative — ALL runtime inputs (index.html, core/, features/, story/, talk.js) plus range/encoding/blur/engine-version — so any source edit invalidates every chunk and the workflow after an edit is still `--force` (which bypasses the cache entirely). The real wins: an interrupted publish resumes for free (the manifest is written only on full success, so a partial chunk file can never be mistaken for a finished one), and a no-change re-publish is instant
 - `npm run render -- video 0,10 --out=<new-prefix>` — single-range test render; the range is a positional `from,to` in seconds (see `--help`)
 - `npm run mux -- --concat=out/v1concat.txt --loudness-tp=-1.5 --tp-headroom=0.3` — desired post-encode true-peak ceiling plus AAC overshoot headroom; `--verify-tp` overrides the delivery ceiling only when needed
 - mux video is adaptive: chunks rendered by the current engine already carry BT.709 delivery color and are stream-copied (mux finishes in seconds, no second lossy encode); legacy untagged chunks — or any mix of the two forms — are re-encoded once with per-input conversion, so copying untouched chunks across an engine upgrade stays color-correct

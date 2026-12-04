@@ -12,7 +12,7 @@
  * Geodata is story-level — build it from Natural Earth (public domain) or reuse
  * the bundled datasets; see docs/authoring/04-maps.md for the MAPDATA and
  * MAPDATA_DETAIL schemas and the generator tools in
- * examples/active/tai-speaking-peoples/tools/.
+ * examples/legacy/tai-speaking-peoples/tools/.
  *
  * LOAD ORDER: after core/ runtime files, before story/style.js — it uses core
  * globals only (g, W, H, srnd, noise2, mixHex, hexA, clamp01, lerp, ease, cam,
@@ -86,20 +86,25 @@ function mapIslet(line, maxSpanDeg = 1.1) {
   return (maxLo - minLo) + (maxLa - minLa) < maxSpanDeg;
 }
 
+// Numeric seed channel for trig/noise arithmetic — numeric seeds pass through exactly;
+// semantic strings hash through the same deterministic srnd key space as the rest of the runtime.
+const mapSeedNum = seed => Number.isFinite(seed) ? seed : srnd(seed || 0) * 1000;
+
 /**
  * Organic-blob vertices: N points on a modulated ellipse (two sine harmonics),
  * in the blob's local unrotated space — translate/rotate at draw time.
  * @param {number} rx - x radius in px
  * @param {number} ry - y radius in px
- * @param {number} seed - srnd-style shape seed, shifts the harmonics
+ * @param {number|string} seed - srnd-style shape seed, shifts the harmonics
  * @param {number} [n=22] - vertex count
  * @returns {Array<[number, number]>} local-space polygon points
  */
 function mapBlobPts(rx, ry, seed, n = 22) {
+  const seedN = mapSeedNum(seed);
   const pts = [];
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
-    const mod = 1 + .09 * Math.sin(3 * a + seed * 2.3) + .05 * Math.sin(5 * a + seed * 4.1);
+    const mod = 1 + .09 * Math.sin(3 * a + seedN * 2.3) + .05 * Math.sin(5 * a + seedN * 4.1);
     pts.push([Math.cos(a) * rx * mod, Math.sin(a) * ry * mod]);
   }
   return pts;
@@ -532,11 +537,12 @@ function organicBlob(cx, cy, rx, ry, rot, col, p, seed = 1) {
  * @param {number} w - base stroke width px
  * @param {number} p - reveal progress 0..1 (drive with rv(o, n))
  * @param {object} [o] - scene object; pass it to animate traveling particles via o.t
- * @param {number} [seed=0] - particle phase seed
+ * @param {number|string} [seed=0] - particle phase seed
  * @returns {void}
  */
 function flowPath(x1, y1, cx, cy, x2, y2, col, w, p, o, seed = 0) {
   if (p <= 0) return;
+  const seedN = mapSeedNum(seed);
   const N = 34, upto = Math.max(2, Math.floor(N * p));
   const seg = (wMul, style, alpha) => {
     g.globalAlpha = alpha * Math.min(1, p * 1.5);
@@ -558,7 +564,7 @@ function flowPath(x1, y1, cx, cy, x2, y2, col, w, p, o, seed = 0) {
   if (o) {
     g.globalCompositeOperation = 'lighter';
     for (let k = 0; k < 4; k++) {
-      const tt = ((o.t * .25 + k * .25 + seed * .13) % 1);
+      const tt = ((o.t * .25 + k * .25 + seedN * .13) % 1);
       if (tt > p) continue;
       const [px, py] = qbPoint(x1, y1, cx, cy, x2, y2, tt);
       CIRC(px, py, lerp(w * .9, w * .4, tt), hexA(col, .6 * (1 - tt) * Math.min(1, p * 1.5)), 0);

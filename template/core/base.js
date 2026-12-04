@@ -5,8 +5,11 @@
 
 (() => {
 
-const W = 1080, H = 1920, OL = '#1d1a17', OW = 9;
+// The canvas element is the dimension truth of the whole pipeline: every layout constant
+// derives from W/H, and the browser paints exactly at canvas size. Vertical 1080x1920 is the
+// scaffold default; flipping to landscape is a two-attribute edit in index.html + preview.html.
 const canvas = typeof document !== 'undefined' ? document.getElementById('c') : null;
+const W = canvas?.width || 1080, H = canvas?.height || 1920, OL = '#1d1a17', OW = 9;
 const g = canvas ? canvas.getContext('2d') : null;
 const L = typeof TALK !== 'undefined' ? TALK.lines : [];
 const FONT = '"Kanit","Leelawadee UI",sans-serif';

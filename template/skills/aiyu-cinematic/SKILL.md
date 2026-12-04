@@ -1,6 +1,7 @@
 ---
+aiyu-stamp: "2026-12-04"
 name: aiyu-cinematic
-description: Cinematic visual features in aiyu-studio — realistic personTH humans, layered atmosphere (skies, water, grain, weather), frame treatments, and the regional map module (mapBase, focusCam, flow paths, city markers). Use when building historical, cinematic, or map-driven scenes.
+description: Cinematic visual features in aiyu-studio — realistic personTH humans, layered atmosphere (skies, water, grain, weather), frame treatments, and the regional map module (mapBase, focusCam, flow paths, city markers). Use when building historical, cinematic, or map-driven scenes. ใช้เมื่อสร้างฉากประวัติศาสตร์ ฉากแผนที่ หรือฉาก cinematic — ฉากแผนที่ ฉากประวัติศาสตร์ ภาพยนตร์
 ---
 
 # aiyu-cinematic — realistic humans, atmosphere, and map patterns
@@ -95,9 +96,9 @@ focusCam(o, 100.6, 16.5, 540, 880, 1.12, 1.22, () => {
 ```
 
 - `mapBase` layers in order: ocean → sea strokes (`waves`) → shelf glow → land shadow → clipped land gradient → texture (`texture`) → relief (`'hachure'`|`'patch'`) → detail rivers → borders → labels → coarse rivers → schematic rivers → coastline → graticule (off by default — reads as fake borders) → `grain` → `dim`. Keep the order — it's what makes the map look expensive.
-- `MAPDATA_DETAIL` (`{bbox, borders:[{t:'i'|'d',p}], rivers:[{n,r,p}], land}`) layers on top of coarse `MAPDATA`; detail land replaces the coarse set when present. Generator tools live in `examples/active/tai-speaking-peoples/tools/`.
+- `MAPDATA_DETAIL` (`{bbox, borders:[{t:'i'|'d',p}], rivers:[{n,r,p}], land}`) layers on top of coarse `MAPDATA`; detail land replaces the coarse set when present. Generator tools live in `examples/legacy/tai-speaking-peoples/tools/`.
 - Reveals: drive every blob/path/marker with `rv(o, lineN)` so elements appear on the narration beat and re-time automatically.
-- The examples still work as reference material — `examples/active/tai-speaking-peoples` shows a full production on this API's predecessor (its `atlasBase` is the same recipe, hand-rolled).
+- The examples still work as reference material — `examples/legacy/tai-speaking-peoples` shows a full production on this API's predecessor (its `atlasBase` is the same recipe, hand-rolled).
 
 ## Editorial pacing and devices
 
@@ -195,3 +196,36 @@ Real-geometry storytelling pieces ported from the sukhothai-amphoe production:
 - `photoFullscreen(o, entries, t0, t1)` — fullscreen Ken Burns beats with
   per-photo focus points; `photoCard` polaroids; `leaderLine` screen-space
   evidence connectors. Stories own all image assets.
+
+## The documentary craft doctrine (BANNED-by-default + what to do instead)
+
+The generated look comes from defaults repeated without intent. Each item is banned **as a default** — a deliberate, story-motivated use is fine; the sin is unthinking repetition:
+
+- every scene entering with the same fade + slide-up
+- breathing/floating loops as filler when nothing is happening
+- a centered title card at every scene opening
+- the same slow push-in camera values in every scene
+- parchment + sepia + serif in every production without a reason
+- lower-third chips in scenes with no narrative justification
+
+**This list must grow with every production** — when a default slips into the first render and you catch it, add it here before fixing the scene.
+
+### Transform, don't replace
+
+Things should rarely pop in or vanish — they should be *written* or *transformed* from what is already on screen. The runtime vocabulary exists for exactly this: ink write-on with `inkPath` (a hand drawing the evidence), `morphRegion` turning one territory into another across eras, `zoomSwap` exchanging one text for another in place as a pass-through rather than a cut, a keyword lifting out of the subtitle line to become visual typography. A number on a document can become the chart; a route line can become the frame of the next scene. The viewer reads transformation as causality — pop-ins read as slides.
+
+### Caption classification: rail / drop / embed
+
+Every spoken word has exactly one caption class. **Rail** is the default — ordinary subtitle text in the bottom pill block, carrying readability. **Drop** is filler the author simply leaves unpromoted. **Embed** is the rare keyword promoted out of the sentence into visual typography via `kwEmbed(t, lineIdx, picks, o)` — large, gold (`#ffd166`, the karaoke-active color, linking the vocabularies), upper zone, appearing exactly when spoken and coexisting WITH the rail subtitle. This is the transform-don't-replace doctrine made literal: the word lifts out of the subtitle line into the picture.
+
+Scarcity is the entire doctrine: at most one embed beat at a time, spaced at least one spoken beat apart, never more than 1-2 picks per line — an embed on every line is a karaoke machine, not emphasis. Validate declared hit times with `embedGapsOK(times)` before publishing. Choose embeds for the words that ARE the evidence — the number, the date, the name — never for emphasis of emphasis.
+
+### Script structure grammar (documentary cut)
+
+Structure the narration as **hook → setup/context → evidence/examples → payoff**:
+
+- **Hook**: open with a question, a counterintuitive fact, or mid-story action — never with an introduction. "ในวันนี้เราจะมาพูดถึง..." is BANNED in dialogue exactly as the defaults above are BANNED in visuals; the first line must earn the next three seconds (see `check-craft` — it measures this)
+- **Content atoms**: write in units that stand alone — each fact/story/quote can be re-cut or expanded into its own episode; this mirrors the chunk structure of the pipeline itself
+- **Filtered out absolutely**: marketing CTAs, buying intent, controversy bait. Ours is the documentary genre — retention craft yes, hook-trap no
+
+This grammar guides writing only — hook/setup/payoff bind to talk.js line indexes exactly as everything else does. It is not a timing source.

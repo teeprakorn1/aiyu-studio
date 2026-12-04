@@ -99,6 +99,14 @@ test('seeded pressure: different seeds give different outlines, same seed is ide
   assert.deepEqual(inkPts(LINE, { size: 20, thinning: .8, seed: 5 }), a, 'same seed, same ink');
 });
 
+test('semantic string seeds hash deterministically instead of poisoning noise2', () => {
+  const a = inkPts(LINE, { size: 20, thinning: .8, seed: 'summer.circle' });
+  const b = inkPts(LINE, { size: 20, thinning: .8, seed: 'dart.arrow' });
+  assert.deepEqual(inkPts(LINE, { size: 20, thinning: .8, seed: 'summer.circle' }), a, 'same semantic seed, same ink');
+  assert.notDeepEqual(a, b, 'different semantic seeds move the pressure channel');
+  assert.ok(a.every(pt => pt.every(Number.isFinite)), 'string seeds must produce finite geometry');
+});
+
 test('noise pressure varies the width: high thinning + noise is wider at peaks than uniform', () => {
   const uniformH = bbox(inkPts(LINE, { size: 20, thinning: 1, noiseAmp: 0 })).h;
   const noisyH = bbox(inkPts(LINE, { size: 20, thinning: 1, noiseAmp: .5, seed: 7 })).h;

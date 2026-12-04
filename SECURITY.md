@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-aiyu-studio is pre-1.0 and evolves quickly. Only the latest release receives security fixes — there is no long-term support line.
+Only the latest release receives security fixes — there is no long-term support line.
 
 | Version | Supported |
 |---|---|

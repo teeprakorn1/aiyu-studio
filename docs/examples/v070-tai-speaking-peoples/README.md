@@ -5,7 +5,7 @@ Tai/Kra-Dai language family — who speaks Tai languages, where they live, and h
 they got there — built on the current 3-layer architecture and shipped to
 TikTok / Reels / Shorts.
 
-**Production code:** [examples/active/tai-speaking-peoples/](../../../examples/active/tai-speaking-peoples/)
+**Production code:** [examples/legacy/tai-speaking-peoples/](../../../examples/legacy/tai-speaking-peoples/)
 
 ## In this folder
 

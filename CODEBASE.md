@@ -4,7 +4,7 @@ Orient yourself in five minutes. For binding development rules read [AGENTS.md](
 
 ## What this is
 
-A pipeline for producing vertical (1080×1920) documentary videos from **procedural canvas scenes + TTS narration** — no video footage, no editor. Authors write dialogue and JavaScript scene functions; the engine mixes audio, renders frames headless in parallel, and muxes a loudness-normalized final mp4.
+A pipeline for producing documentary videos from **procedural canvas scenes + TTS narration** — vertical 1080×1920 or landscape 1920×1080, the canvas element decides — no video footage, no editor. Authors write dialogue and JavaScript scene functions; the engine mixes audio, renders frames headless in parallel, and muxes a loudness-normalized final mp4.
 
 This is a **template repository**: video authors scaffold independent projects with `new-project.py`; contributors work here on the source template and its verification suite. The `template/` and `engine/` trees are copied into generated projects.
 
@@ -31,6 +31,7 @@ aiyu-studio/  (repo: github.com/teeprakorn1/aiyu-studio)
 │   ├── sfx-cues.mjs      declared line/word cues → sfx-cues.json
 │   ├── sfx-build.py      cue data → deterministic sfx.wav
 │   ├── measure-subs.mjs  subtitle overflow acceptance
+│   ├── check-craft.mjs   craft QC — hook speed, readability, dead stretches (measured/inferred, advisory)
 │   └── lib/              shared CLI, rendering, duration, chunking, concat, QC, path, executable, timeline, audio, and SFX logic
 ├── tests/                the pyramid — unit (node:test + python unittest) + e2e; never scaffolded
 ├── tools/auto-segment/   optional whisper-based segments.json drafter — own dependencies, never scaffolded
@@ -38,8 +39,8 @@ aiyu-studio/  (repo: github.com/teeprakorn1/aiyu-studio)
 ├── tools/phoneme-align/  optional wav2vec2 forced-alignment wordtiming (heavy torch deps, isolated venv) — phoneme-grade wordtimes for any voice; never scaffolded
 ├── docs/                 documentation system — topical folders, numbered files, per-folder indexes
 ├── examples/
-│   ├── active/           current-architecture examples — tai-speaking-peoples (v0.7.0) and rat-prime-minister (bilingual v0.9.0; source overlays + curated stills)
-│   └── legacy/           real productions frozen at their era — jensen-legend (v0.1.0), thai-origins (v0.2.0)
+│   ├── active/           current-architecture examples — rat-prime-minister (bilingual vertical v0.9.0) and ai-what-is-ai (bilingual landscape v1.0.0; source overlays + curated stills)
+│   └── legacy/           real productions frozen at their era — jensen-legend (v0.1.0), thai-origins (v0.2.0), tai-speaking-peoples (v0.7.0)
 └── README.md · README.th.md · AGENTS.md · CHANGELOG.md · CONTRIBUTING.md · CODE_OF_CONDUCT.md · CODEBASE.md (here) · SECURITY.md
 ```
 
@@ -55,6 +56,7 @@ aiyu-studio/  (repo: github.com/teeprakorn1/aiyu-studio)
 |---|---|
 | Use the pipeline to make a video | [docs/getting-started/01-quickstart.md](docs/getting-started/01-quickstart.md) |
 | Install a complete bilingual reference example | [examples/active/rat-prime-minister/README.md](examples/active/rat-prime-minister/README.md) |
+| Install the landscape (16:9) reference example | [examples/active/ai-what-is-ai/README.md](examples/active/ai-what-is-ai/README.md) |
 | Write scenes | [docs/authoring/01-scenes.md](docs/authoring/01-scenes.md) + [template/README.md](template/README.md) |
 | Change engine behavior | `engine/lib/` first — scripts are thin shells; [AGENTS.md](AGENTS.md) law 3 |
 | Change how characters/cards look | `template/features/` — never `core/` for domain concerns |

@@ -12,4 +12,4 @@ has been paid for with a real production mistake.
 **The one rule above all rules:** watch the full video once on a real phone before
 publishing — passing numbers do not guarantee what eyes see.
 
-For a filled-in bilingual example, see the [rat-prime-minister posting packages](../../examples/active/rat-prime-minister/); for a platform-specific documentary package, see [tai-speaking-peoples](../../examples/active/tai-speaking-peoples/distribution/posting-package.md).
+For a filled-in bilingual example, see the [rat-prime-minister posting packages](../../examples/active/rat-prime-minister/); for a platform-specific documentary package, see [tai-speaking-peoples](../../examples/legacy/tai-speaking-peoples/distribution/posting-package.md).

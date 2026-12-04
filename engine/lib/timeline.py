@@ -14,7 +14,7 @@ def plan_timeline(lines, segments, settings, clips=None):
     """Lay dialogue lines on the timeline and assemble the narration.
 
     @param {list[dict]} lines - parsed dialogue rows (i, spk, txt)
-    @param {list[tuple]} segments - validated (file, firstLine, lastLine) rows
+    @param {list[tuple]} segments - validated (file, firstLine, lastLine, holdSeconds) rows
     @param {dict} settings - validated mix settings (gap seconds, lineGap weight)
     @param {list[tuple[bytes, float]]|None} clips - per segment: (s16le/24kHz mono PCM after trim/tighten/tempo, source-time lead in seconds removed by the trim, tighten remap anchors or None); None selects stub timing estimated from character counts
     @returns {dict} talk_lines (talk.js line records), windows [(first, last, startSec, leadSec, remap)], narration (PCM bytes, None in stub mode), t_end (seconds where the last line ends)
@@ -23,7 +23,9 @@ def plan_timeline(lines, segments, settings, clips=None):
     stub = clips is None
     t = 0.0
     talk_lines, windows, parts = [], [], []
-    for k, (_, a, b) in enumerate(segments):
+    for k, seg in enumerate(segments):
+        _, a, b = seg[:3]
+        hold = seg[3] if len(seg) > 3 else 0.0
         grp = lines[a:b + 1]
         if stub:
             raw, lead = None, 0.0
@@ -44,9 +46,11 @@ def plan_timeline(lines, segments, settings, clips=None):
             cur += dur
         if not stub:
             parts.append(raw)
+            if hold:
+                parts.append(_silence(hold))
             if k < len(segments) - 1:
                 parts.append(_silence(gap))
-        t = cur + gap
+        t = cur + hold + gap
     last = talk_lines[-1]
     return {
         'talk_lines': talk_lines,

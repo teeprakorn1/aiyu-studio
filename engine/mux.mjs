@@ -17,8 +17,10 @@ import { scanMp4Boxes } from './lib/mp4-verify.mjs';
 import { extractLoudnormJson, regionSpec, measureAstats, audioMixGraph, finalAudioGraph, fmtDurationValue } from './lib/loudness.mjs';
 import { validateX264, chunkConcatVideoGraph } from './lib/encoding.mjs';
 import { parseConcatList } from './lib/concat.mjs';
+import { warnStaleSkills } from './lib/skill-stamp.mjs';
 import { resolveInside } from './lib/paths.mjs';
 import { evaluateFinal, planMuxVideoPath } from './lib/verify.mjs';
+import { resolvePageDims } from './lib/page-dims.mjs';
 import { assertFreshOutputs } from './lib/outputs.mjs';
 
 /** project root — engine scripts always run from the project root (npm scripts guarantee it) */
@@ -72,6 +74,7 @@ if (flags.help) {
   usage();
   process.exit(0);
 }
+warnStaleSkills(process.cwd()); // engine scripts run from the project root — warning only, never blocks
 
 const concatArg = strFlag(flags, 'concat', undefined);
 if (!concatArg) {
@@ -138,7 +141,9 @@ for (const file of chunks) {
   console.log(`  ${path.basename(file)}: ${duration.toFixed(6)}s, ${frames || '?'} frames, ${v.width}x${v.height}, fps=${fps}, pix_fmt=${v.pix_fmt}, color_range=${v.color_range}`);
 }
 
-const { mode: videoMode, states: chunkStates } = planMuxVideoPath({ chunkProbes, names: chunks.map(f => path.basename(f)) });
+// The project canvas is the dimension truth: mux expects exactly what the render page paints.
+const { width: outW, height: outH } = resolvePageDims(path.join(process.cwd(), 'index.html'));
+const { mode: videoMode, states: chunkStates } = planMuxVideoPath({ chunkProbes, names: chunks.map(f => path.basename(f)), width: outW, height: outH });
 if (videoMode === 'copy') {
   console.log('mux: every chunk already carries BT.709 delivery color — stream-copying video (no second encode)');
 } else {
@@ -318,7 +323,7 @@ try {
     }, null, 2));
   }
 
-  const { failures } = evaluateFinal({ probe, boxScan, targetDuration, targetI, verifyTP, audio });
+  const { failures } = evaluateFinal({ probe, boxScan, targetDuration, targetI, verifyTP, audio, width: outW, height: outH });
   if (failures.length) {
     for (const f of failures) console.error(`FAIL: ${f}`);
     throw new Error('mux verification failed');

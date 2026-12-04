@@ -47,7 +47,7 @@ of the coarse base, so it generates a second dataset
 | `MAPDATA_DETAIL.source` / `.landSource` | provenance strings (Natural Earth release + files) |
 
 Generator tools live in
-[examples/active/tai-speaking-peoples/tools/](../../examples/active/tai-speaking-peoples/tools/)
+[examples/legacy/tai-speaking-peoples/tools/](../../examples/legacy/tai-speaking-peoples/tools/)
 — `build_mapdetail.py` for borders+rivers, `build_worldland.py` to merge in the
 detailed land rings. Downloads land in `data-src/` (not committed — public
 domain, refetch anytime).

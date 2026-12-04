@@ -29,13 +29,15 @@ docs/
 │   ├── v010-jensen-legend/       the first production — pipeline notes v3–v7
 │   ├── v020-thai-origin/         the cinematic production — where the modules came from
 │   ├── v070-tai-speaking-peoples/ first active production — atlas maps · upstreamed fixes · fact-check & sources
-│   └── v090-rat-prime-minister/ bilingual satire — stitched-paper system · TTS lessons · technique selection
+│   ├── v090-rat-prime-minister/ bilingual satire — stitched-paper system · TTS lessons · technique selection
+│   └── v100-ai-what-is-ai/     first landscape production — corporate-film identity · landscape rules · production logs
 ├── testing/
 │   ├── README.md                 index + quick reference
 │   ├── 01-test-strategy.md       why the pyramid exists · what is enforced · what is not tested
 │   ├── 02-unit-tests.md          unit suite · load-script harness · adding tests
 │   ├── 03-e2e-tests.md           pipeline · determinism · preview · golden stills · platform traps
 │   └── 04-ci.md                  workflow anatomy · reproducing CI locally
+├── history/                    release development narratives archived out of CHANGELOG.md
 └── images/                       flagship scene stills + SVG/JPG pipeline diagram used by the repo READMEs
 ```
 
@@ -49,7 +51,7 @@ docs/
 
 **Copying code from examples:** examples are code only. Check [authoring/01-scenes.md §12](authoring/01-scenes.md) for global-name collisions before pasting.
 
-**Current runnable example:** [rat-prime-minister](../examples/active/rat-prime-minister/README.md) is the bilingual v0.9.0 source-overlay example; its installer creates a clean scaffold rather than asking you to copy generated project files.
+**Current runnable examples:** [rat-prime-minister](../examples/active/rat-prime-minister/README.md) (vertical bilingual satire) and [ai-what-is-ai](../examples/active/ai-what-is-ai/README.md) (landscape bilingual mockumentary) are source-overlay examples; their installers create a clean scaffold rather than asking you to copy generated project files.
 
 ## Related docs elsewhere in the repo
 
@@ -60,8 +62,9 @@ docs/
 | [../AGENTS.md](../AGENTS.md) | the five development laws, dependency direction, JSDoc policy — read before contributing |
 | [../examples/legacy/jensen-legend/README.md](../examples/legacy/jensen-legend/README.md) | see how complex scenes are written in the real 19-scene implementation |
 | [../examples/legacy/thai-origins/README.md](../examples/legacy/thai-origins/README.md) | the cinematic production the map/humans/atmosphere modules were extracted from |
-| [../examples/active/tai-speaking-peoples/README.md](../examples/active/tai-speaking-peoples/README.md) | atlas maps, grouped narration, chip layout — the first active production |
+| [../examples/legacy/tai-speaking-peoples/README.md](../examples/legacy/tai-speaking-peoples/README.md) | atlas maps, grouped narration, chip layout — the first active production |
 | [../examples/active/rat-prime-minister/README.md](../examples/active/rat-prime-minister/README.md) | bilingual stitched-paper satire — use `tools/install.py` for the easiest runnable demo |
+| [history/README.md](history/README.md) | development narratives per release — the verbose process records archived out of the changelog |
 | [../CHANGELOG.md](../CHANGELOG.md) | version history |
 
 ## Three rules that will save you even if you read nothing else

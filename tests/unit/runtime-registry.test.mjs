@@ -3,7 +3,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadScripts } from '../helpers/load-script.mjs';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { loadScripts, TEMPLATE } from '../helpers/load-script.mjs';
 
 const api = loadScripts(['core/base.js', 'core/registry.js', 'core/motion.js', 'features/character.js'], [
   'defineCharacters', 'definePeople', 'defineScenes', 'defineSourceChips', 'setFootnote',
@@ -48,6 +50,20 @@ test('source chip layout keeps defaults and accepts deterministic overrides', ()
   assert.equal(lay.fontWeight, 600);
   assert.throws(() => api.defineSourceChips([], { top: -1 }), /zero or greater/);
   assert.throws(() => api.defineSourceChips([], { bogus: 1 }), /unknown source chip layout field/);
+});
+
+test('source chip defaults derive from landscape canvas dimensions while vertical stays exact', () => {
+  const base = readFileSync(path.join(TEMPLATE, 'core/base.js'), 'utf8');
+  const registry = readFileSync(path.join(TEMPLATE, 'core/registry.js'), 'utf8');
+  const src = `const document={getElementById:()=>({width:1920,height:1080,getContext:()=>null})};
+${base}
+${registry}
+;return { defineSourceChips, runtimeConfig };`;
+  const land = new Function(src)();
+  land.defineSourceChips([[1, 2, 'source']]);
+  assert.equal(land.runtimeConfig().sourceChipLayout.top, 81);
+  assert.equal(land.runtimeConfig().sourceChipLayout.step, 42);
+  assert.equal(api.runtimeConfig().sourceChipLayout.top, 112, 'previous override remains explicit');
 });
 
 test('character module registers its portrait renderer through the core registry', () => {

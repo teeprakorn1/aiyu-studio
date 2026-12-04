@@ -1,7 +1,7 @@
 /**
  * @file measure-subs.mjs — subtitle width acceptance check.
  * Renders every dialogue line through the real layoutSubs() in the browser and fails
- * when any line's frame exceeds the 840px safe width.
+ * when any line's frame exceeds the canvas-scaled safe width.
  *
  * Usage (run from the project root):
  *   node engine/measure-subs.mjs [--page=index.html] [--browser=path]
@@ -36,7 +36,7 @@ async function main() {
         fontSize: lay.size,
         textWidth: Math.round(lay.maxWidth * 10) / 10,
         frameWidth: Math.round(lay.frameWidth * 10) / 10,
-        overflow: !!lay.overflow || lay.frameWidth > 840,
+        overflow: !!lay.overflow || lay.frameWidth > W * 840 / 1080,
       };
     }));
     rows.sort((a, b) => b.frameWidth - a.frameWidth);

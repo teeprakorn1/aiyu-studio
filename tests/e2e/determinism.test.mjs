@@ -5,12 +5,14 @@
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, rmSync, readFileSync, readdirSync, mkdirSync, copyFileSync, writeFileSync } from 'node:fs';
+import { existsSync, rmSync, readFileSync, readdirSync, mkdirSync, copyFileSync, writeFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { run, npmInstall, npmRun, PY } from '../helpers/proc.mjs';
 import { launchBrowser, resolvePlaywright } from '../../engine/lib/playwright-env.mjs';
+import { openRenderPage } from '../../engine/lib/render-page.mjs';
+import { shutterSamples, tapWeights, blendFrameInPage } from '../../engine/lib/motion-blur.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(here, '..', '..');
@@ -72,18 +74,57 @@ function scA(o) {
     personTH('walker', { x: 540, y: 1560, scale: .9, t: o.t, walk: true, walkSpeed: 1.6, mouth: mouthFor('M', o) });
   });
   sketchArrow(200, 700, 500, 900, { seed: 9001, rough: 1.2, boil: 3, t: o.t });
+  kwEmbed(o.t, 0, ['สวัสดีครับ'], { y: 420 });
+  // layout algebra coverage (spec 4.5): measure-first row placement, no hand-tuned pixels
+  const chips = LAYOUT_CHIPS.map(c => ({ ...c, w: measureTXTWidth(c.txt, 44, '700') + 40, h: 64 }));
+  arrangeRow(chips, { cx: 540, y: 1110, gap: 28 }).forEach((b, i) => {
+    RRECT(b.x, b.y, b.w, b.h, 32, 'rgba(8,8,12,.55)');
+    TXT(chips[i].txt, b.x + b.w / 2, b.y + b.h / 2 + 15, 44, '#e8dcc0', 'center', '700');
+  });
+  const tag = alignTo({ w: 190, h: 56 }, { x: 0, y: 0, w: W, h: H }, { h: 'right', v: 'top', dx: -42, dy: 220 });
+  RRECT(tag.x, tag.y, tag.w, tag.h, 28, 'rgba(216,160,61,.25)');
   captionScrim(.5);
 }
+const LAYOUT_CHIPS = [{ txt: 'evidence' }, { txt: '1350' }, { txt: 'อยุธยา' }];
 const TREE_FIX = { name: 'root', children: [
   { name: 'alpha', sub: '1350–1369', children: [{ name: 'leaf' }, { name: 'leaf2' }] },
   { name: 'beta', children: [{ name: 'leaf3' }] },
 ] };
+// keyframe compiler coverage (spec 4.1): keys anchored to talk.js lines/words only, and the
+// ramp spans the chunk boundaries at t=2/t=4 — the seam test IS the cross-chunk keyframe e2e
+const RING = track([
+  { at: atLine(1), v: 30 },
+  { at: atWord(1, 'karaoke'), v: 95 },
+  { at: atLine(2, .5), v: 60 },
+]);
+// arc-length path coverage (spec 4.2): constant-speed traveler, endpoints exact
+const ROUTE = arcPath(cubicPoly(180, 860, 420, 730, 660, 990, 900, 860, 24));
 function scB(o) {
   cam(o, { z0: 1.04, z1: 1.09, cy: 1000, punch: .02, driftX: 4 }, () => {
     wall('#101623', '#05070d');
     rain(.07, 20, o.t);
     treeDiagram({ data: TREE_FIX, x0: 120, x1: 960, y0: 300, y1: 1000 }, rv(o, 1), { line: '#c8a24a' });
     person('host', { x: 540, y: 1600, scale: 1, t: o.t, look: 1, mouth: mouthFor('H', o) });
+    const rr = RING(o.t);
+    if (g) {
+      g.lineWidth = 6;
+      g.strokeStyle = 'rgba(255,209,102,.85)';
+      g.beginPath();
+      g.arc(540, 650, rr, 0, Math.PI * 2);
+      g.stroke();
+    }
+    const [px, py] = ROUTE.pointAt(loopP(o.t, 4));
+    const [tx, ty] = ROUTE.tangentAt(loopP(o.t, 4));
+    if (g) {
+      g.save();
+      g.translate(px, py);
+      g.rotate(Math.atan2(ty, tx));
+      g.fillStyle = '#ffd166';
+      g.beginPath();
+      g.moveTo(18, 0); g.lineTo(-12, -11); g.lineTo(-12, 11); g.closePath();
+      g.fill();
+      g.restore();
+    }
   });
   captionScrim(.5);
 }
@@ -189,4 +230,55 @@ test('parallel chunk frames are pixel-aligned with one serial render across the 
       `seam frame drift mean=${metric.meanDiff.toFixed(2)} changed=${(metric.changedFrac * 100).toFixed(1)}% — chunk rendering does not align with serial rendering at t=0.5`
     );
   });
+});
+
+test('motion blur accumulation is bit-exact deterministic and visibly different from the sharp frame', async () => {
+  const browser = await launchBrowser(resolvePlaywright(PROJ));
+  try {
+    const pg = await openRenderPage(browser, { pageFile: path.join(PROJ, 'index.html'), query: '' });
+    const t = 1.5; // scene A — walking person, ripples, spinning globe: guaranteed sub-frame motion
+    const offsets = shutterSamples({ fps: 30, angle: 180, samples: 4 });
+    const weights = tapWeights(4);
+    assert.equal(await pg.evaluate(blendFrameInPage, { t, offsets, weights }), true, 'blend must complete');
+    const shotA = await pg.screenshot({ type: 'png' });
+    await pg.evaluate(blendFrameInPage, { t, offsets, weights });
+    const shotB = await pg.screenshot({ type: 'png' });
+    assert.equal(Buffer.compare(shotA, shotB), 0, 'DETERMINISM LAW VIOLATION: identical blur inputs produced different pixels');
+    await pg.evaluate(tt => window.render(tt), t);
+    const sharp = await pg.screenshot({ type: 'png' });
+    assert.notEqual(Buffer.compare(sharp, shotA), 0, 'blurred frame identical to the sharp frame — accumulation did nothing');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('motion blur renders end-to-end through the CLI and stays seamless across chunk boundaries', async () => {
+  render('video', '0,0.5', '--motion-blur=low', '--out=blur-a', '--force');
+  render('video', '0.5,1', '--motion-blur=low', '--out=blur-b', '--force');
+  const chunkA = path.join(PROJ, 'out', 'blur-a_0-0.5.mp4');
+  const chunkB = path.join(PROJ, 'out', 'blur-b_0.5-1.mp4');
+  assert.ok(existsSync(chunkA) && statSync(chunkA).size > 0, 'blurred chunk A missing/empty');
+  assert.ok(existsSync(chunkB) && statSync(chunkB).size > 0, 'blurred chunk B missing/empty');
+  // the shutter window of the first frame of chunk B reaches back across the boundary into chunk A's
+  // time range — because render(t) is pure, those samples are evaluable everywhere and the seam cannot exist
+  render('video', '0,1', '--motion-blur=low', '--out=blur-serial', '--force');
+  const serial = path.join(PROJ, 'out', 'blur-serial_0-1.mp4');
+  const grab = (video, n, out) => run('ffmpeg', ['-y', '-loglevel', 'error', '-i', video, '-vf', "select='eq(n," + n + ")'", '-vframes', '1', out], PROJ);
+  grab(serial, 15, path.join(PROJ, 'blur-serial-f15.png'));   // t = 0.5 inside the serial blurred render
+  grab(chunkB, 0, path.join(PROJ, 'blur-chunk-f0.png'));       // t = 0.5 as first frame of blurred chunk B
+  const metric = await compareJpegPair(path.join(PROJ, 'blur-serial-f15.png'), path.join(PROJ, 'blur-chunk-f0.png'));
+  assert.ok(
+    metric.meanDiff <= 8 && metric.changedFrac <= 0.15,
+    `blurred seam drift mean=${metric.meanDiff.toFixed(2)} changed=${(metric.changedFrac * 100).toFixed(1)}% — motion blur breaks chunk alignment at t=0.5`
+  );
+});
+
+test('motion strip renders consecutive frames and a tiled sheet around a center time', () => {
+  render('strip', '3,2');
+  const dir = path.join(PROJ, 'strips');
+  // center t=3 radius 2 → frame 90 ± 2 = frames 88..92 on the 30fps grid
+  const expected = [88, 89, 90, 91, 92].map(f => `t${(f / 30).toFixed(3)}.jpg`);
+  for (const name of expected) assert.ok(existsSync(path.join(dir, name)) && statSync(path.join(dir, name)).size > 0, `strip frame ${name} missing`);
+  const sheet = path.join(dir, 'strip-t3.000.jpg');
+  assert.ok(existsSync(sheet) && statSync(sheet).size > 0, 'strip sheet missing');
 });

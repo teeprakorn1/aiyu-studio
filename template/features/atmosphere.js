@@ -85,7 +85,7 @@ function hazeBand(y, h, color, a) {
  */
 function starField(n, seed, yMax, t) {
   for (let i = 0; i < n; i++) {
-    const x = srnd(`stars.${seed}.${i}.x`) * 1200 - 60, y = 40 + srnd(`stars.${seed}.${i}.y`) * yMax;
+    const x = srnd(`stars.${seed}.${i}.x`) * (W + 120) - 60, y = 40 + srnd(`stars.${seed}.${i}.y`) * yMax;
     const tw = .5 + .5 * Math.sin(t * (1 + srnd(`stars.${i}.twspeed`) * 2) + i * 2.4);
     const r = .8 + srnd(`stars.${seed}.${i}.r`) * 1.6;
     CIRC(x, y, r, `rgba(232,240,223,${.2 + .55 * tw})`, 0);
@@ -140,12 +140,13 @@ function screenVig(strength = .3, fy = .52) {
  * @returns {void}
  */
 function captionScrim(a = .5) {
-  const gr = g.createLinearGradient(0, 1180, 0, 1560);
+  const y0 = H * 1180 / 1920, y1 = H * 1560 / 1920;
+  const gr = g.createLinearGradient(0, y0, 0, y1);
   gr.addColorStop(0, 'rgba(4,6,10,0)');
   gr.addColorStop(.5, `rgba(4,6,10,${a * .7})`);
   gr.addColorStop(1, `rgba(4,6,10,${a})`);
   g.fillStyle = gr;
-  g.fillRect(0, 1180, W, 740);
+  g.fillRect(0, y0, W, H - y0);
 }
 // radial glow anchored to a real light source — col as 'r,g,b'
 /**
@@ -235,14 +236,14 @@ function hillsLayer(yBase, amp, seed, col) {
   g.beginPath();
   g.moveTo(-140, yBase + 320);
   g.lineTo(-140, yBase);
-  for (let x = -140; x <= 1220; x += 20) {
+  for (let x = -140; x <= W + 140; x += 20) {
     const y = yBase
       - Math.abs(Math.sin(x * .0037 + p1)) * amp
       - Math.abs(Math.sin(x * .0109 + p2)) * amp * .42
       - Math.abs(Math.sin(x * .0291 + p3)) * amp * .16;
     g.lineTo(x, y);
   }
-  g.lineTo(1220, yBase + 320);
+  g.lineTo(W + 140, yBase + 320);
   g.closePath();
   g.fill();
 }

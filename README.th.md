@@ -2,10 +2,10 @@
 
 **[English](README.md) | [ไทย](README.th.md)**
 
-**Video-as-code สำหรับสารคดีแนวตั้ง** — เขียนฉากด้วย JavaScript พากย์ด้วย TTS แล้วเรนเดอร์วิดีโอ 1080×1920 พร้อมลง Reels & TikTok โดยไม่ต้องเปิดโปรแกรมตัดต่อ ไม่ต้องไล่ไทม์ไลน์ ไม่ต้องซิงก์ซับมือ
+**Video-as-code สำหรับสารคดีมีเสียงพากย์** — เขียนฉากด้วย JavaScript พากย์ด้วย TTS แล้วเรนเดอร์วิดีโอพร้อมลง Reels, TikTok & YouTube — แนวตั้ง 1080×1920 หรือแนวนอน 1920×1080 โดยไม่ต้องเปิดโปรแกรมตัดต่อ ไม่ต้องไล่ไทม์ไลน์ ไม่ต้องซิงก์ซับมือ
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.9.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg?style=for-the-badge)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=for-the-badge)](#ความต้องการระบบ)
 
 <table>
@@ -21,7 +21,7 @@
   </tr>
 </table>
 
-<sub>ภาพนิ่งคัดจาก flagship bilingual 0.9.0 — ตัวละคร ฉากพร็อพ คำบรรยาย และพื้นผิวกระดาษเรนเดอร์ด้วย Canvas 2D runtime ทั้งหมด <a href="examples/active/rat-prime-minister/README.md">ดูตัวอย่างและวิธีติดตั้ง</a></sub>
+<sub>ภาพนิ่งคัดจากตัวอย่าง rat-prime-minister แบบ bilingual — ตัวละคร ฉากพร็อพ คำบรรยาย และพื้นผิวกระดาษเรนเดอร์ด้วย Canvas 2D runtime ทั้งหมด <a href="examples/active/rat-prime-minister/README.md">ดูตัวอย่างและวิธีติดตั้ง</a></sub>
 
 **▶ [ดู: ทำไมเจนเซนหวงถึงหายไป 11 วัน? — งานจริงที่ผลิตด้วย pipeline นี้](https://youtu.be/dNbr5_IbYVY)** — สารคดีแนวตั้งภาษาไทยเต็มเรื่อง (โปรเจกต์ `jensen-legend` ใน [examples/legacy/](examples/legacy/jensen-legend/)) พิสูจน์การตัดบรรทัดซับไทยอัตโนมัติ ปากขยับตามผู้พูด และเสียงที่ผ่านการ normalize ตามมาตรฐานในงานจริง
 
@@ -50,6 +50,15 @@
 - **generate เสียง TTS คำสั่งเดียว** — `tools/tts-gen` สร้างไฟล์เสียงทีละบรรทัดพร้อม segments ที่ตรงกันโดยไม่ต้อง align; Edge, ElevenLabs และ Gemini ผ่านการทดสอบเสียงไทยอย่างละหนึ่งตัวอย่างแล้ว โดย Edge ฟรีและไม่ต้องใช้ key (เสียงและภาษาอื่นยังไม่ได้ทดสอบครอบคลุม)
 - **ซับคาราโอเกะ** — เปิด `SUB_KARAOKE` แล้วคำที่พูดไฮไลต์ไล่ซ้ายไปขวาตามเสียงจริง word timing มาจาก tts-gen, auto-segment, phoneme alignment แบบ opt-in หรือเขียน `story/wordtimes.json` เอง
 - **reveal ตามจังหวะคำพูด** — `rvw(o, n, needle)` ให้กราฟ/ตัวเลขเด้งเป๊ะตอนพากย์พูดคำสำคัญ (fallback เป็น `rv()` แบบเดิมเมื่อไม่มี word timing) เวลารายคำมาจาก tts-gen, auto-segment หรือ phoneme alignment แบบ opt-in
+
+- **ผลลัพธ์อิสระตามสัดส่วนจอ (1.0)** — canvas คือความจริงเรื่องขนาดเพียงจุดเดียวของ pipeline ทั้งหมด: แก้สอง attribute เป็น 1920×1080 ใน index.html + preview.html แล้วการเรนเดอร์ publish ขนาน mux verification และ contact sheet ตามหมด ผลลัพธ์แนวตั้งยัง bit-identical
+- **layout algebra และ keyframe track (1.0)** — position solver แบบวัดก่อนวาง (`arrangeRow`/`arrangeGrid`/`nextTo`/`alignTo`) ยุติการไล่แก้ทีละพิกเซล; keyframe ของ `track()` ผูกกับตำแหน่งใน talk.js (`atLine`/`atWord`) เท่านั้น ห้ามวินาทีสัมบูรณ์; arc-length path ให้การเคลื่อนที่ความเร็วคงที่ตามเส้นทาง
+- **caption embed และ exposure hold (1.0)** — `kwEmbed` ยกคำสำคัญขึ้นเป็น typography ทองตามจังหวะคำพูด; คอลัมน์ที่สี่ `holdSeconds` ใน segments.json ให้ซับที่หนาแน่นมีเวลาอ่านจริง
+- **chunk cache แบบ content-addressed (1.0)** — publish `--cache` เรนเดอร์เฉพาะ chunk ที่ input เปลี่ยนจริง โดย hash รวมตัว engine เองด้วย
+- **ประตูตรวจคุณภาพ craft QC (1.0)** — `npm run check-craft` วัด "คุณภาพ" ไม่ใช่แค่ความถูกต้อง: ความเร็ว hook และความอ่านทันของบรรทัดแรกจาก talk.js โดยไม่ต้องเรนเดอร์ บวกช่วงนิ่ง ช่วงว่างดำ เฟรมแรกดำ และจุดตัดที่ไม่ตรงฉาก วัดจากวิดีโอจริง — ทุกผลติดป้าย measured/inferred พร้อมบรรทัดแนวแก้ที่แน่นอน
+- **มอชันเบลอแบบฟิล์ม (1.0)** — `--motion-blur=low|high` เฉลี่ยเฟรมย่อยในช่วงชัตเตอร์เข้าแต่ละเฟรม ให้การเคลื่อนไหวเร็วลื่นแบบกล้องฟิล์ม deterministic ระดับไบต์และไร้รอยต่อข้าม chunk เพราะ render(t) บริสุทธิ์
+- **ไลบรารี motion craft (1.0)** — custom Bézier LUT easing, ชุด ease จาก manim (there-and-back, lingering, exponential decay, wiggle), stagger/waterfall cascade แบบ deterministic, loop-time helpers, การสลับข้อความแบบ zoom-through และอุปกรณ์ดึงสายตา (กรอบพัลส์ วงล้อมเขียนตาม สปอตไลต์ แฟลช ไฮไลต์กวาด)
+- **motion strip สำหรับดีบัก (1.0)** — `npm run strip -- <t>` เรนเดอร์เฟรมติดกันรอบช่วงเวลาหนึ่งเป็นชีตเดียว: เห็น transition, reveal, mouth sync และการเคลื่อนกล้องโดยไม่ต้องเรนเดอร์วิดีโอ
 
 ## 🏗️ การทำงาน
 
@@ -87,7 +96,7 @@
           chunks + narration + bed [+ SFX] -> loudnorm 2 ผ่าน ตรวจด้วย ffprobe
           |
           v
-      final.mp4     (1080x1920, faststart)  =>  Reels / TikTok / YouTube
+      final.mp4     (ขนาดตาม canvas, faststart)  =>  Reels / TikTok / YouTube
 ```
 
 </details>
@@ -130,8 +139,9 @@ npm run stills -- 1,5,10                 # แล้วเปิด stills/sheet
 | [docs/delivery/01-qc-publish.md](docs/delivery/01-qc-publish.md) | QC 7 ข้อ, covers, สเปก Reels/TikTok, กฎเปิดเผยเนื้อหา AI — มีคู่มือ social package และ fixing/archival อยู่ข้าง ๆ |
 | [docs/testing/README.md](docs/testing/README.md) | test pyramid — กลยุทธ์, unit, e2e, CI |
 | [docs/examples/README.md](docs/examples/README.md) | บันทึก production เก่า + ตัวอย่าง active ที่ติดตั้งและสร้างใหม่ได้ |
-| [examples/active/tai-speaking-peoples/](examples/active/tai-speaking-peoples/) | reference บนสถาปัตยกรรมปัจจุบัน: แผนที่ atlas สองชั้น ฉากมีผู้คน เสียงพากย์ภายนอกแบบ grouped (source + ภาพ preview ที่คัดไว้ ไม่มีไฟล์เสียง/วิดีโอเรนเดอร์) |
+| [examples/legacy/tai-speaking-peoples/](examples/legacy/tai-speaking-peoples/) | reference บนสถาปัตยกรรมปัจจุบันเรื่องแรก: แผนที่ atlas สองชั้น ฉากมีผู้คน เสียงพากย์ภายนอกแบบ grouped (source + ภาพ preview ที่คัดไว้ ไม่มีไฟล์เสียง/วิดีโอเรนเดอร์) |
 | [examples/active/rat-prime-minister/](examples/active/rat-prime-minister/) | ตัวอย่าง flagship ไทย/อังกฤษ 0.9.0: satire ประเทศสมมติ ระบบกระดาษเย็บ และ installer คำสั่งเดียว (มีภาพ preview ที่คัดไว้ ไม่มีไฟล์เสียง/วิดีโอเรนเดอร์) |
+| [examples/active/ai-what-is-ai/](examples/active/ai-what-is-ai/) | production แนวนอน 1920×1080 เรื่องแรก: mockumentary ประวัติ AI ไทย/อังกฤษในรูปหนังฝึกอบรมบริษัทปี 1987 ที่ถูกแก้ต่อเนื่อง 66 ปี พร้อมตัวละครเรขาคณิต TOKEN-1 exposure holds แผนที่เดินทาง เสียง corporate แบบ procedural motion blur ความเร็วฉาย 1.15x และ production logs ครบชุด (source overlay ไม่มีไฟล์เรนเดอร์) |
 | [examples/legacy/jensen-legend/](examples/legacy/jensen-legend/) | ตัวอย่าง reference implementation เต็ม (เฉพาะโค้ด) |
 | [examples/legacy/thai-origins/](examples/legacy/thai-origins/) | ตัวอย่างสไตล์ cinematic: แผนที่แอนิเมชัน ตัวละครสมจริง บรรยากาศ (เฉพาะโค้ด) |
 | [CODEBASE.md](CODEBASE.md) | แผนที่ repo ฉบับ 5 นาที |
@@ -165,13 +175,21 @@ npm run stills -- 1,5,10                 # แล้วเปิด stills/sheet
 ├── tools/phoneme-align/      # forced alignment ระดับ phoneme ด้วย wav2vec2 (deps หนัก venv แยก)
 ├── docs/                     # ระบบเอกสาร — โฟลเดอร์ตามหมวด ไฟล์ numbered
 ├── examples/
-│   ├── active/               # production บนสถาปัตยกรรมปัจจุบัน (tai-speaking-peoples, rat-prime-minister)
-│   └── legacy/               # production จริงแช่แข็งตามยุคของมัน (jensen-legend, thai-origins)
+│   ├── active/               # production บนสถาปัตยกรรมปัจจุบัน (rat-prime-minister, ai-what-is-ai)
+│   └── legacy/               # production จริงแช่แข็งตามยุคของมัน (jensen-legend, thai-origins, tai-speaking-peoples)
 ```
 
 ## 🗺️ Roadmap
 
-- [ ] โปรไฟล์เอาต์พุตแนวนอน (16:9)
+ทิศทางหลัง 1.0 จัดลำดับตาม pain จาก production จริง:
+
+- [x] Layout algebra — position solvers ใน `core/layout.js` (arrangeRow/arrangeGrid/nextTo/alignTo) ยุติการไล่แก้ layout ทีละพิกเซล
+- [x] Caption rail/embed model — `kwEmbed` ใน features/subtitles.js ยกคำสำคัญขึ้นเป็น typography ทองคู่กับ rail
+- [x] Content-addressed chunk skipping — publish `--cache` พร้อม input hashing แบบ conservative ที่รวมตัว engine เองด้วย
+- [x] Deterministic keyframe compiler + arc-length motion paths — `core/tracks.js` (ผูก atLine/atWord เท่านั้น) + `core/paths.js`
+- [x] ผลลัพธ์แนวนอน (16:9) plumbing — canvas element คือความจริงเรื่องขนาดของ pipeline ทั้งหมด: แก้ `width`/`height` ใน index.html + preview.html แล้ว render/publish ขนาน/mux/verification ตามหมด ส่วน composition และ safe zones ต่อ format ยังเป็นงานออกแบบของผู้แต่ง
+
+- [ ] First-class playback-speed pipeline (`--speed`) — ai-what-is-ai remap เป็น 1.15x แบบ post-hoc ด้วย tools/speed_video.py; speed factor แบบ deterministic ตอน mix/publish จะเก็บทั้งเรื่องไว้ใน workflow render(t) บริสุทธิ์
 
 มีไอเดียหรือ feedback ยินดีครับ — เปิด issue ได้เลย
 

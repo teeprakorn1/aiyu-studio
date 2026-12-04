@@ -58,3 +58,36 @@ test('kwTimes is deterministic', () => {
 test('kw outside the line window or for an unknown line draws nothing', () => {
   assert.doesNotThrow(() => kw(0, 999, ['x']));
 });
+
+// --- embed: scarcity validation + promoted-keyword timing ---
+
+const { kwEmbed, embedGapsOK } = loadScripts(['core/base.js', 'core/registry.js', 'core/motion.js', 'core/runtime.js', 'features/subtitles.js'], ['kwEmbed', 'embedGapsOK']);
+
+test('embedGapsOK passes well-spaced beats', () => {
+  const r = embedGapsOK([4.2, 9.5, 14.0]);
+  assert.equal(r.ok, true);
+  assert.equal(r.violations.length, 0);
+});
+
+test('embedGapsOK flags beats closer than one beat apart', () => {
+  const r = embedGapsOK([4.2, 9.5, 9.9]);
+  assert.equal(r.ok, false);
+  assert.equal(r.violations.length, 1);
+  assert.equal(r.violations[0].a, 9.5);
+  assert.equal(r.violations[0].b, 9.9);
+  assert.ok(Math.abs(r.violations[0].gap - .4) < .001);
+});
+
+test('embedGapsOK is order-independent (unsorted input)', () => {
+  const r = embedGapsOK([9.9, 4.2, 9.5]);
+  assert.equal(r.ok, false, 'sorting happens inside');
+});
+
+test('embedGapsOK respects a custom minGap', () => {
+  assert.equal(embedGapsOK([0, 1.0], 1.5).ok, false);
+  assert.equal(embedGapsOK([0, 1.0], 0.9).ok, true);
+});
+
+test('kwEmbed exports as a function (visual output is golden-covered)', () => {
+  assert.equal(typeof kwEmbed, 'function');
+});

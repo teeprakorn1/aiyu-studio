@@ -50,7 +50,11 @@
   /** Validate and normalize the optional source-chip layout object. */
   function sourceChipLayout(layout = {}) {
     if (!layout || typeof layout !== 'object' || Array.isArray(layout)) throw new Error('source chip layout must be an object');
-    const numeric = {
+    const landscape = W > H;
+    const numeric = landscape ? {
+      top: Math.round(H * .075), step: 42, fontSize: 20, smallFontSize: 18, pillHeight: 38,
+      widthPad: 46, dotOffset: 20, dotRadius: 5, textOffsetX: 8, textOffsetY: 8,
+    } : {
       top: 300, step: 54, fontSize: 26, smallFontSize: 24, pillHeight: 48,
       widthPad: 58, dotOffset: 25, dotRadius: 5, textOffsetX: 10, textOffsetY: 10,
     };

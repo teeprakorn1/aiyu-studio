@@ -55,6 +55,9 @@ button:hover,select:hover{background:#262b38}
 <script src="core/camera.js"></script>
 <script src="core/ink.js"></script>
 <script src="core/paper.js"></script>
+<script src="core/layout.js"></script>
+<script src="core/paths.js"></script>
+<script src="core/tracks.js"></script>
 <script src="core/sfx.js"></script>
 <script src="features/subtitles.js"></script>
 <script src="features/character.js"></script>
@@ -69,6 +72,7 @@ button:hover,select:hover{background:#262b38}
 <script src="features/photo.js"></script>
 <script src="features/props.js"></script>
 <script src="features/editorial.js"></script>
+<script src="features/indication.js"></script>
 <script src="features/depth.js"></script>
 <script src="features/transitions.js"></script>
 <script src="core/runtime.js"></script>
@@ -179,11 +183,11 @@ function paintBase() {
   }
 }
 function fit() {
-  const r = stage.getBoundingClientRect();
-  const s = Math.min(r.width / 1080, r.height / 1920) * .98;
   const cv = document.getElementById('c');
-  cv.style.width = Math.round(1080 * s) + 'px';
-  cv.style.height = Math.round(1920 * s) + 'px';
+  const r = stage.getBoundingClientRect();
+  const s = Math.min(r.width / cv.width, r.height / cv.height) * .98;
+  cv.style.width = Math.round(cv.width * s) + 'px';
+  cv.style.height = Math.round(cv.height * s) + 'px';
   const dpr = window.devicePixelRatio || 1, tw = tl.clientWidth;
   if (tl.width !== Math.round(tw * dpr)) {
     tl.width = Math.round(tw * dpr); tl.height = Math.round(84 * dpr);

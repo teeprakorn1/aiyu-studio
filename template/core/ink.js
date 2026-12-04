@@ -77,7 +77,7 @@ const roundEndCap = (center, direction, radius) => {
  * @param {object} [opts] - options
  * @param {number} [opts.size=16] - base stroke diameter in px
  * @param {number} [opts.thinning=.5] - pressure influence 0..1 (0 = uniform width)
- * @param {number} [opts.seed=0] - pressure noise channel seed — derive from the shape's role
+ * @param {number|string} [opts.seed=0] - pressure noise channel seed — numeric seeds pass through; semantic strings hash deterministically
  * @param {number} [opts.noiseAmp=.5] - pressure noise amplitude 0..1 (0 = uniform pressure .5)
  * @param {number} [opts.noiseFreq=.011] - noise frequency per px of length (wavelength ≈ 1/freq px)
  * @param {number} [opts.taperStart=0] - taper-in distance in px (0 = round start cap)
@@ -98,7 +98,7 @@ function inkPts(pts, opts = {}) {
   }
   const size = opts.size === undefined ? 16 : opts.size;
   const thinning = opts.thinning === undefined ? .5 : opts.thinning;
-  const seed = opts.seed || 0;
+  const seed = Number.isFinite(opts.seed) ? opts.seed : Math.floor(srnd(opts.seed || 0) * 1e6);
   const noiseAmp = opts.noiseAmp === undefined ? .5 : opts.noiseAmp;
   const noiseFreq = opts.noiseFreq === undefined ? .011 : opts.noiseFreq;
   const taperStart = opts.taperStart || 0;

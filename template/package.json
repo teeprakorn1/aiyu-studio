@@ -17,6 +17,6 @@
     "check-craft": "node engine/check-craft.mjs"
   },
   "dependencies": {
-    "playwright-core": "^1.63.0"
+    "playwright-core": "^1.65.2"
   }
 }
